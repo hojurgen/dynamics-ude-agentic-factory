@@ -1,0 +1,50 @@
+# Non-secret factory settings. Machine-specific values live in .env.local.
+version: 1
+
+environment:
+  type: UDE
+  required_ude_type: Sandbox   # a Trial-type UDE does not work for developer tooling
+
+intake:
+  standard_fit_lookup: true    # ask Microsoft Learn MCP about standard functionality
+
+duplicate_detection:
+  # Model-based judgement. No numeric thresholds or keyword rules.
+  # lenient: only flag Exact duplicates and say nothing about Related.
+  # balanced: flag Exact and Near, mention Related.
+  # strict: flag Exact, Near and Related and ask the submitter to confirm each.
+  strictness: balanced
+
+sanitization:
+  pii_warning_flag: true       # deterministic check; a warning on the item, never a gate
+  name_blocklist: []           # add customer/vendor terms here, locally
+
+spec_approval:
+  required: true               # a human sets Status = "Spec approved"
+
+status_sync:
+  poll_minutes: 15
+  mapping_file: copilot-studio/status-sync/status-mapping.yaml
+
+agents:
+  max_rework_cycles: 1         # after one rework cycle a task is marked blocked
+  commit_per_element: true     # one git commit per X++ element or Power Platform component, validate after each
+
+power_platform:
+  publisher: MyFactory
+  prefix: myf
+  solution: MyFactoryCore
+  solution_path: src/power-platform/MyFactoryCore
+  upstream_plugins:
+    - microsoft/power-platform-skills
+    - microsoft/Dataverse-skills
+
+disposable_ude:
+  name_prefix: ude-rel-       # teardown strictly refuses to delete environments without this prefix
+  default_mode: copy-from-base # copy-from-base (Transactionless FullCopy from Base environment) | deploy-main
+  copy_type: FullCopy
+  transactionless: true
+  background_operations: Disabled
+  teardown_label: teardown-ude
+
+extra_reference_metadata: []   # ISV or partner module folders, local paths only

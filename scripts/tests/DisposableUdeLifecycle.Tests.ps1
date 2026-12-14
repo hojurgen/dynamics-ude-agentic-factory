@@ -1,0 +1,245 @@
+$repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$provisionScript = Join-Path $repoRoot 'scripts\Invoke-DisposableUdeProvision.ps1'
+$teardownScript = Join-Path $repoRoot 'scripts\Invoke-DisposableUdeTeardown.ps1'
+$provisionWorkflow = Join-Path $repoRoot '.github\workflows\provision-release-ude.yml'
+$teardownWorkflow = Join-Path $repoRoot '.github\workflows\teardown-release-ude.yml'
+
+. $provisionScript
+. $teardownScript
+
+Describe 'Disposable UDE naming and branch sanitization' {
+    It 'sanitizes release/R-2026.01 into ude-rel-r-2026-01 for display name and domain slug' {
+        $result = ConvertTo-DisposableUdeName -ReleaseBranch 'release/R-2026.01'
+
+        $result.DisplayName | Should Be 'ude-rel-r-2026-01'
+        $result.DomainSlug | Should Be 'ude-rel-r-2026-01'
+        $result.DomainSlug.Length -le 28 | Should Be $true
+    }
+
+    It 'keeps long release branch domain slugs deterministic and within 28 characters' {
+        $longBranch = 'release/2026.Q4_Very_Long_Release_Candidate_Name'
+        $first = ConvertTo-DisposableUdeName -ReleaseBranch $longBranch
+        $second = ConvertTo-DisposableUdeName -ReleaseBranch $longBranch
+
+        $first.DisplayName.StartsWith('ude-rel-') | Should Be $true
+        $first.DomainSlug.StartsWith('ude-rel-') | Should Be $true
+        $first.DomainSlug.Length -le 28 | Should Be $true
+        $first.DomainSlug | Should Match '^[a-z0-9-]+$'
+        $first.DomainSlug.EndsWith('-') | Should Be $false
+        $first.DomainSlug | Should Be $second.DomainSlug
+    }
+
+    It 'rejects non-release branches and invalid prefixes' {
+        { ConvertTo-DisposableUdeName -ReleaseBranch 'main' } | Should Throw "start with 'release/'"
+        { ConvertTo-DisposableUdeName -ReleaseBranch 'feature/US-0042' } | Should Throw "start with 'release/'"
+        { ConvertTo-DisposableUdeName -ReleaseBranch 'release/' } | Should Throw "start with 'release/'"
+        { ConvertTo-DisposableUdeName -ReleaseBranch 'release/---' } | Should Throw 'empty sanitized slug'
+        { ConvertTo-DisposableUdeName -ReleaseBranch 'release/R-2026-01' -Prefix 'BAD_PREFIX_' } | Should Throw 'Invalid Prefix'
+    }
+}
+
+Describe 'Disposable UDE provision plan resolution' {
+    It 'selects CopyFromBase with background-operations Disabled by default when BaseEnvironmentId is supplied' {
+        $plan = Resolve-ProvisionPlan `
+            -ReleaseBranch 'release/R-2026.01' `
+            -BaseEnvironmentId 'synthetic-base-use-id'
+
+        $plan.Mode | Should Be 'CopyFromBase'
+        $plan.DisplayName | Should Be 'ude-rel-r-2026-01'
+        $plan.DomainSlug | Should Be 'ude-rel-r-2026-01'
+        $plan.PostCopyRuntimeState | Should Be 'Enabled'
+        $plan.PostCopyBackgroundOps | Should Be 'Disabled'
+        $plan.Commands.Count | Should Be 3
+        $plan.Commands[0] | Should Match 'pac admin create .*--type Sandbox .*--enable-dev-tools'
+        $plan.Commands[1] | Should Match 'pac admin copy .*--source-env "synthetic-base-use-id".*--type FullCopy --skip-audit-data'
+        $plan.Commands[2] | Should Match 'pac admin set-runtime-state .*--runtime-state Enabled --background-operations Disabled'
+    }
+
+    It 'sets background-operations Enabled when -EnableBackgroundOps is passed' {
+        $plan = Resolve-ProvisionPlan `
+            -ReleaseBranch 'release/R-2026.02' `
+            -BaseEnvironmentId 'synthetic-base-use-id' `
+            -CopyType 'MinimalCopy' `
+            -EnableBackgroundOps
+
+        $plan.Mode | Should Be 'CopyFromBase'
+        $plan.PostCopyRuntimeState | Should Be 'Enabled'
+        $plan.PostCopyBackgroundOps | Should Be 'Enabled'
+        $plan.Commands[1] | Should Match '--type MinimalCopy --skip-audit-data'
+        $plan.Commands[2] | Should Match '--runtime-state Enabled --background-operations Enabled'
+    }
+
+    It 'falls back to CreateAndDeployMain when BaseEnvironmentId is empty' {
+        $plan = Resolve-ProvisionPlan -ReleaseBranch 'release/R-2026.03'
+
+        $plan.Mode | Should Be 'CreateAndDeployMain'
+        $plan.BaseEnvironmentId | Should BeNullOrEmpty
+        $plan.Commands[0] | Should Match 'pac admin create .*--enable-dev-tools'
+        ($plan.Commands -join "`n") | Should Match 'pac solution pack'
+        ($plan.Commands -join "`n") | Should Match 'pac solution import'
+        ($plan.Commands -join "`n") | Should Not Match 'pac admin copy'
+    }
+}
+
+Describe 'Disposable UDE teardown safety guardrails' {
+    It 'allows a matching prefixed Sandbox UDE not in ProtectedEnvironmentIds' {
+        $ok = Assert-SafeToDeleteUde `
+            -ReleaseBranch 'release/R-2026.01' `
+            -EnvironmentName 'ude-rel-r-2026-01' `
+            -EnvironmentType 'Sandbox' `
+            -EnvironmentId 'synthetic-release-ude-id' `
+            -ProtectedEnvironmentIds @('synthetic-base-use-id')
+
+        $ok | Should Be $true
+    }
+
+    It 'blocks environments whose name does not start with the disposable prefix' {
+        {
+            Assert-SafeToDeleteUde `
+                -ReleaseBranch 'release/R-2026.01' `
+                -EnvironmentName 'my-shared-sandbox' `
+                -EnvironmentType 'Sandbox' `
+                -EnvironmentId 'synthetic-other-id'
+        } | Should Throw 'does not start with required disposable prefix'
+    }
+
+    It 'blocks Production and Default environment types even when prefixed' {
+        {
+            Assert-SafeToDeleteUde `
+                -ReleaseBranch 'release/R-2026.01' `
+                -EnvironmentName 'ude-rel-r-2026-01' `
+                -EnvironmentType 'Production' `
+                -EnvironmentId 'synthetic-prod-id'
+        } | Should Throw 'protected type'
+
+        {
+            Assert-SafeToDeleteUde `
+                -ReleaseBranch 'release/R-2026.01' `
+                -EnvironmentName 'ude-rel-r-2026-01' `
+                -EnvironmentType 'Default' `
+                -EnvironmentId 'synthetic-default-id'
+        } | Should Throw 'protected type'
+    }
+
+    It 'blocks environment IDs present in ProtectedEnvironmentIds (e.g. BASE_ENVIRONMENT_ID)' {
+        {
+            Assert-SafeToDeleteUde `
+                -ReleaseBranch 'release/R-2026.01' `
+                -EnvironmentName 'ude-rel-r-2026-01' `
+                -EnvironmentType 'Sandbox' `
+                -EnvironmentId 'synthetic-base-use-id' `
+                -ProtectedEnvironmentIds @('synthetic-base-use-id')
+        } | Should Throw 'ProtectedEnvironmentIds'
+    }
+
+    It 'blocks non-release branches during teardown' {
+        {
+            Assert-SafeToDeleteUde `
+                -ReleaseBranch 'main' `
+                -EnvironmentName 'ude-rel-main' `
+                -EnvironmentType 'Sandbox' `
+                -EnvironmentId 'synthetic-main-id'
+        } | Should Throw "must start with 'release/'"
+    }
+}
+
+Describe 'Disposable UDE scripts end-to-end DryRun execution' {
+    BeforeEach {
+        $case = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $case -Force | Out-Null
+    }
+
+    It 'runs Invoke-DisposableUdeProvision.ps1 -DryRun and writes GITHUB_OUTPUT without calling pac' {
+        $ghOut = Join-Path $case 'github-output-provision.txt'
+        $savedOut = $env:GITHUB_OUTPUT
+        try {
+            $env:GITHUB_OUTPUT = $ghOut
+            $result = & $provisionScript `
+                -ReleaseBranch 'release/R-2026.01' `
+                -BaseEnvironmentId 'synthetic-base-use-id' `
+                -DryRun
+
+            $result.Mode | Should Be 'CopyFromBase'
+            $result.DisplayName | Should Be 'ude-rel-r-2026-01'
+            $result.PostCopyBackgroundOps | Should Be 'Disabled'
+
+            $content = Get-Content -LiteralPath $ghOut -Raw
+            $content | Should Match 'UDE_ENVIRONMENT_NAME=ude-rel-r-2026-01'
+            $content | Should Match 'UDE_ENVIRONMENT_ID=dry-run'
+            $content | Should Match 'UDE_DATAVERSE_URL='
+        } finally {
+            $env:GITHUB_OUTPUT = $savedOut
+        }
+    }
+
+    It 'runs Invoke-DisposableUdeTeardown.ps1 -DryRun and enforces protected IDs without calling pac' {
+        $ghOut = Join-Path $case 'github-output-teardown.txt'
+        $savedOut = $env:GITHUB_OUTPUT
+        try {
+            $env:GITHUB_OUTPUT = $ghOut
+            $result = & $teardownScript `
+                -ReleaseBranch 'release/R-2026.01' `
+                -EnvironmentId 'synthetic-release-ude-id' `
+                -ProtectedEnvironmentIds @('synthetic-base-use-id') `
+                -DryRun
+
+            $result.DisplayName | Should Be 'ude-rel-r-2026-01'
+            $result.GuardrailsPassed | Should Be $true
+            $result.Commands[0] | Should Match 'pac admin delete --environment "synthetic-release-ude-id"'
+
+            $content = Get-Content -LiteralPath $ghOut -Raw
+            $content | Should Match 'UDE_ENVIRONMENT_NAME=ude-rel-r-2026-01'
+            $content | Should Match 'UDE_TEARDOWN_STATUS=dry-run'
+
+            {
+                & $teardownScript `
+                    -ReleaseBranch 'release/R-2026.01' `
+                    -EnvironmentId 'synthetic-base-use-id' `
+                    -ProtectedEnvironmentIds @('synthetic-base-use-id') `
+                    -DryRun
+            } | Should Throw 'ProtectedEnvironmentIds'
+        } finally {
+            $env:GITHUB_OUTPUT = $savedOut
+        }
+    }
+}
+
+Describe 'Disposable UDE GitHub Actions workflow YAML sanity checks' {
+    It 'parses both workflow files as valid YAML with OIDC permissions and no hardcoded GUIDs' {
+        $guidPattern = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+
+        foreach ($wfPath in @($provisionWorkflow, $teardownWorkflow)) {
+            Test-Path -LiteralPath $wfPath -PathType Leaf | Should Be $true
+            $raw = Get-Content -LiteralPath $wfPath -Raw
+
+            ($raw -match "`t") | Should Be $false
+            ($raw -match $guidPattern) | Should Be $false
+            $raw | Should Match 'id-token:\s*write'
+            $raw | Should Match 'microsoft/powerplatform-actions/actions-install@v1'
+            $raw | Should Match '--githubFederated'
+            $raw | Should Match 'vars\.PP_APP_ID'
+            $raw | Should Match 'vars\.PP_TENANT_ID'
+
+            if (Get-Command 'python' -ErrorAction SilentlyContinue) {
+                $pyCheck = @'
+import sys, yaml
+with open(sys.argv[1], 'r', encoding='utf-8') as f:
+    doc = yaml.safe_load(f)
+assert isinstance(doc, dict), 'Workflow root must be a mapping'
+assert ('on' in doc or True in doc), 'Workflow must define triggers'
+assert 'jobs' in doc and isinstance(doc['jobs'], dict) and len(doc['jobs']) > 0, 'Workflow must define jobs'
+assert doc.get('permissions', {}).get('id-token') == 'write', 'Workflow must request id-token: write'
+print('OK')
+'@
+                $pyOut = $pyCheck | & python - $wfPath 2>&1
+                $LASTEXITCODE | Should Be 0
+                ($pyOut -join '') | Should Match 'OK'
+            }
+        }
+
+        $teardownRaw = Get-Content -LiteralPath $teardownWorkflow -Raw
+        $teardownRaw | Should Match 'BASE_ENVIRONMENT_ID'
+        $teardownRaw | Should Match 'ProtectedEnvironmentIds'
+        $teardownRaw | Should Match 'teardown-ude'
+    }
+}

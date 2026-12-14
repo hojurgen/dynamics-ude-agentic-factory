@@ -1,0 +1,45 @@
+name: Technical Design Document request
+description: Request a Technical Design Document (TDD, not test-driven development) for an approved story.
+title: "[TDD] "
+labels: ["tdd-request"]
+body:
+  - type: input
+    id: story_id
+    attributes:
+      label: StoryId
+      description: Format US-0000.
+      placeholder: US-0042
+    validations:
+      required: true
+  - type: dropdown
+    id: target_platform
+    attributes:
+      label: Target platform
+      description: Which workload(s) this Story requires inside the shared UDE.
+      options:
+        - F&O
+        - Power Platform
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: spec
+    attributes:
+      label: Sanitized functional specification
+      description: Paste the approved spec. No customer names, personal data or identifiers.
+    validations:
+      required: true
+  - type: textarea
+    id: standard_fit
+    attributes:
+      label: Standard fit and near duplicates
+      description: Verdict with Microsoft Learn links, and related StoryIds.
+    validations:
+      required: false
+  - type: checkboxes
+    id: approval
+    attributes:
+      label: Approval
+      options:
+        - label: A human approved this spec (Status = Spec approved).
+          required: true

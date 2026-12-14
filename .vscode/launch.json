@@ -1,0 +1,32 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Attach to UDE AOS (X++ via DebuggerProxy)",
+      "type": "coreclr",
+      "request": "attach",
+      "processName": "AXHost.exe",
+      "justMyCode": false,
+      "symbolOptions": {
+        "moduleFilter": {
+          "mode": "loadOnlyIncluded",
+          "includedModules": [
+            "Dynamics.AX.MyFactory.dll",
+            "Dynamics.AX.MyFactoryTest.dll"
+          ],
+          "includeSymbolsNextToModules": false
+        }
+      },
+      "pipeTransport": {
+        "pipeCwd": "${workspaceFolder}",
+        "pipeProgram": "pwsh",
+        "pipeArgs": [
+          "-NoProfile",
+          "-File",
+          "${workspaceFolder}/scripts/Start-UdeDebugProxy.ps1"
+        ],
+        "debuggerPath": "vsdbg"
+      }
+    }
+  ]
+}

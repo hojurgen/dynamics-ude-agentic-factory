@@ -1,0 +1,438 @@
+export function renderStudioHtml() {
+    return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dynamics UDE Studio</title>
+<style>
+  /* Authentic VS Code Dark Modern + F&O Studio palette */
+  :root {
+    --vsc-bg: #1e1e1e;
+    --vsc-side: #252526;
+    --vsc-actbar: #181818;
+    --vsc-header: #252526;
+    --vsc-tab-bg: #1e1e1e;
+    --vsc-tab-inactive: #2d2d2d;
+    --vsc-border: #333333;
+    --vsc-border-subtle: #2b2b2b;
+    --vsc-hover: #2a2d2e;
+    --vsc-sel-bg: #04395e;
+    --vsc-sel-border: #007acc;
+    --vsc-input-bg: #3c3c3c;
+    --vsc-input-border: #4a4a4a;
+    --vsc-text: #cccccc;
+    --vsc-text-bright: #ffffff;
+    --vsc-muted: #8b8b8b;
+    --vsc-link: #3794ff;
+    --vsc-blue: #007acc;
+    --vsc-green: #4ec9b0;
+    --vsc-ok: #73c991;
+    --vsc-warn: #cca700;
+    --vsc-err: #f14c4c;
+    --vsc-purple: #c586c0;
+    --mono: Consolas, "Cascadia Code", "Courier New", monospace;
+    --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--vsc-bg); color: var(--vsc-text);
+    font-family: var(--sans); font-size: 12.5px; line-height: 1.4;
+    overflow: hidden;
+  }
+  button, input, select { font-family: inherit; font-size: 12px; color: var(--vsc-text); }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 1px solid var(--vsc-blue); outline-offset: -1px;
+  }
+
+  .workbench { display: flex; flex-direction: column; height: 100vh; }
+  .wb-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+
+  /* Far-left VS Code Activity Bar */
+  .actbar {
+    width: 42px; flex-shrink: 0;
+    background: var(--vsc-actbar);
+    border-right: 1px solid var(--vsc-border);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 4px 0; gap: 2px;
+  }
+  .act-btn {
+    width: 42px; height: 38px;
+    background: transparent; border: none; border-left: 2px solid transparent;
+    color: var(--vsc-muted); cursor: pointer;
+    display: grid; place-items: center; position: relative;
+  }
+  .act-btn:hover { color: var(--vsc-text-bright); }
+  .act-btn[aria-selected="true"] {
+    color: var(--vsc-text-bright);
+    border-left-color: var(--vsc-blue);
+  }
+  .act-btn svg { width: 18px; height: 18px; }
+  .act-badge {
+    position: absolute; right: 5px; bottom: 5px;
+    background: var(--vsc-blue); color: #fff;
+    font-size: 9px; font-weight: 700; line-height: 1;
+    padding: 1.5px 4px; border-radius: 9px; min-width: 14px; text-align: center;
+  }
+  .act-spacer { flex: 1; }
+
+  /* Left Application Explorer (AOT) Sidebar */
+  .aot-side {
+    width: 245px; min-width: 190px; max-width: 340px; flex-shrink: 0;
+    background: var(--vsc-side);
+    border-right: 1px solid var(--vsc-border);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .aot-side.hidden { display: none; }
+  .side-titlebar {
+    height: 32px; padding: 0 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+    color: #bbbbbb; border-bottom: 1px solid var(--vsc-border-subtle);
+  }
+  .side-tools { display: flex; gap: 2px; }
+  .icon-btn {
+    background: transparent; border: 1px solid transparent; border-radius: 4px;
+    color: var(--vsc-text); cursor: pointer;
+    height: 24px; min-width: 24px; padding: 0 6px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .icon-btn:hover { background: var(--vsc-hover); }
+  .icon-btn[aria-pressed="true"], .icon-btn.active {
+    background: rgba(0, 122, 204, 0.25); border-color: var(--vsc-blue); color: #fff;
+  }
+  .icon-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .side-filter {
+    padding: 6px 8px; border-bottom: 1px solid var(--vsc-border-subtle);
+    display: flex; gap: 4px;
+  }
+  .vsc-input {
+    width: 100%; background: var(--vsc-input-bg); border: 1px solid var(--vsc-input-border);
+    border-radius: 2px; padding: 3px 7px; color: var(--vsc-text-bright); height: 24px;
+  }
+  .vsc-input::placeholder { color: #8c8c8c; }
+  .vsc-tree { flex: 1; overflow-y: auto; padding: 4px 0 12px; user-select: none; }
+  .tree-row {
+    width: 100%; border: 1px solid transparent; background: transparent;
+    color: var(--vsc-text); cursor: pointer; text-align: left;
+    height: 22px; padding: 0 8px; font-size: 12.2px;
+    display: flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .tree-row:hover { background: var(--vsc-hover); }
+  .tree-row.selected {
+    background: var(--vsc-sel-bg); border-color: var(--vsc-sel-border); color: var(--vsc-text-bright);
+  }
+  .tree-row .chev { width: 14px; text-align: center; color: var(--vsc-muted); font-size: 10px; flex-shrink: 0; }
+  .tree-row .ico { width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tree-row .ico svg { width: 14px; height: 14px; }
+  .tree-row .lbl { overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .tree-row .meta { color: var(--vsc-muted); font-size: 11px; margin-left: auto; }
+
+  /* Center-Right Editor / Designer Area */
+  .editor-area {
+    flex: 1; min-width: 0; min-height: 0;
+    display: flex; flex-direction: column; background: var(--vsc-bg);
+  }
+
+  /* Authentic F&O Studio Tab Bar (CustTable.MYFExtension [Form Extension] x   |   </> Form Layout Open) */
+  .editor-tabbar {
+    height: 34px; background: var(--vsc-side);
+    border-bottom: 1px solid var(--vsc-border);
+    display: flex; align-items: stretch; justify-content: space-between;
+    overflow: hidden;
+  }
+  .editor-tabs { display: flex; align-items: stretch; min-width: 0; overflow: hidden; }
+  .ed-tab {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 0 10px; background: var(--vsc-tab-bg);
+    border-right: 1px solid var(--vsc-border);
+    border-top: 1px solid var(--vsc-blue);
+    color: var(--vsc-text-bright); font-size: 12px; font-weight: 400;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
+  .ed-tab svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .ed-tab span { overflow: hidden; text-overflow: ellipsis; }
+  .editor-toolbar {
+    display: flex; align-items: center; gap: 3px; padding: 0 6px; flex-shrink: 0;
+  }
+  .tb-btn {
+    background: transparent; border: 1px solid transparent; border-radius: 3px;
+    color: var(--vsc-text); cursor: pointer; height: 24px; padding: 0 6px;
+    display: inline-flex; align-items: center; gap: 4px; font-size: 11.2px;
+    text-decoration: none; white-space: nowrap;
+  }
+  .tb-btn:hover { background: var(--vsc-hover); color: #fff; }
+  .tb-btn.active { background: rgba(0,122,204,0.28); border-color: var(--vsc-blue); color: #fff; }
+  .tb-btn.primary { background: var(--vsc-blue); color: #fff; }
+  .tb-btn.primary:hover { background: #118ad8; }
+  .tb-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  /* Authentic F&O Studio Sub-header: CustGroup (Tables) [Foundation · read-only] */
+  .element-subhead {
+    height: 28px; padding: 0 10px;
+    background: var(--vsc-bg);
+    border-bottom: 1px solid var(--vsc-border);
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0; overflow: hidden;
+  }
+  .element-subhead .el-name { font-weight: 600; color: var(--vsc-text-bright); font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+  .element-subhead .el-badge {
+    font-size: 10.8px; color: #b5b5b5; background: #2d2d2d; border: 1px solid #3c3c3c;
+    border-radius: 3px; padding: 1px 6px; white-space: nowrap; flex-shrink: 0;
+  }
+  .element-subhead .el-path {
+    margin-left: auto; font-family: var(--mono); font-size: 10.8px; color: var(--vsc-muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+  }
+
+  /* Authentic 2-pane Designer Split (Element Tree left + Properties Grid right) */
+  .designer-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .designer-top { flex: 1; min-height: 180px; display: flex; overflow: hidden; }
+  .struct-pane {
+    width: 44%; min-width: 210px;
+    border-right: 1px solid var(--vsc-border);
+    background: var(--vsc-bg);
+    overflow-y: auto; padding: 4px 0;
+  }
+  .prop-pane {
+    flex: 1; min-width: 260px;
+    background: var(--vsc-bg);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .prop-head {
+    padding: 6px 10px 4px; font-weight: 600; color: var(--vsc-text-bright);
+    font-size: 12.2px; border-bottom: 1px solid var(--vsc-border-subtle);
+  }
+  .prop-filter-bar {
+    padding: 5px 10px; display: flex; gap: 6px; align-items: center;
+    border-bottom: 1px solid var(--vsc-border);
+  }
+  .prop-list { flex: 1; overflow-y: auto; }
+  .prop-cat {
+    padding: 4px 10px; font-weight: 600; color: var(--vsc-text-bright);
+    background: #252526; border-bottom: 1px solid var(--vsc-border-subtle);
+    font-size: 11.8px;
+  }
+  .prop-row {
+    display: grid; grid-template-columns: 44% 56%;
+    border-bottom: 1px solid #262626;
+    padding: 3px 10px; font-size: 12px; align-items: start;
+  }
+  .prop-row:hover { background: var(--vsc-hover); }
+  .prop-key {
+    color: #9e9e9e; padding-right: 8px;
+    display: flex; align-items: center; gap: 5px; word-break: break-word;
+  }
+  .prop-key.modified { color: var(--vsc-text-bright); font-weight: 600; }
+  .mod-dot {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--vsc-link);
+    flex-shrink: 0;
+  }
+  .mod-spacer { width: 5px; flex-shrink: 0; }
+  .prop-val { color: var(--vsc-text); word-break: break-word; }
+  .prop-label-tok { color: var(--vsc-link); cursor: pointer; text-decoration: none; }
+  .prop-label-tok:hover { text-decoration: underline; }
+  .prop-label-res { display: block; color: var(--vsc-muted); font-style: italic; font-size: 11.2px; }
+
+  /* Bottom Live F&O Form Preview (WHITE / LIGHT THEME just like real F&O Studio!) */
+  .preview-pane {
+    height: 46%; min-height: 200px;
+    border-top: 2px solid var(--vsc-border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .preview-pane.fno-light { background: #ffffff; color: #201f1e; }
+  .preview-pane.code-dark { background: #1e1e1e; color: #d4d4d4; }
+  .fno-actionpane {
+    background: #f3f2f1; border-bottom: 1px solid #e1dfdd;
+    padding: 5px 14px; display: flex; align-items: center; gap: 16px;
+    font-size: 12px; color: #323130; flex-shrink: 0;
+  }
+  .fno-actionpane .ap-active { font-weight: 600; border-bottom: 2px solid #0078d4; padding-bottom: 2px; color: #0078d4; }
+  .fno-canvas { flex: 1; overflow-y: auto; padding: 12px 18px 18px; }
+  .fno-form-title { font-size: 20px; font-weight: 600; color: #201f1e; margin: 0 0 10px; }
+  .fno-fasttab {
+    border: 1px solid #edebe9; border-radius: 2px; margin-bottom: 10px; background: #fff;
+  }
+  .fno-fasttab-head {
+    background: #faf9f8; border-bottom: 1px solid #edebe9;
+    padding: 6px 12px; font-weight: 600; font-size: 12.5px; color: #323130;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .fno-fasttab-body {
+    padding: 10px 14px; display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;
+  }
+  .fno-group-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    color: #605e5c; margin-bottom: 6px; grid-column: 1 / -1;
+  }
+  .fno-field {
+    padding: 6px 8px; border: 1px solid transparent; border-radius: 2px; cursor: pointer;
+  }
+  .fno-field:hover { background: #f3f9fd; border-color: #c7e0f4; }
+  .fno-field.selected { background: #eff6fc; border-color: #0078d4; }
+  .fno-field.custom { border-left: 3px solid #0078d4; }
+  .fno-field label { display: block; font-size: 11.5px; color: #605e5c; margin-bottom: 3px; cursor: pointer; }
+  .fno-field .fno-ctrl {
+    width: 100%; height: 26px; border: 1px solid #8a8886; border-radius: 2px;
+    background: #ffffff; color: #201f1e; padding: 2px 7px; font-size: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .fno-field .fno-chk {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: #201f1e; margin-top: 2px;
+  }
+  .fno-tag {
+    font-size: 10px; font-weight: 600; color: #0078d4; background: #deecf9;
+    padding: 1px 5px; border-radius: 2px; margin-left: 5px;
+  }
+
+  /* Dark+ Code / XML / Output pane */
+  .code-scroll {
+    flex: 1; overflow: auto; padding: 10px 14px;
+    font-family: var(--mono); font-size: 12px; line-height: 1.5; white-space: pre;
+    background: #1e1e1e; color: #d4d4d4;
+  }
+  .xpp-editor-bar {
+    background: #252526; border-bottom: 1px solid var(--vsc-border);
+    padding: 4px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11.5px; color: #cccccc;
+  }
+  .xpp-textarea {
+    flex: 1; width: 100%; border: none; resize: none; padding: 10px 14px;
+    background: #1e1e1e; color: #d4d4d4; font-family: var(--mono); font-size: 12px; line-height: 1.5;
+  }
+  .erd-wrap {
+    flex: 1; overflow: auto; background: #1e1e1e; padding: 10px 14px;
+    display: flex; align-items: flex-start; justify-content: center;
+  }
+  .code-line { display: flex; align-items: flex-start; line-height: 1.5; }
+  .code-line:hover { background: rgba(255,255,255,0.035); }
+  .bp-gutter {
+    width: 44px; flex-shrink: 0; text-align: right; padding-right: 10px;
+    color: #6e7681; cursor: pointer; user-select: none;
+    display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px;
+  }
+  .bp-gutter:hover { color: #cccccc; }
+  .bp-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #e51400; display: inline-block;
+  }
+  .bp-dot.pending { background: transparent; border: 1.5px solid #e51400; }
+  .code-text { flex: 1; white-space: pre; }
+  .kw { color: #569cd6; }
+  .ty { color: #4ec9b0; }
+  .str { color: #ce9178; }
+  .cmt { color: #6a9955; }
+  .attr { color: #dcdcaa; }
+
+  /* Full-view secondary tabs (Ref, Labels, Power Platform, Build) in native VS Code style */
+  .panel-scroll { flex: 1; overflow-y: auto; padding: 12px 14px; }
+  .vsc-section {
+    border: 1px solid var(--vsc-border); background: var(--vsc-side);
+    margin-bottom: 12px;
+  }
+  .vsc-sec-head {
+    padding: 6px 10px; background: #2d2d2d; border-bottom: 1px solid var(--vsc-border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-weight: 600; color: var(--vsc-text-bright); font-size: 12px;
+  }
+  .vsc-sec-body { padding: 10px; }
+  table.vsc-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.vsc-tbl th, table.vsc-tbl td {
+    text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--vsc-border-subtle);
+    vertical-align: top;
+  }
+  table.vsc-tbl th { color: #9e9e9e; font-weight: 600; background: #252526; font-size: 11.2px; }
+  table.vsc-tbl tr:hover td { background: var(--vsc-hover); }
+  code { font-family: var(--mono); font-size: 11.5px; color: #9cdcfe; }
+  .badge {
+    display: inline-block; font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 2px;
+    background: #333333; color: #d4d4d4;
+  }
+  .badge-ok { background: rgba(115,201,145,0.18); color: var(--vsc-ok); }
+  .badge-fail { background: rgba(241,76,76,0.2); color: var(--vsc-err); }
+  .badge-blue { background: rgba(55,148,255,0.2); color: var(--vsc-link); }
+  .badge-teal { background: rgba(78,201,176,0.18); color: var(--vsc-green); }
+
+  /* Authentic VS Code Blue Status Bar */
+  .vsc-statusbar {
+    height: 22px; padding: 0 10px; flex-shrink: 0;
+    background: #007acc; color: #ffffff;
+    font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .vsc-statusbar .sb-group { display: flex; align-items: center; gap: 12px; }
+</style>
+</head>
+<body>
+<div class="workbench">
+  <div class="wb-body">
+    <!-- Far-Left VS Code Activity Bar -->
+    <nav class="actbar" role="tablist" aria-label="F&O Studio views">
+      <button class="act-btn" role="tab" data-tab="aot" aria-selected="true" title="Application Explorer (AOT)">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 2h5l1 1.5h7v10h-13V2zm1 1v9.5h11v-8H7l-1-1.5H2.5z"/></svg>
+        <span class="act-badge" id="cnt-aot">0</span>
+      </button>
+      <button class="act-btn" role="tab" data-tab="ref" aria-selected="false" title="Reference Metadata (Bounded)">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.7 10.3l3.6 3.6-1.4 1.4-3.6-3.6a5.5 5.5 0 1 1 1.4-1.4zM6.5 10.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+      </button>
+      <button class="act-btn" role="tab" data-tab="labels" aria-selected="false" title="Label Explorer & Editor">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h5.6l6.4 6.4-5.6 5.6L2 7.6V2zm3 2.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+        <span class="act-badge" id="cnt-labels">0</span>
+      </button>
+      <button class="act-btn" role="tab" data-tab="data" aria-selected="false" title="Live UDE Data Browser (F&O OData + Dataverse)">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h12v12H2V2zm1.3 3v2h3.7V5H3.3zm4.8 0v2h4.6V5H8.1zM3.3 8v2h3.7V8H3.3zm4.8 0v2h4.6V8H8.1zm-4.8 3v1.7h3.7V11H3.3zm4.8 0v1.7h4.6V11H8.1z"/></svg>
+      </button>
+      <button class="act-btn" role="tab" data-tab="debug" aria-selected="false" title="X++ UDE Remote Debugger (DAP)">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a2.5 2.5 0 0 1 2.4 1.8h1.8v1.2h-1.5v1.3h2.1v1.2h-2.1v1.3h1.5V10h-1.8A3 3 0 0 1 5.6 10H3.8V8.8h1.5V7.5H3.2V6.3h2.1V5H3.8V3.8h1.8A2.5 2.5 0 0 1 8 2zm-1.4 3v4a1.4 1.4 0 1 0 2.8 0V5H6.6z"/></svg>
+        <span class="act-badge" id="cnt-bp" style="display:none;background:#e51400">0</span>
+      </button>
+      <button class="act-btn" role="tab" data-tab="power_platform" aria-selected="false" title="Power Platform (Same-UDE Dataverse Solution)">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5L14.5 5v6L8 14.5 1.5 11V5L8 1.5zm0 1.3L2.8 5.6 8 8.4l5.2-2.8L8 2.8zm-4.5 4v3.4L7.4 13V9.6L3.5 6.8zm9 0L8.6 9.6V13l3.9-2.8V6.8z"/></svg>
+        <span class="act-badge" id="cnt-pp">0</span>
+      </button>
+      <button class="act-btn" role="tab" data-tab="build" aria-selected="false" title="Build & Best-Practice Gates">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M13.4 4.3L6.5 11.2 2.6 7.3 4 5.9l2.5 2.5 5.5-5.5 1.4 1.4z"/></svg>
+      </button>
+      <div class="act-spacer"></div>
+      <button class="act-btn" id="btn-toggle-side" title="Toggle Application Explorer Sidebar">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h12v12H2V2zm1 1v10h3V3H3zm4 0v10h6V3H7z"/></svg>
+      </button>
+    </nav>
+
+    <!-- Collapsible Application Explorer (AOT) Sidebar -->
+    <aside class="aot-side" id="aot-sidebar" aria-label="Application Explorer">
+      <div class="side-titlebar">
+        <span>Application Explorer</span>
+        <div class="side-tools">
+          <button class="icon-btn" id="btn-vm-model" title="Model View" aria-pressed="true">M</button>
+          <button class="icon-btn" id="btn-vm-classic" title="Classic View" aria-pressed="false">C</button>
+          <button class="icon-btn" id="btn-refresh" title="Refresh Metadata">↻</button>
+        </div>
+      </div>
+      <div class="side-filter">
+        <input class="vsc-input" id="aot-filter" type="search" placeholder="Filter Application Explorer…" aria-label="Filter Application Explorer" />
+      </div>
+      <div class="vsc-tree" id="aot-tree"></div>
+    </aside>
+
+    <!-- Main Designer / Workspace Area -->
+    <section class="editor-area" id="editor-area">
+      <div style="padding:20px;color:#8b8b8b">Loading Dynamics UDE Studio metadata…</div>
+    </section>
+  </div>
+
+  <!-- Authentic VS Code Blue Status Bar -->
+  <footer class="vsc-statusbar" role="status" aria-live="polite">
+    <div class="sb-group">
+      <span id="status-left">Dynamics UDE Studio · Loading…</span>
+    </div>
+    <div class="sb-group">
+      <span id="status-right"></span>
+    </div>
+  </footer>
+</div>
+<script src="/client.js"></script>
+</body>
+</html>`;
+}

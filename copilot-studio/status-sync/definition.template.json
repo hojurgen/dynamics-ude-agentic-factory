@@ -1,0 +1,908 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "outputs": {},
+  "parameters": {
+    "$authentication": {
+      "defaultValue": {},
+      "type": "SecureObject"
+    },
+    "$connections": {
+      "defaultValue": {},
+      "type": "Object"
+    }
+  },
+  "triggers": {
+    "Recurrence": {
+      "recurrence": {
+        "frequency": "Minute",
+        "interval": 15
+      },
+      "type": "Recurrence"
+    }
+  },
+  "actions": {
+    "Check_Failures": {
+      "actions": {
+        "Fail_Updates": {
+          "inputs": {
+            "runError": {
+              "code": "StoryUpdatesFailed",
+              "message": "@{take(string(variables('failures')), 2000)}"
+            },
+            "runStatus": "Failed"
+          },
+          "metadata": {
+            "nodeId": "Fail_Updates"
+          },
+          "runAfter": {},
+          "type": "Terminate"
+        }
+      },
+      "else": {
+        "actions": {}
+      },
+      "expression": {
+        "greater": [
+          "@length(variables('failures'))",
+          0
+        ]
+      },
+      "metadata": {
+        "nodeId": "Check_Failures"
+      },
+      "runAfter": {
+        "Has_Tracked": [
+          "Succeeded"
+        ]
+      },
+      "type": "If"
+    },
+    "Check_List_Stories": {
+      "actions": {
+        "Fail_List_Stories": {
+          "inputs": {
+            "runError": {
+              "code": "SharePointReadFailed",
+              "message": "@{take(string(outputs('List_Stories_Rpc')), 2000)}"
+            },
+            "runStatus": "Failed"
+          },
+          "metadata": {
+            "nodeId": "Fail_List_Stories"
+          },
+          "runAfter": {},
+          "type": "Terminate"
+        }
+      },
+      "else": {
+        "actions": {}
+      },
+      "expression": {
+        "equals": [
+          "@or(equals(outputs('List_Stories_Rpc')?['result']?['isError'], true), not(equals(outputs('List_Stories_Rpc')?['error'], null)))",
+          true
+        ]
+      },
+      "metadata": {
+        "nodeId": "Check_List_Stories"
+      },
+      "runAfter": {
+        "List_Stories_Rpc": [
+          "Succeeded"
+        ]
+      },
+      "type": "If"
+    },
+    "Check_Paging": {
+      "actions": {
+        "Fail_Paging": {
+          "inputs": {
+            "runError": {
+              "code": "StoriesListPaged",
+              "message": "The Stories list returned a next page cursor. This flow reads one page only; extend it before the list grows further."
+            },
+            "runStatus": "Failed"
+          },
+          "metadata": {
+            "nodeId": "Fail_Paging"
+          },
+          "runAfter": {},
+          "type": "Terminate"
+        }
+      },
+      "else": {
+        "actions": {}
+      },
+      "expression": {
+        "equals": [
+          "@not(equals(outputs('Stories_Page')?['nextPageCursor'], null))",
+          true
+        ]
+      },
+      "metadata": {
+        "nodeId": "Check_Paging"
+      },
+      "runAfter": {
+        "Stories_Page": [
+          "Succeeded"
+        ]
+      },
+      "type": "If"
+    },
+    "Config": {
+      "inputs": {
+        "listId": "<LIST_ID>",
+        "owner": "<GITHUB_OWNER>",
+        "repo": "<GITHUB_REPO>",
+        "siteId": "<SITE_ID>",
+        "trackedStatuses": [
+          "TDD requested",
+          "TDD in review",
+          "TDD approved",
+          "In development",
+          "In test"
+        ]
+      },
+      "metadata": {
+        "nodeId": "Config"
+      },
+      "runAfter": {},
+      "type": "Compose"
+    },
+    "Filter_Tracked": {
+      "inputs": {
+        "from": "@coalesce(outputs('Stories_Page')?['value'], json('[]'))",
+        "where": "@and(contains(outputs('Config')?['trackedStatuses'], coalesce(item()?['fields']?['StoryStatus'], '')), not(empty(trim(coalesce(item()?['fields']?['StoryId'], '')))))"
+      },
+      "metadata": {
+        "nodeId": "Filter_Tracked"
+      },
+      "runAfter": {
+        "Check_Paging": [
+          "Succeeded"
+        ]
+      },
+      "type": "Query"
+    },
+    "Has_Tracked": {
+      "actions": {
+        "For_Each_Story": {
+          "actions": {
+            "Changed": {
+              "actions": {
+                "Nonempty_Fields": {
+                  "inputs": {
+                    "from": "@outputs('Update_Fields')",
+                    "where": "@not(empty(item()?['Value']))"
+                  },
+                  "metadata": {
+                    "nodeId": "Nonempty_Fields"
+                  },
+                  "runAfter": {
+                    "Update_Fields": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Query"
+                },
+                "Update_Failed": {
+                  "actions": {
+                    "Record_Update_Failure": {
+                      "inputs": {
+                        "name": "failures",
+                        "value": "@{outputs('Sid')}: @{take(string(outputs('Update_Rpc')), 1000)}"
+                      },
+                      "metadata": {
+                        "nodeId": "Record_Update_Failure"
+                      },
+                      "runAfter": {},
+                      "type": "AppendToArrayVariable"
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "expression": {
+                    "equals": [
+                      "@or(equals(outputs('Update_Rpc')?['result']?['isError'], true), not(equals(outputs('Update_Rpc')?['error'], null)))",
+                      true
+                    ]
+                  },
+                  "metadata": {
+                    "nodeId": "Update_Failed"
+                  },
+                  "runAfter": {
+                    "Update_Rpc": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "If"
+                },
+                "Update_Fields": {
+                  "inputs": [
+                    {
+                      "Key": "StoryStatus",
+                      "Value": "@{outputs('Target')?['status']}"
+                    },
+                    {
+                      "Key": "PullRequestUrl",
+                      "Value": "@{outputs('Target')?['prUrl']}"
+                    },
+                    {
+                      "Key": "TddPath",
+                      "Value": "@{outputs('Target')?['tddPath']}"
+                    },
+                    {
+                      "Key": "IssueUrl",
+                      "Value": "@{outputs('Target')?['issueUrl']}"
+                    },
+                    {
+                      "Key": "LastSyncedAt",
+                      "Value": "@{utcNow()}"
+                    }
+                  ],
+                  "metadata": {
+                    "nodeId": "Update_Fields"
+                  },
+                  "runAfter": {},
+                  "type": "Compose"
+                },
+                "Update_Rpc": {
+                  "inputs": "@json(trim(substring(base64ToString(body('Update_Story')?['$content']), add(indexOf(base64ToString(body('Update_Story')?['$content']), 'data: '), 6), sub(length(base64ToString(body('Update_Story')?['$content'])), add(indexOf(base64ToString(body('Update_Story')?['$content']), 'data: '), 6)))))",
+                  "metadata": {
+                    "nodeId": "Update_Rpc"
+                  },
+                  "runAfter": {
+                    "Update_Story": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Compose"
+                },
+                "Update_Story": {
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_workiqsharepoint",
+                      "connectionName": "shared_workiqsharepoint",
+                      "operationId": "mcp_SharePointRemoteServer"
+                    },
+                    "parameters": {
+                      "queryRequest/id": "2",
+                      "queryRequest/jsonrpc": "2.0",
+                      "queryRequest/method": "tools/call",
+                      "queryRequest/params": {
+                        "arguments": {
+                          "etag": "@{items('For_Each_Story')?['eTag']}",
+                          "fields": "@body('Nonempty_Fields')",
+                          "itemId": "@{items('For_Each_Story')?['id']}",
+                          "listId": "@{outputs('Config')?['listId']}",
+                          "siteId": "@{outputs('Config')?['siteId']}"
+                        },
+                        "name": "updateListItem"
+                      }
+                    }
+                  },
+                  "metadata": {
+                    "nodeId": "Update_Story"
+                  },
+                  "runAfter": {
+                    "Nonempty_Fields": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection"
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "expression": {
+                "equals": [
+                  "@or(not(equals(outputs('Target')?['status'], items('For_Each_Story')?['fields']?['StoryStatus'])), not(equals(outputs('Target')?['prUrl'], coalesce(items('For_Each_Story')?['fields']?['PullRequestUrl'], ''))), not(equals(outputs('Target')?['tddPath'], coalesce(items('For_Each_Story')?['fields']?['TddPath'], ''))), not(equals(outputs('Target')?['issueUrl'], coalesce(items('For_Each_Story')?['fields']?['IssueUrl'], ''))))",
+                  true
+                ]
+              },
+              "metadata": {
+                "nodeId": "Changed"
+              },
+              "runAfter": {
+                "Target": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If"
+            },
+            "Impl_Merged": {
+              "inputs": {
+                "from": "@body('Impl_Prs')",
+                "where": "@equals(item()?['merged'], true)"
+              },
+              "metadata": {
+                "nodeId": "Impl_Merged"
+              },
+              "runAfter": {
+                "Impl_Prs": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query"
+            },
+            "Impl_Open": {
+              "inputs": {
+                "from": "@body('Impl_Prs')",
+                "where": "@equals(item()?['state'], 'open')"
+              },
+              "metadata": {
+                "nodeId": "Impl_Open"
+              },
+              "runAfter": {
+                "Impl_Merged": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query"
+            },
+            "Impl_Prs": {
+              "inputs": {
+                "from": "@variables('prs')",
+                "where": "@and(startsWith(toUpper(item()?['headRef']), 'IMPL/'), or(equals(toUpper(item()?['headRef']), concat('IMPL/', outputs('Sid'))), contains(split(replace(replace(replace(replace(replace(toUpper(item()?['title']), ',', ' '), ';', ' '), '[', ' '), ']', ' '), ':', ' '), ' '), outputs('Sid'))))"
+              },
+              "metadata": {
+                "nodeId": "Impl_Prs"
+              },
+              "runAfter": {
+                "Tdd_Prs": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query"
+            },
+            "Sid": {
+              "inputs": "@toUpper(trim(items('For_Each_Story')?['fields']?['StoryId']))",
+              "metadata": {
+                "nodeId": "Sid"
+              },
+              "runAfter": {},
+              "type": "Compose"
+            },
+            "Target": {
+              "inputs": {
+                "issueUrl": "@coalesce(if(greater(length(body('Tdd_Issue')), 0), first(body('Tdd_Issue'))?['url'], items('For_Each_Story')?['fields']?['IssueUrl']), '')",
+                "prUrl": "@coalesce(if(greater(length(body('Impl_Merged')), 0), first(body('Impl_Merged'))?['url'], if(greater(length(body('Impl_Open')), 0), first(body('Impl_Open'))?['url'], if(greater(length(body('Tdd_Merged')), 0), first(body('Tdd_Merged'))?['url'], if(greater(length(body('Tdd_Open')), 0), first(body('Tdd_Open'))?['url'], items('For_Each_Story')?['fields']?['PullRequestUrl'])))), '')",
+                "status": "@if(greater(length(body('Impl_Merged')), 0), 'In test', if(greater(length(body('Impl_Open')), 0), 'In development', if(greater(length(body('Tdd_Merged')), 0), 'TDD approved', if(greater(length(body('Tdd_Open')), 0), 'TDD in review', if(greater(length(body('Tdd_Issue')), 0), 'TDD requested', items('For_Each_Story')?['fields']?['StoryStatus'])))))",
+                "tddPath": "@coalesce(if(greater(length(body('Tdd_Merged')), 0), concat('docs/tdd/', outputs('Sid'), '.md'), items('For_Each_Story')?['fields']?['TddPath']), '')"
+              },
+              "metadata": {
+                "nodeId": "Target"
+              },
+              "runAfter": {
+                "Tdd_Open": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose"
+            },
+            "Tdd_Issue": {
+              "inputs": {
+                "from": "@variables('issues')",
+                "where": "@and(equals(item()?['isPr'], false), or(equals(toUpper(trim(item()?['title'])), concat('[TDD] ', outputs('Sid'))), startsWith(toUpper(trim(item()?['title'])), concat('[TDD] ', outputs('Sid'), ' ')), startsWith(toUpper(trim(item()?['title'])), concat('[TDD] ', outputs('Sid'), ':'))))"
+              },
+              "metadata": {
+                "nodeId": "Tdd_Issue"
+              },
+              "runAfter": {
+                "Sid": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query"
+            },
+            "Tdd_Merged": {
+              "inputs": {
+                "from": "@body('Tdd_Prs')",
+                "where": "@equals(item()?['merged'], true)"
+              },
+              "metadata": {
+                "nodeId": "Tdd_Merged"
+              },
+              "runAfter": {
+                "Impl_Open": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query"
+            },
+            "Tdd_Open": {
+              "inputs": {
+                "from": "@body('Tdd_Prs')",
+                "where": "@equals(item()?['state'], 'open')"
+              },
+              "metadata": {
+                "nodeId": "Tdd_Open"
+              },
+              "runAfter": {
+                "Tdd_Merged": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query"
+            },
+            "Tdd_Prs": {
+              "inputs": {
+                "from": "@variables('prs')",
+                "where": "@equals(toUpper(item()?['headRef']), concat('TDD/', outputs('Sid')))"
+              },
+              "metadata": {
+                "nodeId": "Tdd_Prs"
+              },
+              "runAfter": {
+                "Tdd_Issue": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query"
+            }
+          },
+          "foreach": "@body('Filter_Tracked')",
+          "metadata": {
+            "nodeId": "For_Each_Story"
+          },
+          "runAfter": {
+            "Get_Prs_Loop": [
+              "Succeeded"
+            ]
+          },
+          "type": "Foreach"
+        },
+        "Get_Issues_Loop": {
+          "actions": {
+            "Get_Issues": {
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_github",
+                  "connectionName": "shared_github",
+                  "operationId": "GetIssues"
+                },
+                "parameters": {
+                  "direction": "desc",
+                  "page": "@variables('issuePage')",
+                  "per_page": 100,
+                  "repositoryName": "@{outputs('Config')?['repo']}",
+                  "repositoryOwner": "@{outputs('Config')?['owner']}",
+                  "sort": "created",
+                  "state": "all"
+                }
+              },
+              "metadata": {
+                "nodeId": "Get_Issues"
+              },
+              "runAfter": {},
+              "type": "OpenApiConnection"
+            },
+            "Merge_Issues": {
+              "inputs": "@union(variables('issues'), body('Select_Issues'))",
+              "metadata": {
+                "nodeId": "Merge_Issues"
+              },
+              "runAfter": {
+                "Select_Issues": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose"
+            },
+            "Next_Issue_Page": {
+              "inputs": {
+                "name": "issuePage",
+                "value": 1
+              },
+              "metadata": {
+                "nodeId": "Next_Issue_Page"
+              },
+              "runAfter": {
+                "Set_Issue_More": [
+                  "Succeeded"
+                ]
+              },
+              "type": "IncrementVariable"
+            },
+            "Select_Issues": {
+              "inputs": {
+                "from": "@coalesce(body('Get_Issues'), json('[]'))",
+                "select": {
+                  "isPr": "@not(equals(item()?['pull_request'], null))",
+                  "number": "@item()?['number']",
+                  "state": "@item()?['state']",
+                  "title": "@coalesce(item()?['title'], '')",
+                  "url": "@coalesce(item()?['html_url'], '')"
+                }
+              },
+              "metadata": {
+                "nodeId": "Select_Issues"
+              },
+              "runAfter": {
+                "Get_Issues": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Select"
+            },
+            "Set_Issue_More": {
+              "inputs": {
+                "name": "issueMore",
+                "value": "@equals(length(body('Select_Issues')), 100)"
+              },
+              "metadata": {
+                "nodeId": "Set_Issue_More"
+              },
+              "runAfter": {
+                "Set_Issues": [
+                  "Succeeded"
+                ]
+              },
+              "type": "SetVariable"
+            },
+            "Set_Issues": {
+              "inputs": {
+                "name": "issues",
+                "value": "@outputs('Merge_Issues')"
+              },
+              "metadata": {
+                "nodeId": "Set_Issues"
+              },
+              "runAfter": {
+                "Merge_Issues": [
+                  "Succeeded"
+                ]
+              },
+              "type": "SetVariable"
+            }
+          },
+          "expression": "@equals(variables('issueMore'), false)",
+          "limit": {
+            "count": 50,
+            "timeout": "PT30M"
+          },
+          "metadata": {
+            "nodeId": "Get_Issues_Loop"
+          },
+          "runAfter": {},
+          "type": "Until"
+        },
+        "Get_Prs_Loop": {
+          "actions": {
+            "Get_Prs": {
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_github",
+                  "connectionName": "shared_github",
+                  "operationId": "GetPullRequests"
+                },
+                "parameters": {
+                  "direction": "desc",
+                  "page": "@variables('prPage')",
+                  "per_page": 100,
+                  "repositoryName": "@{outputs('Config')?['repo']}",
+                  "repositoryOwner": "@{outputs('Config')?['owner']}",
+                  "sort": "created",
+                  "state": "all"
+                }
+              },
+              "metadata": {
+                "nodeId": "Get_Prs"
+              },
+              "runAfter": {},
+              "type": "OpenApiConnection"
+            },
+            "Merge_Prs": {
+              "inputs": "@union(variables('prs'), body('Select_Prs'))",
+              "metadata": {
+                "nodeId": "Merge_Prs"
+              },
+              "runAfter": {
+                "Select_Prs": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose"
+            },
+            "Next_Pr_Page": {
+              "inputs": {
+                "name": "prPage",
+                "value": 1
+              },
+              "metadata": {
+                "nodeId": "Next_Pr_Page"
+              },
+              "runAfter": {
+                "Set_Pr_More": [
+                  "Succeeded"
+                ]
+              },
+              "type": "IncrementVariable"
+            },
+            "Select_Prs": {
+              "inputs": {
+                "from": "@coalesce(body('Get_Prs'), json('[]'))",
+                "select": {
+                  "headRef": "@coalesce(item()?['head']?['ref'], '')",
+                  "merged": "@not(equals(item()?['merged_at'], null))",
+                  "number": "@item()?['number']",
+                  "state": "@item()?['state']",
+                  "title": "@coalesce(item()?['title'], '')",
+                  "url": "@coalesce(item()?['html_url'], '')"
+                }
+              },
+              "metadata": {
+                "nodeId": "Select_Prs"
+              },
+              "runAfter": {
+                "Get_Prs": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Select"
+            },
+            "Set_Pr_More": {
+              "inputs": {
+                "name": "prMore",
+                "value": "@equals(length(body('Select_Prs')), 100)"
+              },
+              "metadata": {
+                "nodeId": "Set_Pr_More"
+              },
+              "runAfter": {
+                "Set_Prs": [
+                  "Succeeded"
+                ]
+              },
+              "type": "SetVariable"
+            },
+            "Set_Prs": {
+              "inputs": {
+                "name": "prs",
+                "value": "@outputs('Merge_Prs')"
+              },
+              "metadata": {
+                "nodeId": "Set_Prs"
+              },
+              "runAfter": {
+                "Merge_Prs": [
+                  "Succeeded"
+                ]
+              },
+              "type": "SetVariable"
+            }
+          },
+          "expression": "@equals(variables('prMore'), false)",
+          "limit": {
+            "count": 50,
+            "timeout": "PT30M"
+          },
+          "metadata": {
+            "nodeId": "Get_Prs_Loop"
+          },
+          "runAfter": {
+            "Get_Issues_Loop": [
+              "Succeeded"
+            ]
+          },
+          "type": "Until"
+        }
+      },
+      "else": {
+        "actions": {}
+      },
+      "expression": {
+        "greater": [
+          "@length(body('Filter_Tracked'))",
+          0
+        ]
+      },
+      "metadata": {
+        "nodeId": "Has_Tracked"
+      },
+      "runAfter": {
+        "Filter_Tracked": [
+          "Succeeded"
+        ]
+      },
+      "type": "If"
+    },
+    "Init_Failures": {
+      "inputs": {
+        "variables": [
+          {
+            "name": "failures",
+            "type": "Array",
+            "value": []
+          }
+        ]
+      },
+      "metadata": {
+        "nodeId": "Init_Failures"
+      },
+      "runAfter": {
+        "Config": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable"
+    },
+    "Init_Issue_More": {
+      "inputs": {
+        "variables": [
+          {
+            "name": "issueMore",
+            "type": "Boolean",
+            "value": true
+          }
+        ]
+      },
+      "metadata": {
+        "nodeId": "Init_Issue_More"
+      },
+      "runAfter": {
+        "Init_Issue_Page": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable"
+    },
+    "Init_Issue_Page": {
+      "inputs": {
+        "variables": [
+          {
+            "name": "issuePage",
+            "type": "Integer",
+            "value": 1
+          }
+        ]
+      },
+      "metadata": {
+        "nodeId": "Init_Issue_Page"
+      },
+      "runAfter": {
+        "Init_Prs": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable"
+    },
+    "Init_Issues": {
+      "inputs": {
+        "variables": [
+          {
+            "name": "issues",
+            "type": "Array",
+            "value": []
+          }
+        ]
+      },
+      "metadata": {
+        "nodeId": "Init_Issues"
+      },
+      "runAfter": {
+        "Init_Failures": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable"
+    },
+    "Init_Pr_More": {
+      "inputs": {
+        "variables": [
+          {
+            "name": "prMore",
+            "type": "Boolean",
+            "value": true
+          }
+        ]
+      },
+      "metadata": {
+        "nodeId": "Init_Pr_More"
+      },
+      "runAfter": {
+        "Init_Pr_Page": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable"
+    },
+    "Init_Pr_Page": {
+      "inputs": {
+        "variables": [
+          {
+            "name": "prPage",
+            "type": "Integer",
+            "value": 1
+          }
+        ]
+      },
+      "metadata": {
+        "nodeId": "Init_Pr_Page"
+      },
+      "runAfter": {
+        "Init_Issue_More": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable"
+    },
+    "Init_Prs": {
+      "inputs": {
+        "variables": [
+          {
+            "name": "prs",
+            "type": "Array",
+            "value": []
+          }
+        ]
+      },
+      "metadata": {
+        "nodeId": "Init_Prs"
+      },
+      "runAfter": {
+        "Init_Issues": [
+          "Succeeded"
+        ]
+      },
+      "type": "InitializeVariable"
+    },
+    "List_Stories": {
+      "inputs": {
+        "host": {
+          "apiId": "/providers/Microsoft.PowerApps/apis/shared_workiqsharepoint",
+          "connectionName": "shared_workiqsharepoint",
+          "operationId": "mcp_SharePointRemoteServer"
+        },
+        "parameters": {
+          "queryRequest/id": "1",
+          "queryRequest/jsonrpc": "2.0",
+          "queryRequest/method": "tools/call",
+          "queryRequest/params": {
+            "arguments": {
+              "listId": "@{outputs('Config')?['listId']}",
+              "siteId": "@{outputs('Config')?['siteId']}"
+            },
+            "name": "listListItems"
+          }
+        }
+      },
+      "metadata": {
+        "nodeId": "List_Stories"
+      },
+      "runAfter": {
+        "Init_Pr_More": [
+          "Succeeded"
+        ]
+      },
+      "type": "OpenApiConnection"
+    },
+    "List_Stories_Rpc": {
+      "inputs": "@json(trim(substring(base64ToString(body('List_Stories')?['$content']), add(indexOf(base64ToString(body('List_Stories')?['$content']), 'data: '), 6), sub(length(base64ToString(body('List_Stories')?['$content'])), add(indexOf(base64ToString(body('List_Stories')?['$content']), 'data: '), 6)))))",
+      "metadata": {
+        "nodeId": "List_Stories_Rpc"
+      },
+      "runAfter": {
+        "List_Stories": [
+          "Succeeded"
+        ]
+      },
+      "type": "Compose"
+    },
+    "Stories_Page": {
+      "inputs": "@json(first(outputs('List_Stories_Rpc')?['result']?['content'])?['text'])",
+      "metadata": {
+        "nodeId": "Stories_Page"
+      },
+      "runAfter": {
+        "Check_List_Stories": [
+          "Succeeded"
+        ]
+      },
+      "type": "Compose"
+    }
+  }
+}

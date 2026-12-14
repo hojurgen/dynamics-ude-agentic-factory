@@ -1,0 +1,70 @@
+# Configures the GitHub Copilot cloud agent sandbox before a Cloud agent session begins.
+# See docs/adr/0005-github-cloud-agents-and-vscode-steering.md and
+# https://docs.github.com/copilot/how-tos/use-copilot-agents/coding-agent/customize-the-agent-environment
+name: Copilot Setup Steps
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+  pull_request:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+
+jobs:
+  # Job name MUST remain `copilot-setup-steps` so GitHub Copilot cloud agent recognizes it.
+  copilot-setup-steps:
+    # Hybrid Linux default: runs Power Platform (`pac`), PowerShell/Pester, Playwright typecheck/cloud CLI,
+    # and static/Power Platform reviews with Copilot's integrated firewall enabled.
+    # To enable full X++ (`xppc.exe`/`xppbp.exe`) compilation in cloud sessions, switch `runs-on` to a
+    # self-hosted Windows 64-bit runner label (e.g. `[self-hosted, windows, x64, d365-xpp]`) with
+    # `D365_REF_METADATA` pre-extracted, disable Copilot's integrated firewall in repo settings, and
+    # enforce egress controls via Azure VNet/NSG (see ADR 0005).
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            tests/playwright/package-lock.json
+
+      - name: Install Playwright test package dependencies
+        working-directory: tests/playwright
+        run: npm ci
+
+      - name: Install Power Platform CLI (pac)
+        uses: microsoft/powerplatform-actions/actions-install@v1
+
+      - name: Expose Power Platform CLI (pac) on PATH
+        shell: pwsh
+        run: |
+          if ($env:POWERPLATFORMTOOLS_PACPATH -and (Test-Path $env:POWERPLATFORMTOOLS_PACPATH)) {
+            $pacDir = Split-Path -Path $env:POWERPLATFORMTOOLS_PACPATH -Parent
+            Add-Content -Path $env:GITHUB_PATH -Value $pacDir
+            Write-Output "Added $pacDir to GITHUB_PATH"
+          }
+
+      - name: Ensure Pester module for PowerShell tests
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable -Name Pester)) {
+            Install-Module -Name Pester -Scope CurrentUser -Force -SkipPublisherCheck
+          }
+          $p = Get-Module -ListAvailable -Name Pester | Sort-Object Version -Descending | Select-Object -First 1
+          Write-Output "Pester ready: $($p.Version)"
+
+      - name: Verify cloud agent toolchain
+        shell: pwsh
+        run: |
+          Write-Output "PowerShell: $($PSVersionTable.PSVersion)"
+          node --version
+          pac help | Select-Object -First 5
+          if (Get-Command rg -ErrorAction SilentlyContinue) { rg --version | Select-Object -First 1 }

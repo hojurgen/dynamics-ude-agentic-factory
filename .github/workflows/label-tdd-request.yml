@@ -1,0 +1,22 @@
+name: Label TDD requests
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    if: startsWith(github.event.issue.title, '[TDD] ')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Apply tdd-request label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh label create tdd-request --description "Technical Design Document request" --force
+          gh issue edit "$ISSUE_NUMBER" --add-label tdd-request

@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "GitHub.copilot-chat",
+    "GitHub.vscode-pull-request-github",
+    "ms-vscode.powershell",
+    "ms-playwright.playwright"
+  ]
+}

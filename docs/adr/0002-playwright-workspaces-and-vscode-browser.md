@@ -1,0 +1,20 @@
+# Playwright regression tests run on Azure Playwright Workspaces; browser exploration uses VS Code's integrated browser
+
+Interactive Dynamics 365 Finance & Operations (F&O) form exploration by agents uses VS Code's built-in integrated browser tools (`openBrowserPage`, `navigatePage`, `readPage`, `screenshotPage`, `clickElement`, `typeInPage`, `hoverElement`, `dragElement`, `handleDialog`, `runPlaywrightCode`) ([VS Code documentation](https://code.visualstudio.com/docs/agents/run/browser-tools)). We removed `@playwright/mcp` from `.mcp.json` and `.vscode/mcp.json` so agents never spawn an independent local browser process on the developer's PC, leaving three allowed MCP servers (`microsoft-learn`, `github`, `copilot-studio`).
+
+Automated Playwright `.spec.ts` regression suites remain developer-triggered from the local machine — still with zero GitHub Actions workflows or unattended CI — and execute on [Azure App Testing Playwright Workspaces](https://learn.microsoft.com/azure/app-testing/playwright-workspaces/overview-what-is-microsoft-playwright-workspaces) via `@azure/playwright` ([Learn: quickstart](https://learn.microsoft.com/azure/app-testing/playwright-workspaces/quickstart-run-end-to-end-tests), [Learn: SDK & reporter](https://learn.microsoft.com/javascript/api/overview/azure/playwright-readme?view=azure-node-latest)). Developers authenticate to the workspace using Microsoft Entra ID (`az login` / `DefaultAzureCredential`), and `@azure/playwright/reporter` automatically uploads HTML test reports, traces and screenshots to the workspace's linked Azure Storage account for shared viewing in the Azure portal.
+
+## Considered Options
+
+- **`@playwright/mcp` local browser**: rejected. Spawns an independent browser process through an additional stdio MCP server on the developer's PC and duplicates interactive capabilities already built into VS Code's integrated browser.
+- **Playwright Workspaces Remote MCP server**: rejected for now. Introduces another remote MCP server surface and still requires interactive authenticated session sharing for F&O forms, which VS Code's integrated browser handles natively via **Share with Agent**.
+- **Local-only Playwright runner**: rejected. Runs browsers on the developer workstation, produces only local artifacts that are not centrally viewable, and lacks cloud-scale parallel execution.
+- **GitHub Actions CI runner for Playwright**: rejected. Consistent with [ADR 0001](0001-local-first-agents-fno-studio-editor-only.md), nothing runs unattended in CI; every developer step stays human-triggered against a Sandbox UDE.
+
+## Consequences
+
+- **Cloud-browser F&O authentication trade-off**: tests start with git-ignored `FNO_STORAGE_STATE` cookie replay on the test tenant. If Microsoft Entra ID Conditional Access or token protection rejects cross-IP cookies from cloud-hosted browsers — or if unattended CI is introduced later — switch to a dedicated test user with certificate-based authentication backed by Azure Key Vault ([Learn: Power Platform Playwright CI/CD](https://learn.microsoft.com/power-platform/developer/playwright-samples/cicd)).
+- **Azure Storage RBAC and Trace Viewer CORS**: developers running `npm run test:cloud` need the `Storage Blob Data Contributor` role on the workspace's linked Azure Storage account so `@azure/playwright/reporter` can upload artifacts via Entra ID without storage keys. The storage account also requires a Blob service CORS rule allowing `https://trace.playwright.dev` so traces open in Playwright Trace Viewer from the Azure portal.
+- **Workspace-region data residency**: cloud browser sessions and uploaded reports, traces and screenshots remain in the Azure region chosen for the Playwright workspace and its linked storage account (for example, Switzerland North). Test data must remain strictly synthetic.
+- **Smaller MCP attack surface**: only `microsoft-learn`, `github` and `copilot-studio` remain in `.mcp.json` and `.vscode/mcp.json`.
+- **Zero GitHub Actions for Playwright**: regression tests remain developer-triggered locally (`npm run test:cloud` / `npm run test:cloud:smoke`).

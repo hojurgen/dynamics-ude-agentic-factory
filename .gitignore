@@ -1,0 +1,29 @@
+# Local configuration and secrets
+.env.local
+.env.*.local
+*.pfx
+*.pem
+*.key
+
+# Node / Playwright
+node_modules/
+.playwright-mcp/
+tests/playwright/.auth/
+tests/playwright/.env
+tests/playwright/playwright-report/
+tests/playwright/test-results/
+
+# X++ build output and IDE artifacts
+/bin/
+src/xpp/**/bin/
+src/xpp/**/obj/
+src/xpp/**/XppMetadata/
+src/xpp/**/Resources/
+*.dll
+*.pdb
+*.log
+
+# OS / editor / local demo artifacts
+.DS_Store
+Thumbs.db
+artifacts/

@@ -1,0 +1,1251 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-labelledby="diagramTitle diagramDesc">
+  <title id="diagramTitle">Cross-Platform Agentic Software Factory — Dynamics 365 Finance &amp; Operations + Microsoft Power Platform (Same UDE)</title>
+  <desc id="diagramDesc">Four-zone human-gated, extension-only cross-platform agentic software factory spanning M365 Copilot Studio intake, Hybrid Local VS Code and GitHub Cloud Coding Agents, Disposable Sandbox UDE lifecycle with Same-UDE F&amp;O X++ and Dataverse Virtual Tables bridge, Azure App Testing Playwright Workspaces verification, Human Approval Gates, and six optional enterprise plug-ins E1 to E6.</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; }
+      .mono { font-family: "Cascadia Code", "Consolas", monospace; }
+      @keyframes flowForward {
+        from { stroke-dashoffset: 24; }
+        to   { stroke-dashoffset: 0; }
+      }
+      @keyframes flowReverse {
+        from { stroke-dashoffset: 0; }
+        to   { stroke-dashoffset: 24; }
+      }
+      @keyframes gateBreathe {
+        0%, 100% { opacity: 0.20; stroke-width: 1.2; }
+        50%      { opacity: 0.85; stroke-width: 2.8; }
+      }
+      .flow-fwd      { stroke-dasharray: 8 4; animation: flowForward 1.15s linear infinite; }
+      .flow-rev      { stroke-dasharray: 6 6; animation: flowReverse 1.35s linear infinite; }
+      .flow-bridge-r { stroke-dasharray: 7 5; animation: flowForward 0.95s linear infinite; }
+      .flow-bridge-l { stroke-dasharray: 7 5; animation: flowReverse 0.95s linear infinite; }
+      .gate-ring     { animation: gateBreathe 2.8s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .flow-fwd, .flow-rev, .flow-bridge-r, .flow-bridge-l, .gate-ring { animation: none !important; }
+      }
+    </style>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#CBD5E1" opacity="0.52" />
+    </pattern>
+    <linearGradient id="headerBg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="52%" stop-color="#1E293B" />
+      <stop offset="100%" stop-color="#0C4A6E" />
+    </linearGradient>
+    <linearGradient id="extLaneBg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F5F3FF" />
+      <stop offset="50%" stop-color="#EEF2FF" />
+      <stop offset="100%" stop-color="#F0F9FF" />
+    </linearGradient>
+    <linearGradient id="bridgeBg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#CCFBF1" />
+      <stop offset="50%" stop-color="#E0F2FE" />
+      <stop offset="100%" stop-color="#EDE9FE" />
+    </linearGradient>
+    <filter id="cardShadow" x="-4%" y="-6%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.06" />
+    </filter>
+    <filter id="extShadow" x="-4%" y="-6%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#4C1D95" flood-opacity="0.07" />
+    </filter>
+    <filter id="packetGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.0" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <marker id="arrowSolid" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0F172A" />
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0F766E" />
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0369A1" />
+    </marker>
+    <marker id="arrowRoyal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1D4ED8" />
+    </marker>
+    <marker id="arrowIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4F46E5" />
+    </marker>
+    <marker id="arrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#6D28D9" />
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#B45309" />
+    </marker>
+
+<linearGradient id="i_copilot_studio_id3" x1="53.5" y1="77" x2="80.9999" y2="9.99998" gradientUnits="userSpaceOnUse">
+<stop stop-color="#2764E7"/>
+<stop offset="0.307475" stop-color="#8B52F4"/>
+<stop offset="0.544627" stop-color="#BB45EA"/>
+<stop offset="0.803866" stop-color="#DB56C6"/>
+<stop offset="1" stop-color="#F462AB"/>
+</linearGradient>
+<radialGradient id="i_copilot_studio_id4" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(52.5 45) rotate(43.8065) scale(33.9485 21.4653)">
+<stop offset="0.549399" stop-color="#5B2AB5"/>
+<stop offset="1" stop-color="#A931D8" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="i_copilot_studio_id5" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(44 34) rotate(17.7004) scale(49.3356 24.5964)">
+<stop offset="0.527929" stop-color="#9529C2"/>
+<stop offset="1" stop-color="#DD3CE2" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="i_copilot_studio_id6" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(61.3922 89.3373) rotate(-124.89) scale(82.0935 82.0935)">
+<stop stop-color="#2764E7"/>
+<stop offset="0.225228" stop-color="#0094F0"/>
+<stop offset="0.443437" stop-color="#19B2CE"/>
+<stop offset="0.6999" stop-color="#52D17C"/>
+<stop offset="1" stop-color="#FFD638"/>
+</radialGradient>
+<linearGradient id="i_copilot_studio_id7" x1="19.5444" y1="82.7096" x2="53.8452" y2="82.7096" gradientUnits="userSpaceOnUse">
+<stop stop-color="#16BBDA" stop-opacity="0"/>
+<stop offset="0.535279" stop-color="#0094F0"/>
+<stop offset="1" stop-color="#2764E7"/>
+</linearGradient>
+<radialGradient id="i_copilot_studio_id8" cx="0" cy="0" r="1" gradientTransform="matrix(23 12.9998 8.90874 -13.0499 43 67.9995)" gradientUnits="userSpaceOnUse">
+<stop stop-color="#1B44B1"/>
+<stop offset="1" stop-color="#367AF2" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="i_copilot_studio_id9" x1="33.5" y1="32.5" x2="34" y2="13" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FF9C70"/>
+<stop offset="1" stop-color="#FFD394"/>
+</linearGradient>
+<linearGradient id="i_copilot_studio_id10" x1="28.5" y1="24.5" x2="26.5" y2="33" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFB357" stop-opacity="0"/>
+<stop offset="1" stop-color="#F24A9D"/>
+</linearGradient>
+<linearGradient id="i_copilot_studio_id11" x1="58" y1="20" x2="58.5" y2="64.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFB357"/>
+<stop offset="0.380259" stop-color="#FB6F7B"/>
+<stop offset="0.659779" stop-color="#F24A9D"/>
+<stop offset="1" stop-color="#DD3CE2"/>
+</linearGradient>
+<radialGradient id="i_copilot_studio_id12" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(40 54) rotate(12.702) scale(24.0895 24.0895)">
+<stop offset="0.567938" stop-color="#D7257D"/>
+<stop offset="1" stop-color="#F462AB" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="i_copilot_studio_id1" x1="50.03" y1="77.3707" x2="20" y2="25.6869" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0FAFFF"/>
+<stop offset="0.54828" stop-color="#2BDABE"/>
+<stop offset="0.765945" stop-color="#88E06C"/>
+<stop offset="1" stop-color="#FFD638"/>
+</linearGradient>
+<linearGradient id="i_copilot_studio_id2" x1="36" y1="44.5" x2="53" y2="50.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#76EB95"/>
+<stop offset="1" stop-color="#3BD5FF" stop-opacity="0"/>
+</linearGradient>
+
+
+<linearGradient id="i_power_automate_id1" x1="48" y1="31.5" x2="14" y2="-2.50001" gradientUnits="userSpaceOnUse">
+<stop stop-color="#102784"/>
+<stop offset="0.274053" stop-color="#1B44B1"/>
+<stop offset="1" stop-color="#2764E7"/>
+</linearGradient>
+<linearGradient id="i_power_automate_id2" x1="76.5" y1="25" x2="11.5" y2="91.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0FAFFF"/>
+<stop offset="0.177827" stop-color="#4894FE"/>
+<stop offset="1" stop-color="#2764E7"/>
+</linearGradient>
+<linearGradient id="i_power_automate_id3" x1="28.5" y1="72" x2="38.5" y2="83.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#2764E7" stop-opacity="0"/>
+<stop offset="1" stop-color="#2052CB"/>
+</linearGradient>
+<linearGradient id="i_power_automate_id4" x1="89" y1="38.5" x2="43" y2="90.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6CE0FF"/>
+<stop offset="0.211723" stop-color="#66C0FF"/>
+<stop offset="1" stop-color="#58AAFE"/>
+</linearGradient>
+<clipPath id="i_power_automate_id5">
+<rect width="96" height="96" fill="white"/>
+</clipPath>
+<clipPath id="i_power_automate_id6">
+<rect width="96" height="96" fill="white"/>
+</clipPath>
+
+
+<linearGradient id="i_power_apps_id1" x1="15.9999" y1="60.5" x2="27.9994" y2="5.00001" gradientUnits="userSpaceOnUse">
+<stop stop-color="#520B56"/>
+<stop offset="1" stop-color="#742774"/>
+</linearGradient>
+<radialGradient id="i_power_apps_id2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(31.4999 8.00002) rotate(123.811) scale(65.5935 20.3157)">
+<stop offset="0.512391" stop-color="#4C1E4C" stop-opacity="0"/>
+<stop offset="1" stop-color="#4C1E4C"/>
+</radialGradient>
+<linearGradient id="i_power_apps_id3" x1="11.9999" y1="71" x2="59.4999" y2="41.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D467B9"/>
+<stop offset="0.308079" stop-color="#982F90"/>
+<stop offset="1" stop-color="#742774"/>
+</linearGradient>
+<linearGradient id="i_power_apps_id4" x1="43.9999" y1="53.4998" x2="67.5" y2="50.9998" gradientUnits="userSpaceOnUse">
+<stop stop-color="#742774" stop-opacity="0"/>
+<stop offset="1" stop-color="#520B56"/>
+</linearGradient>
+<linearGradient id="i_power_apps_id5" x1="42.9999" y1="29" x2="82.4999" y2="56" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E9A1CB"/>
+<stop offset="0.40829" stop-color="#D467B9"/>
+<stop offset="1" stop-color="#BB35A4"/>
+</linearGradient>
+<linearGradient id="i_power_apps_id6" x1="67.4999" y1="23.5" x2="80.9999" y2="26.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E48CC7" stop-opacity="0"/>
+<stop offset="1" stop-color="#BB35A4"/>
+</linearGradient>
+<linearGradient id="i_power_apps_id7" x1="89.2565" y1="77.1621" x2="76.4515" y2="41.3836" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E48CC7"/>
+<stop offset="1" stop-color="#F7C4E2"/>
+</linearGradient>
+<linearGradient id="i_power_apps_id8" x1="75.1999" y1="77.5801" x2="54.869" y2="32.0777" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E48CC7" stop-opacity="0"/>
+<stop offset="0.67724" stop-color="#D467B9" stop-opacity="0.5"/>
+<stop offset="1" stop-color="#BB35A4"/>
+</linearGradient>
+<clipPath id="i_power_apps_id9">
+<rect width="96" height="96" fill="white"/>
+</clipPath>
+<clipPath id="i_power_apps_id10">
+<rect width="96" height="96" fill="white"/>
+</clipPath>
+
+
+<linearGradient id="i_power_platform_id1" x1="3.99902" y1="70" x2="15.999" y2="105.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#309C61"/>
+<stop offset="1" stop-color="#1EC8B0"/>
+</linearGradient>
+<radialGradient id="i_power_platform_id2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(25.4991 102) rotate(-90) scale(44 55.1631)">
+<stop offset="0.615451" stop-color="#1E794A" stop-opacity="0"/>
+<stop offset="1" stop-color="#1E794A"/>
+</radialGradient>
+<linearGradient id="i_power_platform_id3" x1="30" y1="12.5" x2="90.4155" y2="29.1851" gradientUnits="userSpaceOnUse">
+<stop stop-color="#20AC9D"/>
+<stop offset="0.568447" stop-color="#1A7F7C"/>
+<stop offset="1" stop-color="#024169"/>
+</linearGradient>
+<linearGradient id="i_power_platform_id4" x1="60" y1="1.00002" x2="75.5" y2="42.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#1A7F7C" stop-opacity="0"/>
+<stop offset="0.588659" stop-color="#004695" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#003580"/>
+</linearGradient>
+<linearGradient id="i_power_platform_id5" x1="16" y1="40.9999" x2="74" y2="65.4999" gradientUnits="userSpaceOnUse">
+<stop stop-color="#76EB95"/>
+<stop offset="0.179334" stop-color="#52D17C"/>
+<stop offset="0.713946" stop-color="#22918B"/>
+<stop offset="1" stop-color="#0C74A1"/>
+</linearGradient>
+<linearGradient id="i_power_platform_id6" x1="21" y1="53.4999" x2="11.5" y2="49.4999" gradientUnits="userSpaceOnUse">
+<stop stop-color="#52D17C" stop-opacity="0"/>
+<stop offset="1" stop-color="#B0F098"/>
+</linearGradient>
+<clipPath id="i_power_platform_id7">
+<rect width="96" height="96" fill="white"/>
+</clipPath>
+<clipPath id="i_power_platform_id8">
+<rect width="96" height="96" fill="white"/>
+</clipPath>
+
+
+<radialGradient id="i_dataverse_id1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(46.0001 49.4996) rotate(-148.717) scale(46.2195 47.5359)">
+<stop offset="0.465088" stop-color="#09442A"/>
+<stop offset="0.70088" stop-color="#136C6C"/>
+<stop offset="1" stop-color="#22918B"/>
+</radialGradient>
+<radialGradient id="i_dataverse_id2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(50.0001 32.4996) rotate(123.57) scale(66.0095 46.5498)">
+<stop offset="0.718705" stop-color="#1A7F7C" stop-opacity="0"/>
+<stop offset="1" stop-color="#16BBDA"/>
+</radialGradient>
+<radialGradient id="i_dataverse_id3" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(50.4999 44.5001) rotate(30.75) scale(45.9618 44.5095)">
+<stop offset="0.358097" stop-color="#136C6C"/>
+<stop offset="0.789474" stop-color="#42B870"/>
+<stop offset="1" stop-color="#76D45E"/>
+</radialGradient>
+<radialGradient id="i_dataverse_id4" cx="0" cy="0" r="1" gradientTransform="matrix(42.5 -36.0002 31.1824 36.8127 49.4998 55.5001)" gradientUnits="userSpaceOnUse">
+<stop offset="0.583166" stop-color="#76D45E" stop-opacity="0"/>
+<stop offset="1" stop-color="#C8F5B7"/>
+</radialGradient>
+<radialGradient id="i_dataverse_id5" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(47.5 48) rotate(-58.9042) scale(32.6898)">
+<stop offset="0.486266" stop-color="#22918B"/>
+<stop offset="0.729599" stop-color="#42B870"/>
+<stop offset="1" stop-color="#43E5CA"/>
+</radialGradient>
+<radialGradient id="i_dataverse_id6" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(47.3833 49.0077) rotate(119.859) scale(31.1328 29.4032)">
+<stop offset="0.459553" stop-color="#08494E"/>
+<stop offset="0.742242" stop-color="#1A7F7C"/>
+<stop offset="1" stop-color="#309C61"/>
+</radialGradient>
+<radialGradient id="i_dataverse_id7" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(52.5 40) rotate(120.784) scale(27.3542)">
+<stop stop-color="#C8F5B7"/>
+<stop offset="0.24583" stop-color="#98F0B0"/>
+<stop offset="0.643961" stop-color="#52D17C"/>
+<stop offset="1" stop-color="#119FC5"/>
+</radialGradient>
+<clipPath id="i_dataverse_id8">
+<rect width="96" height="96" fill="white"/>
+</clipPath>
+<clipPath id="i_dataverse_id9">
+<rect width="96" height="96" fill="white"/>
+</clipPath>
+<clipPath id="i_dataverse_id10">
+<rect width="95.9998" height="96" fill="white"/>
+</clipPath>
+
+
+<linearGradient id="i_d365_fno_id1" x1="41.598" y1="32.1621" x2="39.6927" y2="98.9342" gradientUnits="userSpaceOnUse">
+<stop stop-color="#8B52F4"/>
+<stop offset="1" stop-color="#3D35B1"/>
+</linearGradient>
+<radialGradient id="i_d365_fno_id2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(41.064 47.454) rotate(90) scale(21.2822 21.284)">
+<stop offset="0.4" stop-color="#3D35B1"/>
+<stop offset="1" stop-color="#3D35B1" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="i_d365_fno_id3" x1="69.986" y1="54.0024" x2="49.2495" y2="63.825" gradientUnits="userSpaceOnUse">
+<stop stop-color="#3D35B1"/>
+<stop offset="1" stop-color="#3D35B1" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="i_d365_fno_id4" x1="79.263" y1="33.8114" x2="80.3544" y2="68.736" gradientUnits="userSpaceOnUse">
+<stop stop-color="#7A41DC"/>
+<stop offset="1" stop-color="#AC80FF"/>
+</linearGradient>
+<radialGradient id="i_d365_fno_id5" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(78.1716 76.3758) rotate(-79.0889) scale(46.1268 30.0978)">
+<stop offset="0.647013" stop-color="#8B52F4" stop-opacity="0"/>
+<stop offset="1" stop-color="#6D37CD"/>
+</radialGradient>
+<linearGradient id="i_d365_fno_id6" x1="42.7011" y1="-8.20735" x2="44.3382" y2="60.5506" gradientUnits="userSpaceOnUse">
+<stop stop-color="#EBC7FA"/>
+<stop offset="1" stop-color="#BD96FF"/>
+</linearGradient>
+<linearGradient id="i_d365_fno_id7" x1="44.8839" y1="20.1689" x2="59.0721" y2="5.9808" gradientUnits="userSpaceOnUse">
+<stop stop-color="#CEB0FF" stop-opacity="0"/>
+<stop offset="1" stop-color="#FECBE6"/>
+</linearGradient>
+<linearGradient id="i_d365_fno_id8" x1="46" y1="59.5" x2="46" y2="26.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#9C6CFE"/>
+<stop offset="1" stop-color="#BD96FF"/>
+</linearGradient>
+
+<linearGradient id="i_sharepoint_id1" x1="5.822" y1="11.568" x2="20.178" y2="36.432" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#058f92"/><stop offset=".5" stop-color="#038489"/><stop offset="1" stop-color="#026d71"/></linearGradient>
+<linearGradient id="i_app_testing_id1" x1=".628" y1="2.382" x2="7.329" y2="8.006" gradientUnits="userSpaceOnUse"><stop offset=".466" stop-color="#ffcd0f" /><stop offset=".991" stop-color="#e67505" /></linearGradient>
+<linearGradient id="i_storage_id1" x1="9" y1="15.83" x2="9" y2="5.79" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b3b3b3" /><stop offset="0.26" stop-color="#c1c1c1" /><stop offset="1" stop-color="#e6e6e6" /></linearGradient>
+<linearGradient id="i_dev_box_id5" x1="7.057" y1="781.481" x2="7.057" y2="791.514" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#32bedd" /><stop offset="1" stop-color="#50e6ff" /></linearGradient><linearGradient id="i_dev_box_id3" x1="11.43" y1="776.984" x2="11.43" y2="785.557" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0078d4" /><stop offset=".82" stop-color="#5ea0ef" /></linearGradient><linearGradient id="i_dev_box_id2" x1="11.43" y1="773.676" x2="11.43" y2="776.984" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="#ccc" /><stop offset="1" stop-color="#707070" /></linearGradient><linearGradient id="i_dev_box_id1" x1="7.994" y1="780.47" x2="10.144" y2="780.47" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ea0ef" /><stop offset=".372" stop-color="#9fc6f5" /><stop offset=".8" stop-color="#e4effc" /><stop offset="1" stop-color="#fff" /></linearGradient><linearGradient id="i_dev_box_id4" x1="12.719" y1="780.47" x2="14.869" y2="780.47" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" /><stop offset=".2" stop-color="#e4effc" /><stop offset=".628" stop-color="#9fc6f5" /><stop offset="1" stop-color="#5ea0ef" /></linearGradient>
+<linearGradient id="i_azure_devops_id2" x1="9" y1="16.97" x2="9" y2="1.03" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0078d4" /><stop offset="0.16" stop-color="#1380da" /><stop offset="0.53" stop-color="#3c91e5" /><stop offset="0.82" stop-color="#559cec" /><stop offset="1" stop-color="#5ea0ef" /></linearGradient>
+<radialGradient id="i_key_vault_id7" cx="9" cy="9" r="8.5" gradientUnits="userSpaceOnUse"><stop offset="0.18" stop-color="#5ea0ef" /><stop offset="0.56" stop-color="#5c9fee" /><stop offset="0.69" stop-color="#559ced" /><stop offset="0.78" stop-color="#4a97e9" /><stop offset="0.86" stop-color="#3990e4" /><stop offset="0.93" stop-color="#2387de" /><stop offset="0.99" stop-color="#087bd6" /><stop offset="1" stop-color="#0078d4" /></radialGradient><radialGradient id="i_key_vault_id6" cx="38.95" cy="182.07" r="9.88" gradientTransform="translate(-28.71 -163.24) scale(0.94 0.94)" gradientUnits="userSpaceOnUse"><stop offset="0.27" stop-color="#ffd70f" /><stop offset="0.49" stop-color="#ffcb12" /><stop offset="0.88" stop-color="#feac19" /><stop offset="1" stop-color="#fea11b" /></radialGradient>
+<linearGradient id="i_managed_identity_id1" x1="7.697" y1="779.168" x2="14.082" y2="786.631" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#225086" /><stop offset="1" stop-color="#0055c5" /></linearGradient><linearGradient id="i_managed_identity_id3" x1="6.364" y1="778.164" x2="6.364" y2="794.412" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6df" /><stop offset="1" stop-color="#0294e4" /></linearGradient><linearGradient id="i_managed_identity_id7" x1="9.001" y1="775.956" x2="9.001" y2="794.845" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#44dbf9" /><stop offset="1" stop-color="#cbf8ff" /></linearGradient><linearGradient id="i_managed_identity_id4" x1="13.5" y1="774.721" x2="13.5" y2="790.782" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#041642" /><stop offset="1" stop-color="#041642" stop-opacity=".25" /></linearGradient>
+<radialGradient id="i_app_insights_id1" cx="9" cy="7.35" r="6.42" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b77af4" /><stop offset="0.21" stop-color="#b378f2" /><stop offset="0.43" stop-color="#a672ed" /><stop offset="0.65" stop-color="#9267e4" /><stop offset="0.88" stop-color="#7559d8" /><stop offset="1" stop-color="#624fd0" /></radialGradient><linearGradient id="i_app_insights_id2" x1="9.02" y1="3.91" x2="9.08" y2="11.49" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f2f2f2" /><stop offset="0.23" stop-color="#f1f1f2" stop-opacity="0.99" /><stop offset="0.37" stop-color="#ededf1" stop-opacity="0.95" /><stop offset="0.48" stop-color="#e7e5f0" stop-opacity="0.89" /><stop offset="0.58" stop-color="#dedbee" stop-opacity="0.81" /><stop offset="0.67" stop-color="#d3ceeb" stop-opacity="0.7" /><stop offset="0.76" stop-color="#c4bee8" stop-opacity="0.57" /><stop offset="0.84" stop-color="#b4abe5" stop-opacity="0.41" /><stop offset="0.92" stop-color="#a095e1" stop-opacity="0.22" /><stop offset="0.99" stop-color="#8b7ddc" stop-opacity="0.02" /><stop offset="1" stop-color="#897bdc" stop-opacity="0" /></linearGradient>
+<radialGradient id="i_monitor_id2" cx="5.72" cy="7.45" r="8.42" gradientTransform="translate(3.23 1.51) scale(1.01 1.01)" gradientUnits="userSpaceOnUse"><stop offset="0.18" stop-color="#5ea0ef" /><stop offset="0.56" stop-color="#5c9fee" /><stop offset="0.69" stop-color="#559ced" /><stop offset="0.78" stop-color="#4a97e9" /><stop offset="0.86" stop-color="#3990e4" /><stop offset="0.93" stop-color="#2387de" /><stop offset="0.99" stop-color="#087bd6" /><stop offset="1" stop-color="#0078d4" /></radialGradient><radialGradient id="i_monitor_id1" cx="28.18" cy="202.29" r="2.7" gradientTransform="translate(-17.77 -185.01) scale(0.95)" gradientUnits="userSpaceOnUse"><stop offset="0.19" stop-color="#8c8e90" /><stop offset="0.35" stop-color="#848688" /><stop offset="0.6" stop-color="#6e7071" /><stop offset="0.91" stop-color="#4a4b4c" /><stop offset="1" stop-color="#3e3f3f" /></radialGradient>
+<linearGradient id="i_compliance_id4" x1="9" y1="17.5" x2="9" y2="0.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0078d4" /><stop offset="0.82" stop-color="#5ea0ef" /></linearGradient>
+<linearGradient id="i_defender_id1" x1="9" y1="16.795" x2="9" y2="1.205" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5e9624" /><stop offset="0.321" stop-color="#639d26" /><stop offset="0.794" stop-color="#6fb12a" /><stop offset="0.999" stop-color="#76bc2d" /></linearGradient>
+<linearGradient id="i_cloud_test_id1" x1="9" y1="780.461" x2="9" y2="791.516" gradientTransform="matrix(1, 0, 0, -1, 0, 791.516)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0078d4" /><stop offset="1" stop-color="#5ea0ef" /></linearGradient><linearGradient id="i_cloud_test_id2" x1="7.905" y1="18" x2="7.905" y2="5.162" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#50e6ff" /><stop offset="1" stop-color="#9cebff" /></linearGradient>
+  <symbol id="ico-copilot-studio" viewBox="0 0 96 96">
+    <path d="M64.3242 4.77449C52.3121 0.77044 46.3052 -1.23042 42.1523 1.76277C38.0001 4.75619 38 11.0874 38 23.7491V33.9991L28.3242 30.7745C16.3121 26.7705 10.3052 24.7696 6.15234 27.7628C1.99998 30.7562 2 37.0874 2 49.7491V67.585C2 74.5417 1.9996 78.0209 3.88672 80.6397C5.7743 83.2586 9.07559 84.3596 15.6758 86.5596L20.002 87.9991L20 88.0011L33.8906 92.63C41.0527 95.0173 44.634 96.2117 48.2168 95.6612C51.7998 95.1105 54.8577 92.8959 60.9727 88.4678L79.5957 74.9835C84.6242 71.3421 87.5709 69.2032 89.3691 66.7569C89.551 66.5194 89.7213 66.2697 89.8789 66.005C90.0501 65.7303 90.212 65.4518 90.3594 65.1632C91.9996 61.9502 92 58.1948 92 50.6846V28.4151C92 21.4583 92.0007 17.9792 90.1133 15.3604C88.2257 12.7416 84.9244 11.6425 78.3242 9.44246L64.3242 4.77449Z" fill="url(#i_copilot_studio_id3)"/>
+<path d="M64.3242 4.77449C52.3121 0.77044 46.3052 -1.23042 42.1523 1.76277C38.0001 4.75619 38 11.0874 38 23.7491V33.9991L28.3242 30.7745C16.3121 26.7705 10.3052 24.7696 6.15234 27.7628C1.99998 30.7562 2 37.0874 2 49.7491V67.585C2 74.5417 1.9996 78.0209 3.88672 80.6397C5.7743 83.2586 9.07559 84.3596 15.6758 86.5596L20.002 87.9991L20 88.0011L33.8906 92.63C41.0527 95.0173 44.634 96.2117 48.2168 95.6612C51.7998 95.1105 54.8577 92.8959 60.9727 88.4678L79.5957 74.9835C84.6242 71.3421 87.5709 69.2032 89.3691 66.7569C89.551 66.5194 89.7213 66.2697 89.8789 66.005C90.0501 65.7303 90.212 65.4518 90.3594 65.1632C91.9996 61.9502 92 58.1948 92 50.6846V28.4151C92 21.4583 92.0007 17.9792 90.1133 15.3604C88.2257 12.7416 84.9244 11.6425 78.3242 9.44246L64.3242 4.77449Z" fill="url(#i_copilot_studio_id4)"/>
+<path d="M64.3242 4.77449C52.3121 0.77044 46.3052 -1.23042 42.1523 1.76277C38.0001 4.75619 38 11.0874 38 23.7491V33.9991L28.3242 30.7745C16.3121 26.7705 10.3052 24.7696 6.15234 27.7628C1.99998 30.7562 2 37.0874 2 49.7491V67.585C2 74.5417 1.9996 78.0209 3.88672 80.6397C5.7743 83.2586 9.07559 84.3596 15.6758 86.5596L20.002 87.9991L20 88.0011L33.8906 92.63C41.0527 95.0173 44.634 96.2117 48.2168 95.6612C51.7998 95.1105 54.8577 92.8959 60.9727 88.4678L79.5957 74.9835C84.6242 71.3421 87.5709 69.2032 89.3691 66.7569C89.551 66.5194 89.7213 66.2697 89.8789 66.005C90.0501 65.7303 90.212 65.4518 90.3594 65.1632C91.9996 61.9502 92 58.1948 92 50.6846V28.4151C92 21.4583 92.0007 17.9792 90.1133 15.3604C88.2257 12.7416 84.9244 11.6425 78.3242 9.44246L64.3242 4.77449Z" fill="url(#i_copilot_studio_id5)"/>
+<path d="M56 54.4151C56 47.4579 56 43.9793 54.1124 41.3604C52.2248 38.7415 48.9247 37.6415 42.3246 35.4414L28.3246 30.7748C16.312 26.7706 10.3058 24.7685 6.1529 27.7617C2 30.755 2 37.0861 2 49.7484V67.5847C2 74.5419 2 78.0206 3.88758 80.6394C5.77516 83.2583 9.07525 84.3583 15.6754 86.5584L29.6754 91.2251C41.688 95.2292 47.6942 97.2313 51.8471 94.2381C56 91.2448 56 84.9137 56 72.2514V54.4151Z" fill="url(#i_copilot_studio_id6)"/>
+<path d="M56 54.4151C56 47.4579 56 43.9793 54.1124 41.3604C52.2248 38.7415 48.9247 37.6415 42.3246 35.4414L28.3246 30.7748C16.312 26.7706 10.3058 24.7685 6.1529 27.7617C2 30.755 2 37.0861 2 49.7484V67.5847C2 74.5419 2 78.0206 3.88758 80.6394C5.77516 83.2583 9.07525 84.3583 15.6754 86.5584L29.6754 91.2251C41.688 95.2292 47.6942 97.2313 51.8471 94.2381C56 91.2448 56 84.9137 56 72.2514V54.4151Z" fill="url(#i_copilot_studio_id7)"/>
+<path d="M92 50.6846C92 58.1947 91.9996 61.9501 90.3594 65.1631C90.212 65.4517 90.0501 65.7302 89.8789 66.0049C89.7213 66.2696 89.551 66.5193 89.3691 66.7568C87.5709 69.2031 84.6242 71.3421 79.5957 74.9834L60.9727 88.4678C54.8577 92.8959 51.7998 95.1105 48.2168 95.6611C44.634 96.2116 41.0527 95.0172 33.8906 92.6299L25.2158 89.7393L20 88L20.002 87.999L16.7822 86.9277L15.2217 86.4072C8.92337 84.3067 5.73047 83.1977 3.88672 80.6396C1.99964 78.0208 2 74.5416 2 67.585V49.749C2 48.4323 2.00119 47.1841 2.00586 46.001L56 61.501L92 35.001V50.6846Z" fill="url(#i_copilot_studio_id8)"/>
+<path d="M38.0742 15.1036C31.3033 13.0668 27.2217 12.5497 24.1523 14.7618C21.0793 16.9767 20.281 21.0195 20.0732 28.1026C22.4635 28.8216 25.1889 29.7306 28.3232 30.7754L37.999 34V23.7491C37.999 20.4569 38.0012 17.5925 38.0742 15.1036Z" fill="url(#i_copilot_studio_id9)"/>
+<path d="M38.0742 15.1036C31.3033 13.0668 27.2217 12.5497 24.1523 14.7618C21.0793 16.9767 20.281 21.0195 20.0732 28.1026C22.4635 28.8216 25.1889 29.7306 28.3232 30.7754L37.999 34V23.7491C37.999 20.4569 38.0012 17.5925 38.0742 15.1036Z" fill="url(#i_copilot_studio_id10)" fill-opacity="0.7"/>
+<path d="M38.0742 15.1035C38.0012 17.5922 38 20.4561 38 23.748V41.585C38 48.5419 38.0002 52.0208 39.8877 54.6396C41.7753 57.2583 45.0758 58.3586 51.6758 60.5586L56 62C64.0027 64.6676 68.0041 66.0014 70.84 64.1408C71.0112 64.0284 71.1774 63.9086 71.3381 63.7817C74 61.6798 74 57.462 74 49.0263V41.415C74 34.4579 73.9999 30.9792 72.1123 28.3604C70.2247 25.7416 66.9243 24.6414 60.3242 22.4414L46.3242 17.7744C43.1901 16.7297 40.4644 15.8225 38.0742 15.1035Z" fill="url(#i_copilot_studio_id11)"/>
+<path d="M38.0742 15.1035C38.0012 17.5922 38 20.4561 38 23.748V41.585C38 48.5419 38.0002 52.0208 39.8877 54.6396C41.7753 57.2583 45.0758 58.3586 51.6758 60.5586L56 62C64.0027 64.6676 68.0041 66.0014 70.84 64.1408C71.0112 64.0284 71.1774 63.9086 71.3381 63.7817C74 61.6798 74 57.462 74 49.0263V41.415C74 34.4579 73.9999 30.9792 72.1123 28.3604C70.2247 25.7416 66.9243 24.6414 60.3242 22.4414L46.3242 17.7744C43.1901 16.7297 40.4644 15.8225 38.0742 15.1035Z" fill="url(#i_copilot_studio_id12)"/>
+<path d="M20.0742 28.1035C20.0012 30.5922 20 33.4561 20 36.748V54.585C20 61.5421 20.0001 65.0208 21.8877 67.6396C23.7753 70.2584 27.0757 71.3586 33.6758 73.5586L37.975 74.9917C46.0014 77.6671 50.0146 79.0049 52.855 77.1309C53.0159 77.0247 53.1724 76.9119 53.324 76.7928C56 74.6909 56 70.4606 56 62V54.415C56 47.4579 55.9999 43.9792 54.1123 41.3604C52.2247 38.7416 48.9243 37.6414 42.3242 35.4414L28.3242 30.7744C25.1901 29.7297 22.4644 28.8225 20.0742 28.1035Z" fill="url(#i_copilot_studio_id1)"/>
+<path d="M38 41.585C38 48.5422 38.0001 52.0208 39.8877 54.6397C41.7753 57.2585 45.0756 58.3585 51.6758 60.5586L56 62V54.415C56 47.4581 55.9998 43.9792 54.1123 41.3604C52.2247 38.7417 48.9242 37.6414 42.3242 35.4414L38 34V41.585Z" fill="url(#i_copilot_studio_id2)"/>
+  </symbol>
+  <symbol id="ico-power-automate" viewBox="0 0 96 96">
+    <g clip-path="url(#i_power_automate_id5)">
+<g clip-path="url(#i_power_automate_id6)">
+<path d="M52.5093 3C55.3657 3 58.0858 4.22148 59.9834 6.35636L82.6577 31.8649C88.9106 38.8995 85.0005 50.0661 75.7251 51.6632L21.5 61L28.2997 53.3134C30.9819 50.2813 30.9765 45.7235 28.287 42.6979L7.79435 19.6436C2.06189 13.1946 6.63995 3 15.2684 3H52.5093Z" fill="url(#i_power_automate_id1)"/>
+<path d="M15.2684 93C6.63995 93 2.0619 82.8054 7.79436 76.3563L59.0945 18.6436C62.4624 14.8548 62.4624 9.14522 59.0945 5.35636L57 3L91.0945 41.3564C94.4624 45.1453 94.4624 50.8548 91.0945 54.6437L59.9834 89.6436C58.0858 91.7785 55.3657 93 52.5093 93H15.2684Z" fill="url(#i_power_automate_id2)"/>
+<path d="M15.2684 93C6.63995 93 2.0619 82.8054 7.79436 76.3563L59.0945 18.6436C62.4624 14.8548 62.4624 9.14522 59.0945 5.35636L57 3L91.0945 41.3564C94.4624 45.1453 94.4624 50.8548 91.0945 54.6437L59.9834 89.6436C58.0858 91.7785 55.3657 93 52.5093 93H15.2684Z" fill="url(#i_power_automate_id3)"/>
+<path d="M38.3611 93C33.184 93 30.4371 86.8833 33.8766 83.0139L75.0945 36.6436C78.4624 32.8548 78.4624 27.1452 75.0945 23.3563L71 18.75L91.0945 41.3563C94.4624 45.1452 94.4624 50.8547 91.0946 54.6436L59.9834 89.6437C58.0858 91.7785 55.3657 93 52.5093 93H38.3611Z" fill="url(#i_power_automate_id4)"/>
+</g>
+</g>
+  </symbol>
+  <symbol id="ico-power-apps" viewBox="0 0 96 96">
+    <g clip-path="url(#i_power_apps_id9)">
+<g clip-path="url(#i_power_apps_id10)">
+<path d="M44.1553 9.77196L62.9254 42.6196C64.8305 45.9536 64.8305 50.0464 62.9254 53.3804L44.1553 86.228C38.7808 95.6334 25.219 95.6335 19.8445 86.228L2.2525 55.4421C-0.382637 50.8306 -0.382645 45.1694 2.25249 40.5579L19.8445 9.77196C25.219 0.366551 38.7808 0.366549 44.1553 9.77196Z" fill="url(#i_power_apps_id1)"/>
+<path d="M44.1553 9.77196L62.9254 42.6196C64.8305 45.9536 64.8305 50.0464 62.9254 53.3804L44.1553 86.228C38.7808 95.6334 25.219 95.6335 19.8445 86.228L2.2525 55.4421C-0.382637 50.8306 -0.382645 45.1694 2.25249 40.5579L19.8445 9.77196C25.219 0.366551 38.7808 0.366549 44.1553 9.77196Z" fill="url(#i_power_apps_id2)"/>
+<path d="M65.9999 48L44.1553 86.228C38.7808 95.6334 25.219 95.6334 19.8445 86.228L1.99988 55C7.30568 64.2852 20.6941 64.2852 25.9999 55L47.9999 16.5L65.9999 48Z" fill="url(#i_power_apps_id3)"/>
+<path d="M65.9999 48L44.1553 86.228C38.7808 95.6334 25.219 95.6334 19.8445 86.228L1.99988 55C7.30568 64.2852 20.6941 64.2852 25.9999 55L47.9999 16.5L65.9999 48Z" fill="url(#i_power_apps_id4)"/>
+<path d="M54.9458 28.6554L81.9999 76L93.3881 56.0705C96.2458 51.0696 96.2458 44.9304 93.3881 39.9295L76.1553 9.77196C70.7808 0.366554 57.219 0.366554 51.8445 9.77197L41.0539 28.6554C44.1251 23.2809 51.8747 23.2809 54.9458 28.6554Z" fill="url(#i_power_apps_id5)"/>
+<path d="M54.9458 28.6554L81.9999 76L93.3881 56.0705C96.2458 51.0696 96.2458 44.9304 93.3881 39.9295L76.1553 9.77196C70.7808 0.366554 57.219 0.366554 51.8445 9.77197L41.0539 28.6554C44.1251 23.2809 51.8747 23.2809 54.9458 28.6554Z" fill="url(#i_power_apps_id6)"/>
+<path d="M79.7318 23.9691L47.9999 79.5L51.8445 86.228C57.219 95.6334 70.7808 95.6335 76.1553 86.228L94.0308 54.9459C96.4902 50.6419 96.4902 45.3581 94.0308 41.0541L79.7318 16.0309C81.1372 18.4903 81.1372 21.5096 79.7318 23.9691Z" fill="url(#i_power_apps_id7)"/>
+<path d="M51.8445 86.228L47.9999 79.5L65.9999 48L81.9999 76L76.1553 86.228C70.7808 95.6334 57.219 95.6334 51.8445 86.228Z" fill="url(#i_power_apps_id8)"/>
+</g>
+</g>
+  </symbol>
+  <symbol id="ico-power-platform" viewBox="0 0 96 96">
+    <g clip-path="url(#i_power_platform_id7)">
+<g clip-path="url(#i_power_platform_id8)">
+<path d="M38.1026 71.6921L31.6529 91.0414C30.1188 95.6436 24.4821 97.328 20.6746 94.322L4.89891 81.8676C1.95908 79.5466 0.78931 75.6321 1.97376 72.0787C3.18381 68.4486 6.58102 66 10.4075 66H46C42.4169 66 39.2357 68.2928 38.1026 71.6921Z" fill="url(#i_power_platform_id1)"/>
+<path d="M38.1026 71.6921L31.6529 91.0414C30.1188 95.6436 24.4821 97.328 20.6746 94.322L4.89891 81.8676C1.95908 79.5466 0.78931 75.6321 1.97376 72.0787C3.18381 68.4486 6.58102 66 10.4075 66H46C42.4169 66 39.2357 68.2928 38.1026 71.6921Z" fill="url(#i_power_platform_id2)"/>
+<path d="M24.3245 30H60.8335C74.7805 30 89.1466 40.0237 85.2858 51.5882L95.406 21.2744C98.1908 13.1151 89.4514 0 69.8184 0H30.3245C27.7419 0 25.4491 1.65259 24.6324 4.10265L18.6324 22.1026C17.3374 25.9878 20.2292 30 24.3245 30Z" fill="url(#i_power_platform_id3)"/>
+<path d="M24.3245 30H60.8335C74.7805 30 89.1466 40.0237 85.2858 51.5882L95.406 21.2744C98.1908 13.1151 89.4514 0 69.8184 0H30.3245C27.7419 0 25.4491 1.65259 24.6324 4.10265L18.6324 22.1026C17.3374 25.9878 20.2292 30 24.3245 30Z" fill="url(#i_power_platform_id4)"/>
+<path d="M59.8325 65.9999L11.2076 65.9999C6.9044 65.9999 3.08387 68.7528 1.72181 72.8344L11.7208 42.8376C13.0819 38.7542 16.9033 35.9999 21.2076 35.9999L69.8147 35.9999C83.2662 35.9999 92.6205 29.6694 95.5007 21.0261L85.2939 51.6972C82.952 58.6938 74.4997 65.9999 59.8325 65.9999Z" fill="url(#i_power_platform_id5)"/>
+<path d="M59.8325 65.9999L11.2076 65.9999C6.9044 65.9999 3.08387 68.7528 1.72181 72.8344L11.7208 42.8376C13.0819 38.7542 16.9033 35.9999 21.2076 35.9999L69.8147 35.9999C83.2662 35.9999 92.6205 29.6694 95.5007 21.0261L85.2939 51.6972C82.952 58.6938 74.4997 65.9999 59.8325 65.9999Z" fill="url(#i_power_platform_id6)"/>
+</g>
+</g>
+  </symbol>
+  <symbol id="ico-dataverse" viewBox="0 0 96 96">
+    <g clip-path="url(#i_dataverse_id8)">
+<g clip-path="url(#i_dataverse_id9)">
+<g clip-path="url(#i_dataverse_id10)">
+<path d="M13.8776 21.8242C29.1033 8.13791 49.7501 8.1861 62.955 18.9134C74.9816 28.6836 77.4697 44.3159 70.851 55.7801C64.2321 67.2443 52.5277 70.1455 39.5011 62.6247L31.7286 76.087L31.7234 76.0862C27.4181 83.5324 17.8937 86.0828 10.4437 81.7817C7.45394 80.0556 5.25322 77.4879 3.96665 74.551L3.96096 74.5511C-4.07832 55.7804 0.200745 34.1184 13.8776 21.8242Z" fill="url(#i_dataverse_id1)"/>
+<path d="M13.8776 21.8242C29.1033 8.13791 49.7501 8.1861 62.955 18.9134C74.9816 28.6836 77.4697 44.3159 70.851 55.7801C64.2321 67.2443 52.5277 70.1455 39.5011 62.6247L31.7286 76.087L31.7234 76.0862C27.4181 83.5324 17.8937 86.0828 10.4437 81.7817C7.45394 80.0556 5.25322 77.4879 3.96665 74.551L3.96096 74.5511C-4.07832 55.7804 0.200745 34.1184 13.8776 21.8242Z" fill="url(#i_dataverse_id2)" fill-opacity="0.8"/>
+<path d="M85.4327 14.2231C88.4528 15.9668 90.6686 18.569 91.9494 21.5433L91.9533 21.5444C99.9406 40.2943 95.6533 61.9068 81.9983 74.1814C66.7726 87.8677 46.1257 87.8196 32.9209 77.0923C20.8945 67.3221 18.4062 51.6897 25.0249 40.2256C31.6438 28.7614 43.3482 25.8601 56.3748 33.381L64.1434 19.9255L64.1482 19.9249C68.4516 12.4736 77.9805 9.92084 85.4327 14.2231Z" fill="url(#i_dataverse_id3)"/>
+<path d="M85.4327 14.2231C88.4528 15.9668 90.6686 18.569 91.9494 21.5433L91.9533 21.5444C99.9406 40.2943 95.6533 61.9068 81.9983 74.1814C66.7726 87.8677 46.1257 87.8196 32.9209 77.0923C20.8945 67.3221 18.4062 51.6897 25.0249 40.2256C31.6438 28.7614 43.3482 25.8601 56.3748 33.381L64.1434 19.9255L64.1482 19.9249C68.4516 12.4736 77.9805 9.92084 85.4327 14.2231Z" fill="url(#i_dataverse_id4)" fill-opacity="0.9"/>
+<path d="M39.5041 62.6261C52.5307 70.1469 64.2352 67.2456 70.8541 55.7814C77.2488 44.7055 75.1426 29.7389 64.147 19.9271L56.3791 33.3814L39.5041 62.6261Z" fill="url(#i_dataverse_id5)"/>
+<path d="M56.3794 33.3815C43.3528 25.8607 31.6482 28.762 25.0294 40.2262C18.6347 51.3021 20.7409 66.2687 31.7364 76.0806L39.5043 62.6262L56.3794 33.3815Z" fill="url(#i_dataverse_id6)"/>
+<path d="M33.3215 56.4453C37.9837 64.5204 48.3094 67.2872 56.3846 62.625C64.4598 57.9628 67.2266 47.6371 62.5643 39.5619C57.9021 31.4867 47.5764 28.72 39.5013 33.3822C31.4261 38.0444 28.6593 48.3701 33.3215 56.4453Z" fill="url(#i_dataverse_id7)"/>
+</g>
+</g>
+</g>
+  </symbol>
+  <symbol id="ico-d365-fno" viewBox="0 0 96 96">
+    <path d="M38.4997 35.264C40.2039 33.5578 42.9686 33.5566 44.6744 35.2612L78.7179 69.282L59.4249 88.5749C49.5854 98.4143 33.6332 98.4163 23.7912 88.5793L9.13285 73.9283C6.57551 71.3722 6.57378 67.2272 9.12898 64.669L38.4997 35.264Z" fill="url(#i_d365_fno_id1)"/>
+<path d="M38.4997 35.264C40.2039 33.5578 42.9686 33.5566 44.6744 35.2612L78.7179 69.282L59.4249 88.5749C49.5854 98.4143 33.6332 98.4163 23.7912 88.5793L9.13285 73.9283C6.57551 71.3722 6.57378 67.2272 9.12898 64.669L38.4997 35.264Z" fill="url(#i_d365_fno_id2)"/>
+<path d="M38.4997 35.264C40.2039 33.5578 42.9686 33.5566 44.6744 35.2612L78.7179 69.282L59.4249 88.5749C49.5854 98.4143 33.6332 98.4163 23.7912 88.5793L9.13285 73.9283C6.57551 71.3722 6.57378 67.2272 9.12898 64.669L38.4997 35.264Z" fill="url(#i_d365_fno_id3)"/>
+<path d="M78.7173 26.7173L89.1956 37.1962C95.1625 43.1634 95.1622 52.8378 89.1951 58.8046L67.2576 80.7414L67.9127 80.0863C73.8798 74.1192 73.8797 64.4444 67.9123 58.4774L57.4349 48.0007L78.7173 26.7173Z" fill="url(#i_d365_fno_id4)"/>
+<path d="M78.7173 26.7173L89.1956 37.1962C95.1625 43.1634 95.1622 52.8378 89.1951 58.8046L67.2576 80.7414L67.9127 80.0863C73.8798 74.1192 73.8797 64.4444 67.9123 58.4774L57.4349 48.0007L78.7173 26.7173Z" fill="url(#i_d365_fno_id5)"/>
+<path d="M23.7907 7.42894C33.6319 -2.41227 49.5876 -2.41226 59.4288 7.42895L91.2682 39.2684L89.5214 37.5216C83.5544 31.5545 73.88 31.5545 67.9129 37.5216L46.2401 59.1944C43.6828 61.7517 39.5366 61.7517 36.9793 59.1944L9.13269 31.3477C6.57539 28.7904 6.57539 24.6442 9.13269 22.0869L23.7907 7.42894Z" fill="url(#i_d365_fno_id6)"/>
+<path d="M23.7907 7.42894C33.6319 -2.41227 49.5876 -2.41226 59.4288 7.42895L91.2682 39.2684L89.5214 37.5216C83.5544 31.5545 73.88 31.5545 67.9129 37.5216L46.2401 59.1944C43.6828 61.7517 39.5366 61.7517 36.9793 59.1944L9.13269 31.3477C6.57539 28.7904 6.57539 24.6442 9.13269 22.0869L23.7907 7.42894Z" fill="url(#i_d365_fno_id7)"/>
+<path d="M36.9792 36.8051C39.5365 34.2476 43.6829 34.2476 46.2403 36.8051L57.4351 48.0006L46.24 59.195C43.6827 61.7521 39.5368 61.7521 36.9795 59.1951L25.7843 48.0006L36.9792 36.8051Z" fill="url(#i_d365_fno_id8)"/>
+  </symbol>
+  <symbol id="ico-sharepoint" viewBox="0 0 48 48">
+    <circle cx="24" cy="15" r="12" fill="#036c70"/><circle cx="34" cy="26" r="11" fill="#1a9ba1"/><circle cx="25.5" cy="36.5" r="8.5" fill="#37c6d0"/><path fill="none" d="M0 0h48v48H0z"/><path d="M26 13.83v21.34a1.841 1.841 0 0 1-1.14 1.69 1.772 1.772 0 0 1-.69.14h-7.16c-.01-.17-.01-.33-.01-.5a4.18 4.18 0 0 1 .02-.5 8.473 8.473 0 0 1 5.09-7.29v-1.86A11.986 11.986 0 0 1 12.17 13a8.455 8.455 0 0 1 .21-1h11.79A1.837 1.837 0 0 1 26 13.83z" opacity=".1"/><path d="M23.17 13h-11a11.987 11.987 0 0 0 10.4 13.915c-3.1 1.47-5.359 5.645-5.551 9.085a4.18 4.18 0 0 0-.02.5c0 .17 0 .33.01.5a6.673 6.673 0 0 0 .13 1h6.03a1.841 1.841 0 0 0 1.69-1.14 1.772 1.772 0 0 0 .14-.69V14.83A1.837 1.837 0 0 0 23.17 13z" opacity=".2"/><path d="M23.17 13h-11a11.988 11.988 0 0 0 10.208 13.891c-3 1.576-5.17 5.741-5.358 9.109h6.15A1.844 1.844 0 0 0 25 34.17V14.83A1.837 1.837 0 0 0 23.17 13z" opacity=".2"/><path d="M22.17 13h-10a11.988 11.988 0 0 0 8.87 13.632A16.522 16.522 0 0 0 17.02 36h5.15A1.837 1.837 0 0 0 24 34.17V14.83A1.831 1.831 0 0 0 22.17 13z" opacity=".2"/><rect x="2" y="13" width="22" height="22" rx="1.833" fill="url(#i_sharepoint_id1)"/><path d="M10.187 23.776a3.384 3.384 0 0 1-1.049-1.109 3.018 3.018 0 0 1-.365-1.517 2.919 2.919 0 0 1 .679-1.965 4.011 4.011 0 0 1 1.806-1.178 7.629 7.629 0 0 1 2.467-.382 9.392 9.392 0 0 1 3.25.455v2.3a5.073 5.073 0 0 0-1.47-.6 7.159 7.159 0 0 0-1.719-.206 3.719 3.719 0 0 0-1.767.374 1.159 1.159 0 0 0-.7 1.062 1.076 1.076 0 0 0 .3.752 2.69 2.69 0 0 0 .8.572q.5.249 1.5.662a1.519 1.519 0 0 1 .214.086 12.341 12.341 0 0 1 1.892.933 3.387 3.387 0 0 1 1.118 1.126 3.264 3.264 0 0 1 .4 1.7 3.162 3.162 0 0 1-.636 2.046 3.557 3.557 0 0 1-1.7 1.144 7.71 7.71 0 0 1-2.424.352 12.824 12.824 0 0 1-2.2-.18 7.534 7.534 0 0 1-1.783-.524v-2.425a5.746 5.746 0 0 0 1.8.86 7.042 7.042 0 0 0 1.986.318 3.42 3.42 0 0 0 1.8-.382A1.208 1.208 0 0 0 15 26.971a1.15 1.15 0 0 0-.34-.826 3.425 3.425 0 0 0-.937-.653q-.6-.3-1.767-.791a10.044 10.044 0 0 1-1.769-.925z" fill="#fff"/>
+  </symbol>
+  <symbol id="ico-github" viewBox="0 0 24 24" fill="#1E293B">
+    <path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/>
+  </symbol>
+  <symbol id="ico-github-copilot" viewBox="0 0 24 24" fill="#1E293B">
+    <path d="M23.922 16.992c-.861 1.495-5.859 5.023-11.922 5.023-6.063 0-11.061-3.528-11.922-5.023A.641.641 0 0 1 0 16.736v-2.869a.841.841 0 0 1 .053-.22c.372-.935 1.347-2.292 2.605-2.656.167-.429.414-1.055.644-1.517a10.195 10.195 0 0 1-.052-1.086c0-1.331.282-2.499 1.132-3.368.397-.406.89-.717 1.474-.952 1.399-1.136 3.392-2.093 6.122-2.093 2.731 0 4.767.957 6.166 2.093.584.235 1.077.546 1.474.952.85.869 1.132 2.037 1.132 3.368 0 .368-.014.733-.052 1.086.23.462.477 1.088.644 1.517 1.258.364 2.233 1.721 2.605 2.656a.832.832 0 0 1 .053.22v2.869a.641.641 0 0 1-.078.256ZM12.172 11h-.344a4.323 4.323 0 0 1-.355.508C10.703 12.455 9.555 13 7.965 13c-1.725 0-2.989-.359-3.782-1.259a2.005 2.005 0 0 1-.085-.104L4 11.741v6.585c1.435.779 4.514 2.179 8 2.179 3.486 0 6.565-1.4 8-2.179v-6.585l-.098-.104s-.033.045-.085.104c-.793.9-2.057 1.259-3.782 1.259-1.59 0-2.738-.545-3.508-1.492a4.323 4.323 0 0 1-.355-.508h-.016.016Zm.641-2.935c.136 1.057.403 1.913.878 2.497.442.544 1.134.938 2.344.938 1.573 0 2.292-.337 2.657-.751.384-.435.558-1.15.558-2.361 0-1.14-.243-1.847-.705-2.319-.477-.488-1.319-.862-2.824-1.025-1.487-.161-2.192.138-2.533.529-.269.307-.437.808-.438 1.578v.021c0 .265.021.562.063.893Zm-1.626 0c.042-.331.063-.628.063-.894v-.02c-.001-.77-.169-1.271-.438-1.578-.341-.391-1.046-.69-2.533-.529-1.505.163-2.347.537-2.824 1.025-.462.472-.705 1.179-.705 2.319 0 1.211.175 1.926.558 2.361.365.414 1.084.751 2.657.751 1.21 0 1.902-.394 2.344-.938.475-.584.742-1.44.878-2.497Z"/><path d="M14.5 14.25a1 1 0 0 1 1 1v2a1 1 0 0 1-2 0v-2a1 1 0 0 1 1-1Zm-5 0a1 1 0 0 1 1 1v2a1 1 0 0 1-2 0v-2a1 1 0 0 1 1-1Z"/>
+  </symbol>
+  <symbol id="ico-github-actions" viewBox="0 0 24 24" fill="#1E293B">
+    <path d="M1 3a2 2 0 0 1 2-2h6.5a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2H7v4.063C7 16.355 7.644 17 8.438 17H12.5v-2.5a2 2 0 0 1 2-2H21a2 2 0 0 1 2 2V21a2 2 0 0 1-2 2h-6.5a2 2 0 0 1-2-2v-2.5H8.437A2.939 2.939 0 0 1 5.5 15.562V11.5H3a2 2 0 0 1-2-2Zm2-.5a.5.5 0 0 0-.5.5v6.5a.5.5 0 0 0 .5.5h6.5a.5.5 0 0 0 .5-.5V3a.5.5 0 0 0-.5-.5ZM14.5 14a.5.5 0 0 0-.5.5V21a.5.5 0 0 0 .5.5H21a.5.5 0 0 0 .5-.5v-6.5a.5.5 0 0 0-.5-.5Z"/>
+  </symbol>
+  <symbol id="ico-vscode" viewBox="0 0 32 32">
+    <path fill="#0065a9" d="m29.01 5.03-5.766-2.776a1.74 1.74 0 0 0-1.989.338L2.38 19.8a1.166 1.166 0 0 0-.08 1.647q.037.04.077.077l1.541 1.4a1.165 1.165 0 0 0 1.489.066L28.142 5.75A1.158 1.158 0 0 1 30 6.672v-.067a1.75 1.75 0 0 0-.99-1.575"/><path fill="#007acc" d="m29.01 26.97-5.766 2.777a1.745 1.745 0 0 1-1.989-.338L2.38 12.2a1.166 1.166 0 0 1-.08-1.647q.037-.04.077-.077l1.541-1.4A1.165 1.165 0 0 1 5.41 9.01l22.732 17.24A1.158 1.158 0 0 0 30 25.328v.072a1.75 1.75 0 0 1-.99 1.57"/><path fill="#1f9cf0" d="M23.244 29.747a1.745 1.745 0 0 1-1.989-.338A1.025 1.025 0 0 0 23 28.684V3.316a1.024 1.024 0 0 0-1.749-.724 1.74 1.74 0 0 1 1.989-.339l5.765 2.772A1.75 1.75 0 0 1 30 6.6v18.8a1.75 1.75 0 0 1-.991 1.576Z"/>
+  </symbol>
+  <symbol id="ico-playwright" viewBox="0 0 400 400">
+    <path d="M136.444 221.556C123.558 225.213 115.104 231.625 109.535 238.032C114.869 233.364 122.014 229.08 131.652 226.348C141.51 223.554 149.92 223.574 156.869 224.915V219.481C150.941 218.939 144.145 219.371 136.444 221.556ZM108.946 175.876L61.0895 188.484C61.0895 188.484 61.9617 189.716 63.5767 191.36L104.153 180.668C104.153 180.668 103.578 188.077 98.5847 194.705C108.03 187.559 108.946 175.876 108.946 175.876ZM149.005 288.347C81.6582 306.486 46.0272 228.438 35.2396 187.928C30.2556 169.229 28.0799 155.067 27.5 145.928C27.4377 144.979 27.4665 144.179 27.5336 143.446C24.04 143.657 22.3674 145.473 22.7077 150.721C23.2876 159.855 25.4633 174.016 30.4473 192.721C41.2301 233.225 76.8659 311.273 144.213 293.134C158.872 289.185 169.885 281.992 178.152 272.81C170.532 279.692 160.995 285.112 149.005 288.347ZM161.661 128.11V132.903H188.077C187.535 131.206 186.989 129.677 186.447 128.11H161.661Z" fill="#2D4552"/>
+<path d="M193.981 167.584C205.861 170.958 212.144 179.287 215.465 186.658L228.711 190.42C228.711 190.42 226.904 164.623 203.57 157.995C181.741 151.793 168.308 170.124 166.674 172.496C173.024 167.972 182.297 164.268 193.981 167.584ZM299.422 186.777C277.573 180.547 264.145 198.916 262.535 201.255C268.89 196.736 278.158 193.031 289.837 196.362C301.698 199.741 307.976 208.06 311.307 215.436L324.572 219.212C324.572 219.212 322.736 193.41 299.422 186.777ZM286.262 254.795L176.072 223.99C176.072 223.99 177.265 230.038 181.842 237.869L274.617 263.805C282.255 259.386 286.262 254.795 286.262 254.795ZM209.867 321.102C122.618 297.71 133.166 186.543 147.284 133.865C153.097 112.156 159.073 96.0203 164.029 85.204C161.072 84.5953 158.623 86.1529 156.203 91.0746C150.941 101.747 144.212 119.124 137.7 143.45C123.586 196.127 113.038 307.29 200.283 330.682C241.406 341.699 273.442 324.955 297.323 298.659C274.655 319.19 245.714 330.701 209.867 321.102Z" fill="#2D4552"/>
+<path d="M161.661 262.296V239.863L99.3324 257.537C99.3324 257.537 103.938 230.777 136.444 221.556C146.302 218.762 154.713 218.781 161.661 220.123V128.11H192.869C189.471 117.61 186.184 109.526 183.423 103.909C178.856 94.612 174.174 100.775 163.545 109.665C156.059 115.919 137.139 129.261 108.668 136.933C80.1966 144.61 57.179 142.574 47.5752 140.911C33.9601 138.562 26.8387 135.572 27.5049 145.928C28.0847 155.062 30.2605 169.224 35.2445 187.928C46.0272 228.433 81.663 306.481 149.01 288.342C166.602 283.602 179.019 274.233 187.626 262.291H161.661V262.296ZM61.0848 188.484L108.946 175.876C108.946 175.876 107.551 194.288 89.6087 199.018C71.6614 203.743 61.0848 188.484 61.0848 188.484Z" fill="#E2574C"/>
+<path d="M341.786 129.174C329.345 131.355 299.498 134.072 262.612 124.185C225.716 114.304 201.236 97.0224 191.537 88.8994C177.788 77.3834 171.74 69.3802 165.788 81.4857C160.526 92.163 153.797 109.54 147.284 133.866C133.171 186.543 122.623 297.706 209.867 321.098C297.093 344.47 343.53 242.92 357.644 190.238C364.157 165.917 367.013 147.5 367.799 135.625C368.695 122.173 359.455 126.078 341.786 129.174ZM166.497 172.756C166.497 172.756 180.246 151.372 203.565 158C226.899 164.628 228.706 190.425 228.706 190.425L166.497 172.756ZM223.42 268.713C182.403 256.698 176.077 223.99 176.077 223.99L286.262 254.796C286.262 254.791 264.021 280.578 223.42 268.713ZM262.377 201.495C262.377 201.495 276.107 180.126 299.422 186.773C322.736 193.411 324.572 219.208 324.572 219.208L262.377 201.495Z" fill="#2EAD33"/>
+<path d="M139.88 246.04L99.3324 257.532C99.3324 257.532 103.737 232.44 133.607 222.496L110.647 136.33L108.663 136.933C80.1918 144.611 57.1742 142.574 47.5704 140.911C33.9554 138.563 26.834 135.572 27.5001 145.929C28.08 155.063 30.2557 169.224 35.2397 187.929C46.0225 228.433 81.6583 306.481 149.005 288.342L150.989 287.719L139.88 246.04ZM61.0848 188.485L108.946 175.876C108.946 175.876 107.551 194.288 89.6087 199.018C71.6615 203.743 61.0848 188.485 61.0848 188.485Z" fill="#D65348"/>
+<path d="M225.27 269.163L223.415 268.712C182.398 256.698 176.072 223.99 176.072 223.99L232.89 239.872L262.971 124.281L262.607 124.185C225.711 114.304 201.232 97.0224 191.532 88.8994C177.783 77.3834 171.735 69.3802 165.783 81.4857C160.526 92.163 153.797 109.54 147.284 133.866C133.171 186.543 122.623 297.706 209.867 321.097L211.655 321.5L225.27 269.163ZM166.497 172.756C166.497 172.756 180.246 151.372 203.565 158C226.899 164.628 228.706 190.425 228.706 190.425L166.497 172.756Z" fill="#1D8D22"/>
+<path d="M141.946 245.451L131.072 248.537C133.641 263.019 138.169 276.917 145.276 289.195C146.513 288.922 147.74 288.687 149 288.342C152.302 287.451 155.364 286.348 158.312 285.145C150.371 273.361 145.118 259.789 141.946 245.451ZM137.7 143.451C132.112 164.307 127.113 194.326 128.489 224.436C130.952 223.367 133.554 222.371 136.444 221.551L138.457 221.101C136.003 188.939 141.308 156.165 147.284 133.866C148.799 128.225 150.318 122.978 151.832 118.085C149.393 119.637 146.767 121.228 143.776 122.867C141.759 129.093 139.722 135.898 137.7 143.451Z" fill="#C04B41"/>
+  </symbol>
+  <symbol id="ico-app-testing" viewBox="0 0 18 18">
+    <rect x=".25" y=".25" width="17.5" height="17.5" fill="none" /><path d="M10.418,7.836c1.194-.737,2.601-1.163,4.109-1.163-.051-1.229-.583-2.388-1.484-3.226-.9-.838-2.094-1.287-3.323-1.25-.995-.017-1.971.272-2.795.828-.825.556-1.459,1.351-1.817,2.28,2.067,0,3.939.964,5.311,2.532h0Z" fill="#58aafe" /><path d="M6.723,13.879h5.99c-.08-2.368-.943-4.498-2.295-6.043-2.067,1.276-3.494,3.485-3.694,6.043Z" fill="#2052cb" /><path d="M10.418,7.836c-1.371-1.567-3.244-2.532-5.311-2.532-1.052.125-2.022.625-2.736,1.409-.714.783-1.121,1.796-1.148,2.854.046,1.188.561,2.31,1.433,3.119.872.809,2.03,1.238,3.218,1.193.136.01.272.01.407,0h.441c.2-2.558,1.628-4.768,3.694-6.043h0ZM16.793,7.863c-.59-.653-1.394-1.074-2.267-1.189-1.508,0-2.915.426-4.109,1.163,1.351,1.545,2.215,3.674,2.295,6.043h1.095c.064.01.13.01.194,0,.976,0,1.913-.38,2.613-1.06.7-.68,1.107-1.606,1.135-2.581-.027-.88-.367-1.722-.957-2.374v-.002Z" fill="#367af2" /><path d="M17.198,17.775h-8.35c-.268,0-.425-.425-.277-.649l2.875-4.193c.042-.054.063-.122.061-.19v-2.772c-.002-.043-.02-.083-.051-.114s-.071-.048-.114-.051h-.156c-.087,0-.171-.035-.233-.096-.061-.061-.096-.146-.096-.233v-.147c0-.087.035-.171.096-.233.061-.061.146-.097.233-.097h3.664c.087,0,.171.035.233.097.061.061.097.146.097.233v.147c0,.087-.035.171-.097.233s-.146.096-.233.096h-.156c-.044,0-.086.018-.117.048s-.048.073-.048.117v2.781c0,.068.02.135.061.19l2.875,4.184c.147.217-.009.649-.268.649h.002Z" fill="#16bbda" /><path d="M9.81,16.649l2.183-3.188c.102-.129.162-.286.173-.45v-1.282c0-.067.026-.131.074-.177.047-.047.111-.074.177-.074h1.248c.067,0,.131.026.177.074.047.047.074.111.074.177v1.369c0,.109.033.214.096.304l2.235,3.248c.018.029.028.062.029.097s-.006.068-.022.099c-.016.031-.039.056-.068.075-.029.019-.061.03-.096.032h-6.063c-.04.018-.085.02-.126.009-.042-.011-.079-.038-.104-.073-.025-.035-.038-.078-.035-.122.003-.044.02-.085.049-.117v-.002Z" fill="#fff" /><path d="M16.245,16.649l-1.216-1.767c.031.047.417.651-.367.651-.987,0-1.645-.822-2.444-.822-.686,0-1.275.281-1.675.866l-.734,1.073c-.029.032-.047.074-.049.117-.003.043.01.087.035.122.025.035.062.061.104.073.042.011.087.009.126-.009h6.063c.034-.003.068-.013.096-.032.028-.019.052-.045.068-.075.016-.031.023-.064.022-.098-.002-.034-.011-.068-.03-.097h0Z" fill="#6fe8f5" /><path d="M8.923,3.414c-.05-.07-.119-.122-.199-.151l-1.042-.338c-.312-.108-.596-.287-.828-.522-.231-.235-.406-.522-.509-.836l-.338-1.041c-.028-.081-.081-.15-.151-.199-.069-.05-.153-.076-.237-.076s-.168.026-.237.076h-.003c-.07.051-.122.12-.151.2l-.338,1.041c-.105.317-.283.604-.519.84-.236.235-.524.413-.841.518l-1.042.338-.02.005c-.081.029-.15.082-.199.151-.05.069-.076.153-.076.237s.026.167.076.237c.05.07.119.122.199.151l1.042.338c.317.105.605.282.841.518s.414.523.519.84l.338,1.041c.029.081.082.15.151.199.07.05.153.076.238.076s.169-.026.238-.076c.008-.005.014-.011.02-.016.059-.048.105-.112.13-.184l.338-1.041c.018-.055.039-.11.061-.163.107-.253.262-.484.457-.68.037-.037.075-.073.115-.107.212-.185.459-.325.726-.414l1.042-.338c.081-.029.15-.082.199-.151s.076-.152.076-.237c0-.085-.026-.167-.076-.237ZM4.917,7.75l-.744-.242c-.224-.077-.426-.205-.592-.373-.166-.168-.291-.372-.365-.597l-.242-.744c-.02-.057-.057-.107-.107-.142-.05-.035-.109-.054-.17-.054s-.121.018-.17.054c-.05.035-.087.085-.108.142l-.242.744c-.075.227-.202.432-.37.6s-.374.296-.601.37l-.744.242-.016.004c-.057.02-.107.057-.142.107-.036.05-.054.109-.054.17s.018.12.054.17c.035.05.085.087.142.107l.744.242c.227.075.432.202.601.37.168.168.296.374.37.6l.242.744c.02.057.057.107.108.142.05.035.109.054.17.054s.121-.018.17-.054c.05-.035.087-.085.108-.142l.242-.744c.075-.227.201-.433.37-.602s.374-.296.601-.372l.744-.242c.057-.02.107-.057.142-.107.035-.05.054-.109.054-.17s-.018-.12-.054-.17c-.035-.05-.085-.087-.142-.107Z" fill="url(#i_app_testing_id1)" />
+  </symbol>
+  <symbol id="ico-storage" viewBox="0 0 18 18">
+    <path d="M.5,5.79h17a0,0,0,0,1,0,0v9.48a.57.57,0,0,1-.57.57H1.07a.57.57,0,0,1-.57-.57V5.79A0,0,0,0,1,.5,5.79Z" fill="url(#i_storage_id1)" /><path d="M1.07,2.17H16.93a.57.57,0,0,1,.57.57V5.79a0,0,0,0,1,0,0H.5a0,0,0,0,1,0,0V2.73A.57.57,0,0,1,1.07,2.17Z" fill="#37c2b1" /><path d="M2.81,6.89H15.18a.27.27,0,0,1,.26.27v1.4a.27.27,0,0,1-.26.27H2.81a.27.27,0,0,1-.26-.27V7.16A.27.27,0,0,1,2.81,6.89Z" fill="#fff" /><path d="M2.82,9.68H15.19a.27.27,0,0,1,.26.27v1.41a.27.27,0,0,1-.26.27H2.82a.27.27,0,0,1-.26-.27V10A.27.27,0,0,1,2.82,9.68Z" fill="#37c2b1" /><path d="M2.82,12.5H15.19a.27.27,0,0,1,.26.27v1.41a.27.27,0,0,1-.26.27H2.82a.27.27,0,0,1-.26-.27V12.77A.27.27,0,0,1,2.82,12.5Z" fill="#258277" />
+  </symbol>
+  <symbol id="ico-entra" viewBox="0 0 18 18">
+    <path d="m3.802,14.032c.388.242,1.033.511,1.715.511.621,0,1.198-.18,1.676-.487,0,0,.001,0,.002-.001l1.805-1.128v4.073c-.286,0-.574-.078-.824-.234l-4.374-2.734Z" fill="#225086"/>
+  <path d="m7.853,1.507L.353,9.967c-.579.654-.428,1.642.323,2.111,0,0,2.776,1.735,3.126,1.954.388.242,1.033.511,1.715.511.621,0,1.198-.18,1.676-.487,0,0,.001,0,.002-.001l1.805-1.128-4.364-2.728,4.365-4.924V1s0,0,0,0c-.424,0-.847.169-1.147.507Z" fill="#6df"/>
+  <polygon points="4.636 10.199 4.688 10.231 9 12.927 9.001 12.927 9.001 12.927 9.001 5.276 9 5.275 4.636 10.199" fill="#cbf8ff"/>
+  <path d="m17.324,12.078c.751-.469.902-1.457.323-2.111l-4.921-5.551c-.397-.185-.842-.291-1.313-.291-.925,0-1.752.399-2.302,1.026l-.109.123h0s4.364,4.924,4.364,4.924h0s0,0,0,0l-4.365,2.728v4.073c.287,0,.573-.078.823-.234l7.5-4.688Z" fill="#074793"/>
+  <path d="m9.001,1v4.275s.109-.123.109-.123c.55-.627,1.377-1.026,2.302-1.026.472,0,.916.107,1.313.291l-2.579-2.909c-.299-.338-.723-.507-1.146-.507Z" fill="#0294e4"/>
+  <polygon points="13.365 10.199 13.365 10.199 13.365 10.199 9.001 5.276 9.001 12.926 13.365 10.199" fill="#96bcc2"/>
+  </symbol>
+  <symbol id="ico-dev-box" viewBox="0 0 18 18">
+    <path d="M14.113,6.871c-.021-.752-.309-1.472-.813-2.03-.504-.558-1.191-.919-1.936-1.017-.045-1.051-.503-2.041-1.273-2.757C9.32,.352,8.298-.031,7.247,.002c-.849-.016-1.682,.231-2.384,.708-.702,.477-1.239,1.161-1.536,1.956-.898,.109-1.728,.536-2.338,1.204C.378,4.538,.028,5.403,0,6.307c.039,1.016,.479,1.975,1.224,2.666,.745,.692,1.734,1.06,2.749,1.024l.351-.014h6.439c.058,0,.115-.01,.17-.026,.825-.006,1.616-.331,2.208-.905,.592-.575,.94-1.355,.972-2.18h0Z" fill="url(#i_dev_box_id5)" /><path d="M17.431,5.959H5.429c-.237,0-.429,.192-.429,.429v7.716c0,.237,.192,.429,.429,.429h12.003c.237,0,.429-.192,.429-.429V6.387c0-.237-.192-.429-.429-.429Z" fill="url(#i_dev_box_id3)" /><path d="M14.009,17.125c-1.272-.2-1.322-1.115-1.322-2.593h-2.522c0,1.479-.043,2.393-1.315,2.593-.176,.02-.338,.103-.455,.235-.117,.132-.182,.303-.181,.479h6.43c.001-.177-.063-.347-.181-.479-.118-.132-.28-.216-.455-.235Z" fill="url(#i_dev_box_id2)" /><g><path d="M8.056,10.157l.232-.231,1.824,1.829c.02,.02,.031,.046,.031,.074,0,.028-.011,.054-.031,.074l-.232,.231c-.02,.02-.046,.031-.074,.031-.028,0-.054-.011-.074-.031l-1.676-1.681c-.039-.039-.061-.093-.061-.148,0-.056,.022-.109,.062-.148h0Z" fill="url(#i_dev_box_id1)" /><path d="M8.284,10.685l-.231-.232c-.039-.039-.061-.093-.061-.148s.022-.109,.062-.148l1.71-1.705c.02-.02,.046-.031,.074-.031,.028,0,.054,.011,.074,.031l.231,.232c.02,.02,.031,.046,.031,.074s-.011,.054-.031,.074l-1.859,1.853Z" fill="#f2f2f2" /><path d="M12.981,12.136l-.232-.231c-.01-.01-.017-.021-.023-.034-.005-.013-.008-.026-.008-.04s.003-.027,.008-.04c.005-.013,.013-.024,.023-.034l1.826-1.831,.232,.231c.039,.039,.061,.093,.062,.148s-.022,.109-.061,.148l-1.678,1.683c-.02,.02-.046,.031-.074,.031-.028,0-.054-.011-.074-.031h0Z" fill="url(#i_dev_box_id4)" /><path d="M12.714,8.685l.231-.232c.02-.02,.046-.031,.074-.031,.028,0,.054,.011,.074,.031l1.71,1.705c.039,.039,.062,.093,.062,.148,0,.056-.022,.109-.061,.148l-.231,.232-1.857-1.852c-.01-.01-.018-.021-.024-.034-.006-.013-.009-.027-.009-.04,0-.014,.002-.028,.008-.041,.005-.013,.013-.025,.023-.035Z" fill="#f2f2f2" /><path d="M12.425,7.877l-.37-.118c-.039-.013-.081,.009-.094,.048l-1.509,4.712c-.013,.039,.009,.082,.048,.094l.37,.118c.039,.013,.082-.009,.094-.049l1.509-4.712c.013-.039-.009-.081-.048-.094Z" fill="#f2f2f2" /></g><rect y="0" width="18" height="18" fill="none" />
+  </symbol>
+  <symbol id="ico-managed-devops" viewBox="0 0 18 18">
+    <path d="M1.823,14.733c-.054-.03-.087-.087-.086-.149V3.422c0-.062.032-.119.086-.149l2.428-1.409c.081-.049.109-.152.063-.235l-.698-1.215c-.047-.082-.151-.111-.233-.065L1.349,1.53.086,2.263C.033,2.294,0,2.351,0,2.412v13.175c0,.062.033.119.086.15l1.221.708,2.075,1.2c.08.047.184.021.231-.06,0,0,0,0,0-.001l.7-1.215c.046-.083.018-.187-.063-.236l-2.428-1.4ZM17.914,2.263l-1.221-.708-2.077-1.204c-.08-.047-.184-.021-.231.06,0,0,0,0,0,.001l-.7,1.215c-.046.083-.018.187.063.236l2.426,1.408c.054.03.087.087.086.149v11.158c0,.062-.032.119-.086.149l-2.426,1.409c-.081.049-.109.152-.063.235l.7,1.215c.047.082.151.111.233.065l2.033-1.18,1.263-.733c.054-.031.087-.088.087-.15V2.413c0-.062-.033-.119-.086-.15Z" fill="#949494" /><path d="M1.739,3.422c-.001-.062.032-.119.086-.149l2.426-1.409c.081-.049.109-.152.063-.235l-.698-1.215c-.035-.061-.104-.095-.174-.084-.03-.001-.06.006-.086.021L1.324,1.53.061,2.263c-.025.015-.046.035-.061.06l.02.012c-.013.024-.019.05-.02.077l1.739,1.01ZM1.825,14.728c-.054-.03-.087-.087-.086-.149L0,15.588c0,.027.007.054.02.078l-.02.011c.015.025.036.046.061.061l1.261.732,2.032,1.18c.026.015.056.022.086.021.07.01.139-.023.174-.084l.7-1.215c.046-.083.018-.187-.063-.236l-2.426-1.408ZM16.261,14.578c.001.062-.032.119-.086.149l-2.426,1.409c-.082.047-.111.152-.065.235l.7,1.215c.035.061.104.095.174.084.03.001.06-.006.086-.021l2.032-1.179,1.263-.733c.025-.015.046-.035.061-.06l-.02-.012c.013-.024.019-.05.02-.077l-1.739-1.01ZM18,2.323c-.015-.025-.036-.046-.061-.061l-1.263-.732-2.032-1.18c-.026-.015-.056-.022-.086-.021-.07-.01-.139.023-.174.084l-.7,1.215c-.046.083-.018.187.063.236l2.426,1.408c.054.03.087.087.086.149l1.741-1.009c0-.027-.007-.054-.02-.078l.02-.011Z" fill="#a3a3a3" /><g><path d="M10.35,12.367c-.051-.029-.092-.006-.092.053l-.003,1.049c0,.179.062.379.164.555.102.177.244.331.4.421l.913.527.321.186c.051.029.092.006.092-.053s-.041-.129-.092-.159l-.321-.186-.913-.527c-.106-.061-.201-.165-.27-.285-.069-.12-.111-.253-.111-.375l.003-1.049c0-.058-.041-.129-.092-.159Z" fill="#f4f3f5" /><path d="M10.35,12.367c-.051-.029-.092-.006-.092.053l-.003,1.049c0,.179.062.379.164.555.102.177.244.331.4.421l.913.527.321.186c.051.029.092.006.092-.053s-.041-.129-.092-.159l-.321-.186-.913-.527c-.106-.061-.201-.165-.27-.285-.069-.12-.111-.253-.111-.375l.003-1.049c0-.058-.041-.129-.092-.159Z" fill="#bebfbe" /></g><path d="M13.878,13.889l-.321-.185c-.292-.201-1.119-.524-1.23-.904-.116-.192-.046-1.112-.062-1.332.002-.073-.076-.196-.157-.165,0,0-1.827,1.062-1.827,1.062.017-.01.04-.008.065.006.168.027.063.956.089,1.208-.036.605.898.923,1.294,1.187.101.076.525.219.386.403,0,0,1.827-1.062,1.827-1.062.066-.055-.002-.182-.065-.218Z" fill="#d9d9d6" /><path d="M10.248,2.557s-.1-.069-.238.024c-.029.019-6.887,3.976-6.887,3.976-.022.012-.043.027-.063.044-.007.005-.013.011-.019.017-.01.009-.02.017-.029.026-.004.004-.009.009-.013.014-.004.004-.007.008-.011.012-.004.005-.009.009-.013.014-.009.011-.018.022-.027.033-.003.004-.006.008-.009.012-.002.002-.003.004-.005.006-.003.004-.006.008-.009.012-.007.01-.013.019-.019.029-.006.009-.012.019-.017.028,0,0,0,.002-.001.002s0,.002-.001.002c-.004.008-.009.016-.013.024-.005.009-.01.019-.015.029-.004.009-.008.017-.012.026,0,0,0,.001,0,.002,0,0,0,.001,0,.002-.004.01-.008.02-.012.03-.004.01-.008.021-.011.032-.002.005-.003.01-.005.016,0,.002-.001.005-.002.007-.001.004-.002.008-.004.012-.004.013-.007.026-.009.038-.002.008-.003.015-.004.023,0,.004-.002.008-.002.012,0,.004-.001.008-.002.011-.003.022-.004.044-.004.065l.014,5.018c0,.106.038.18.098.215l.334.194s.116.047.239-.023l1.449-.837.004,1.43c0,.106.038.18.098.215l.334.194c-.02-.011.115.048.239-.023l1.449-.836.004,1.549c0,.106.038.18.098.215l.334.194s.116.048.239-.023l6.887-3.976c.185-.107.335-.367.334-.579l-.014-5.018c0-.106-.038-.181-.099-.215,0,0,0,0,0,0h-.001s0,0,0,0c0,0-.334-.194-.334-.194,0,0-.101-.068-.237.024l-1.449.836-.004-1.549c0-.106-.038-.181-.099-.215,0,0,0,0,0,0,0,0-.307-.18-.334-.194s-.091-.071-.239.023c-.019.012-1.449.837-1.449.837l-.004-1.43c0-.106-.038-.181-.099-.215,0,0,0,0,0,0l-.334-.194" fill="#0078d4" /><polygon points="12.833 8.885 12.833 10.367 11.562 11.116 11.562 9.626 12.833 8.885" fill="#50e6ff" /><polygon points="12.833 8.885 11.562 9.633 10.284 8.885 11.562 8.136 12.833 8.885" fill="#c3f1ff" /><polygon points="11.562 9.633 11.562 11.116 10.284 10.367 10.284 8.885 11.562 9.633" fill="#9cebff" /><path d="M10.406,2.746c.058-.022.123-.026.177.005-.12-.055-.369-.277-.511-.199-.071.018-6.881,3.974-6.949,4.005-.029.017-.057.037-.082.061-.147.129-.247.322-.252.519,0,0,.014,5.018.014,5.018-.031.239.301.303.432.409-.06-.035-.098-.109-.098-.215l-.014-5.018c.001-.115.04-.23.098-.33.058-.099.138-.19.236-.249.11-.055,6.829-3.957,6.948-4.004ZM12.529,3.725c.058-.022.123-.026.177.005-.133-.056-.372-.286-.526-.194-.156.087-6.851,3.941-6.996,4.043-.157.13-.267.33-.271.536l.014,5.018c-.031.239.301.303.432.409-.06-.035-.098-.109-.098-.215l-.014-5.018c.001-.115.04-.23.098-.33.058-.099.138-.19.236-.249.11-.055,6.828-3.957,6.948-4.004ZM14.496,4.634c-.076-.043-.167-.018-.239.023l-6.887,3.976c-.074.044-.139.107-.19.177-.084.116-.143.257-.145.402l.014,5.018c-.031.239.301.303.432.409-.06-.035-.098-.109-.098-.215l-.014-5.018c.007-.229.141-.458.334-.579.11-.055,6.828-3.957,6.948-4.004.042-.016.086-.022.128-.013.184.08-.303-.178-.285-.176Z" fill="#155ea1" />
+  </symbol>
+  <symbol id="ico-azure-devops" viewBox="0 0 18 18">
+    <path id="i_azure_devops_id1" d="M17,4v9.74l-4,3.28-6.2-2.26V17L3.29,12.41l10.23.8V4.44Zm-3.41.49L7.85,1V3.29L2.58,4.84,1,6.87v4.61l2.26,1V6.57Z" fill="url(#i_azure_devops_id2)" />
+  </symbol>
+  <symbol id="ico-key-vault" viewBox="0 0 18 18">
+    <path id="i_key_vault_id2" d="M9,.5A8.5,8.5,0,1,0,17.5,9,8.51,8.51,0,0,0,9,.5ZM9,16.34A7.34,7.34,0,1,1,16.34,9,7.34,7.34,0,0,1,9,16.34Z" fill="url(#i_key_vault_id7)" /><circle cx="9" cy="9" r="7.34" fill="#fff" /><g><path id="i_key_vault_id5" d="M13.44,7.33a1.84,1.84,0,0,0,0-2.59h0L10.29,1.58a1.83,1.83,0,0,0-2.58,0h0L4.56,4.74a1.84,1.84,0,0,0,0,2.59L7.18,10a.51.51,0,0,1,.15.36v4.88a.63.63,0,0,0,.18.44l1.2,1.2a.41.41,0,0,0,.58,0l1.16-1.16h0l.68-.68a.25.25,0,0,0,0-.34l-.49-.49a.27.27,0,0,1,0-.37l.49-.49a.25.25,0,0,0,0-.34l-.49-.49a.27.27,0,0,1,0-.37l.49-.49a.25.25,0,0,0,0-.34l-.68-.69v-.25ZM9,2.35A1,1,0,0,1,9,4.42,1,1,0,1,1,9,2.35Z" fill="url(#i_key_vault_id6)" /><path id="i_key_vault_id3" d="M8.18,15.3h0a.23.23,0,0,0,.38-.17v-4a.24.24,0,0,0-.11-.2h0a.22.22,0,0,0-.34.2v4A.28.28,0,0,0,8.18,15.3Z" fill="#ff9300" opacity="0.75" /><rect id="i_key_vault_id1" x="6.48" y="5.79" width="5.17" height="0.61" rx="0.28" fill="#ff9300" opacity="0.75" /><rect id="i_key_vault_id4" x="6.48" y="6.78" width="5.17" height="0.61" rx="0.28" fill="#ff9300" opacity="0.75" /></g>
+  </symbol>
+  <symbol id="ico-managed-identity" viewBox="0 0 18 18">
+    <g><path d="m17.647,9.906L10.147,1.445c-.599-.676-1.694-.676-2.294,0L.353,9.906c-.579.654-.428,1.641.323,2.111l7.499,4.688c.5.313,1.148.313,1.648,0l7.499-4.688c.751-.469.902-1.457.323-2.111h0Z" fill="url(#i_managed_identity_id1)" stroke-width="0" /><path d="m10.148,1.445c-.599-.676-1.694-.676-2.294,0L.354,9.906c-.579.654-.428,1.641.323,2.111,0,0,2.776,1.735,3.126,1.954.388.242,1.033.511,1.715.511.621,0,1.197-.18,1.676-.487,0,0,0,0,.002-.001l1.804-1.128-4.364-2.728,4.474-5.047c.55-.627,1.377-1.026,2.302-1.026.472,0,.917.107,1.314.292l-2.579-2.909v-.002Z" fill="url(#i_managed_identity_id3)" stroke-width="0" /><polygon points="4.636 10.138 4.688 10.17 9.001 12.866 9.001 12.866 13.365 10.138 13.366 10.138 13.365 10.138 9.001 5.214 4.636 10.138" fill="url(#i_managed_identity_id7)" stroke-width="0" /><path d="m9.001,16.939c.287,0,.574-.078.824-.234l7.499-4.688c.751-.469.902-1.457.323-2.111L10.148,1.445c-.3-.338-.723-.507-1.147-.507v16.001Z" fill="url(#i_managed_identity_id4)" fill-opacity=".5" isolation="isolate" opacity=".5" stroke-width="0" /></g><g><path id="i_managed_identity_id8" d="m16.512,10.831c.464-.458.468-1.206.01-1.67-.003-.003-.006-.006-.01-.01h0l-2.035-2.035c-.461-.461-1.208-.461-1.669,0h0l-2.035,2.035c-.456.467-.456,1.213,0,1.679l1.7,1.7c.061.063.094.147.092.234v3.155c-.003.108.041.213.122.285l.773.773c.095.104.255.112.359.017.006-.005.012-.011.017-.017l.743-.743h0l.448-.448c.058-.059.058-.154,0-.214l-.316-.315c-.067-.059-.074-.162-.014-.23.005-.005.009-.01.014-.014l.316-.316c.059-.063.059-.161,0-.224l-.316-.316c-.065-.054-.073-.15-.019-.215.006-.007.012-.013.019-.019l.316-.326c.058-.059.058-.154,0-.214l-.448-.448v-.163l1.934-1.944Zm-2.87-3.226c.371,0,.672.301.672.672s-.301.672-.672.672-.672-.301-.672-.672h0c0-.371.301-.672.672-.672Z" fill="#ffca00" stroke-width="0" /><path id="i_managed_identity_id6" d="m13.133,16.042h0c.055.057.145.058.201.003.031-.03.047-.072.043-.115v-2.605c.002-.051-.021-.1-.061-.132h0c-.064-.045-.153-.03-.199.034-.02.029-.029.064-.025.098v2.555c-.02.058-.004.122.041.163Z" fill="#ff9300" isolation="isolate" opacity=".75" stroke-width="0" /><rect id="i_managed_identity_id5" x="12.014" y="9.834" width="3.348" height=".397" rx=".183" ry=".183" fill="#ff9300" isolation="isolate" opacity=".75" stroke-width="0" /><rect id="i_managed_identity_id2" x="12.014" y="10.475" width="3.348" height=".397" rx=".183" ry=".183" fill="#ff9300" isolation="isolate" opacity=".75" stroke-width="0" /></g>
+  </symbol>
+  <symbol id="ico-app-insights" viewBox="0 0 18 18">
+    <path d="M10.23,17.39l.81-.87V14.2H7v2.32l.81.87A.32.32,0,0,0,8,17.5h2A.32.32,0,0,0,10.23,17.39Z" fill="#cecece" /><path d="M9,.5A5.89,5.89,0,0,0,3.09,7.07c.27,2.47,2.62,3.62,3.29,6.75a.49.49,0,0,0,.47.38h4.3a.49.49,0,0,0,.47-.38c.67-3.13,3-4.28,3.29-6.75A5.89,5.89,0,0,0,9,.5ZM7,14.2" fill="url(#i_app_insights_id1)" /><path d="M11.46,3.79a1.4,1.4,0,0,0-1.35,1.44V6H8V5.23A1.41,1.41,0,0,0,6.59,3.79,1.4,1.4,0,0,0,5.24,5.23,1.41,1.41,0,0,0,6.59,6.68h.64v6a.36.36,0,0,0,.72,0v-6h2.16v6a.36.36,0,1,0,.72,0v-6h.63a1.4,1.4,0,0,0,1.35-1.45A1.4,1.4,0,0,0,11.46,3.79ZM7.23,6H6.55a.74.74,0,0,1-.68-.77.74.74,0,0,1,.68-.77.74.74,0,0,1,.68.77Zm4.28,0h-.68V5.19a.68.68,0,1,1,1.35,0A.73.73,0,0,1,11.51,6Z" fill="url(#i_app_insights_id2)" /><polygon points="6.96 15.8 11.04 15.01 11.04 14.56 6.96 15.36 6.96 15.8" fill="#999" /><polygon points="11.04 16.11 11.04 15.67 6.96 16.48 6.96 16.52 7.27 16.86 11.04 16.11" fill="#999" />
+  </symbol>
+  <symbol id="ico-monitor" viewBox="0 0 18 18">
+    <ellipse cx="9" cy="9" rx="8.5" ry="8.47" fill="url(#i_monitor_id2)" /><ellipse cx="9" cy="9" rx="7.4" ry="7.37" fill="#fff" /><path d="M2.72,9.44a6.24,6.24,0,0,0,1.82,4l2-2a3.53,3.53,0,0,1-1-2Z" fill="#9cebff" /><path d="M13.13,4.27A6.25,6.25,0,0,0,9.44,2.74V5.53a3.41,3.41,0,0,1,1.71.7Z" fill="#32bedd" /><path d="M4.87,4.27l2,2a3.41,3.41,0,0,1,1.71-.7V2.74A6.25,6.25,0,0,0,4.87,4.27Z" fill="#32bedd" /><path d="M11.78,6.85a3.6,3.6,0,0,1,.71,1.71h2.79a6.16,6.16,0,0,0-1.53-3.67Z" fill="#32bedd" /><path d="M6.22,6.85l-2-2A6.16,6.16,0,0,0,2.72,8.56H5.51A3.6,3.6,0,0,1,6.22,6.85Z" fill="#50e6ff" /><path d="M14.14,7a.45.45,0,0,0-.57-.25L9.45,8.41l.32.81,4.12-1.63A.44.44,0,0,0,14.14,7Z" fill="#f04049" /><ellipse cx="9" cy="9" rx="1.2" ry="1.2" fill="url(#i_monitor_id1)" />
+  </symbol>
+  <symbol id="ico-compliance" viewBox="0 0 18 18">
+    <g><path d="M10,.63H2.73a.57.57,0,0,0-.57.57V16.8a.57.57,0,0,0,.57.57H15.27a.57.57,0,0,0,.57-.57V6.48a.58.58,0,0,0-.57-.58H11.11a.56.56,0,0,1-.57-.57V1.2A.57.57,0,0,0,10,.63Z" fill="#fff" /><path d="M9.7,1.36V5.28a1.44,1.44,0,0,0,1.44,1.43h3.95v9.93H2.91V1.36H9.7M10,.5H2.64a.58.58,0,0,0-.58.58V16.92a.58.58,0,0,0,.58.58H15.36a.58.58,0,0,0,.58-.58V6.44a.58.58,0,0,0-.58-.58H11.14a.58.58,0,0,1-.58-.58V1.08A.58.58,0,0,0,10,.5Z" fill="url(#i_compliance_id4)" /><path d="M15.72,6,10.36.63V5a1,1,0,0,0,1,1Z" fill="#0078d4" /><path id="i_compliance_id2" d="M10.41,11.18a2.21,2.21,0,0,1-2.93,0L7.3,14.81a.29.29,0,0,0,.5.22l1.12-1.15L10.06,15a.29.29,0,0,0,.49-.22Z" fill="#b31b1b" /><ellipse id="i_compliance_id1" cx="8.98" cy="9.31" rx="2.61" ry="2.62" fill="#e62323" /><ellipse id="i_compliance_id3" cx="8.98" cy="9.31" rx="1.98" ry="1.99" fill="#ffd400" /></g>
+  </symbol>
+  <symbol id="ico-defender" viewBox="0 0 18 18">
+    <g><path d="M16.083,8.438c0,4.571-5.626,8.25-6.85,9a.449.449,0,0,1-.466,0c-1.224-.747-6.85-4.426-6.85-9v-5.5A.44.44,0,0,1,2.351,2.5C6.728,2.386,5.72.5,9,.5s2.272,1.886,6.649,2a.44.44,0,0,1,.434.435Z" fill="#76bc2d" /><path d="M15.5,8.485c0,4.191-5.16,7.566-6.282,8.25a.412.412,0,0,1-.428,0C7.664,16.051,2.5,12.676,2.5,8.485V3.441a.4.4,0,0,1,.4-.4C6.916,2.935,5.992,1.205,9,1.205s2.084,1.73,6.1,1.837a.4.4,0,0,1,.4.4Z" fill="url(#i_defender_id1)" /><path d="M11.853,7.66h-.408l0-1.417a2.652,2.652,0,0,0-.7-1.809,2.358,2.358,0,0,0-3.483,0,2.606,2.606,0,0,0-.7,1.808V7.66H6.147a.328.328,0,0,0-.326.32v3.682a.329.329,0,0,0,.326.32h5.706a.329.329,0,0,0,.326-.32V7.98A.328.328,0,0,0,11.853,7.66Zm-1.549,0H7.7V6.219a1.434,1.434,0,0,1,.41-.99,1.2,1.2,0,0,1,1.788,0,1.394,1.394,0,0,1,.153.2h0a1.445,1.445,0,0,1,.258.791Z" fill="#fff" /><path d="M6.148,7.658h5.705a.328.328,0,0,1,.21.08L5.938,11.9a.313.313,0,0,1-.116-.241V7.979A.328.328,0,0,1,6.148,7.658Z" fill="#b3b3b3" opacity="0.15" /><path d="M11.853,7.658H6.147a.328.328,0,0,0-.209.08L12.062,11.9a.314.314,0,0,0,.117-.241V7.979A.329.329,0,0,0,11.853,7.658Z" fill="#a3a3a3" opacity="0.09" /></g>
+  </symbol>
+  <symbol id="ico-cloud-test" viewBox="0 0 18 18">
+    <path d="M16.8,7.591a3.5,3.5,0,0,0-3.04-3.365A4.412,4.412,0,0,0,9.209,0,4.529,4.529,0,0,0,4.881,2.954,4.179,4.179,0,0,0,1.2,6.975a4.242,4.242,0,0,0,4.39,4.077c.13,0,.259-.006.386-.016h7.11a.706.706,0,0,0,.183-.029A3.544,3.544,0,0,0,16.8,7.591Z" fill="url(#i_cloud_test_id1)" /><path d="M14.019,18H1.8c-.393,0-.621-.621-.406-.95L5.6,10.181A.426.426,0,0,0,5.693,9.9V6.582a.252.252,0,0,0-.241-.241H5.224a.481.481,0,0,1-.481-.482h0V5.644a.481.481,0,0,1,.481-.482h5.361a.481.481,0,0,1,.481.482h0v.215a.481.481,0,0,1-.481.482h-.228a.241.241,0,0,0-.241.241V9.915a.453.453,0,0,0,.089.279l4.207,6.856C14.628,17.366,14.4,18,14.019,18Z" fill="url(#i_cloud_test_id2)" /><path d="M2.646,16.779,6.223,10.82a1.334,1.334,0,0,0,.284-.738V8.716A.412.412,0,0,1,6.918,8.3H8.962a.412.412,0,0,1,.412.412v1.508a.866.866,0,0,0,.156.5l3.662,6.058a.327.327,0,0,1-.255.5H3a.312.312,0,0,1-.354-.5Z" fill="#005ba1" /><path d="M10.381,14.692a1.314,1.314,0,0,0-1.131-.638c-.014,0-.022.012-.035.015a1.261,1.261,0,0,0-.1-.465,1.2,1.2,0,0,0,.761-.56.185.185,0,1,0-.321-.186.825.825,0,0,1-.67.406,1.244,1.244,0,0,0-.437-.318.571.571,0,0,0,.244-.461A.582.582,0,0,0,8.11,11.9H7.779a.583.583,0,0,0-.582.582.571.571,0,0,0,.244.461,1.243,1.243,0,0,0-.474.373.819.819,0,0,1-.671-.406.186.186,0,0,0-.323.185,1.191,1.191,0,0,0,.783.564,1.249,1.249,0,0,0-.09.446v.018c-.008,0-.014-.01-.023-.01a1.314,1.314,0,0,0-1.131.638.185.185,0,0,0,.062.255.192.192,0,0,0,.1.027.184.184,0,0,0,.158-.09.948.948,0,0,1,.814-.459c.009,0,.015-.008.023-.009v.444a1.228,1.228,0,0,0,.065.322,1.307,1.307,0,0,0-.842.806A.186.186,0,0,0,6,16.287a.2.2,0,0,0,.062.01.186.186,0,0,0,.175-.123.938.938,0,0,1,.641-.591,1.24,1.24,0,0,0,1.047.6h.036a1.246,1.246,0,0,0,1.088-.662.94.94,0,0,1,.641.591.186.186,0,0,0,.175.123.2.2,0,0,0,.062-.01.186.186,0,0,0,.113-.238,1.31,1.31,0,0,0-.87-.814,1.165,1.165,0,0,0,.051-.251v-.508c.01,0,.016.011.027.011a.948.948,0,0,1,.814.459.184.184,0,0,0,.158.09.192.192,0,0,0,.1-.027A.186.186,0,0,0,10.381,14.692Z" fill="#c3f1ff" />​
+  </symbol>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1920" height="1080" fill="#F8FAFC" />
+  <rect x="0" y="84" width="1920" height="996" fill="url(#dotGrid)" />
+
+  <!-- Top Executive Header Band -->
+  <rect x="0" y="0" width="1920" height="84" fill="url(#headerBg)" />
+  <rect x="0" y="81" width="1920" height="3" fill="#38BDF8" />
+  <text x="28" y="35" font-size="22.5" font-weight="800" fill="#FFFFFF" letter-spacing="-0.3">Cross-Platform Agentic Software Factory — Dynamics 365 F&amp;O + Microsoft Power Platform</text>
+  <text x="28" y="60" font-size="13" font-weight="400" fill="#CBD5E1">Same Unified Developer Environment (UDE)  ·  Human-Gated  ·  Extension-Only  ·  End-to-End Flow</text>
+
+  <!-- Header Legend -->
+  <g transform="translate(1152, 19)">
+    <rect x="0" y="0" width="740" height="44" rx="10" fill="#0F172A" fill-opacity="0.50" stroke="#334155" stroke-width="1" />
+    <line x1="16" y1="22" x2="46" y2="22" stroke="#38BDF8" stroke-width="2.4" class="flow-fwd" />
+    <circle cx="31" cy="22" r="3.4" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1" />
+    <text x="54" y="26" font-size="11.2" font-weight="600" fill="#F8FAFC">Live Pipeline Flow</text>
+    <rect x="176" y="13" width="16" height="16" rx="4" fill="#D97706" stroke="#FCD34D" stroke-width="1.3" />
+    <text x="200" y="26" font-size="11.2" font-weight="600" fill="#FEF3C7">Human Gate</text>
+    <rect x="296" y="13" width="16" height="16" rx="4" fill="none" stroke="#FB7185" stroke-width="1.8" stroke-dasharray="3 2" />
+    <text x="320" y="26" font-size="11.2" font-weight="600" fill="#FECDD3">M365 PII Boundary</text>
+    <line x1="452" y1="22" x2="482" y2="22" stroke="#2DD4BF" stroke-width="2.4" class="flow-bridge-r" />
+    <text x="490" y="26" font-size="11.2" font-weight="600" fill="#CCFBF1">Same-UDE Bridge</text>
+    <line x1="606" y1="22" x2="634" y2="22" stroke="#A78BFA" stroke-width="2.2" stroke-dasharray="5 3" />
+    <text x="642" y="26" font-size="11.2" font-weight="600" fill="#E9D5FF">Plug-In (E1–E6)</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- ZONE CONTAINERS (y=98..678)                               -->
+  <!-- ========================================================= -->
+
+  <!-- ZONE 1: Intake & Backlog -->
+  <g>
+    <rect x="28" y="98" width="412" height="580" rx="15" fill="#F0FDFA" fill-opacity="0.90" stroke="#0F766E" stroke-width="2" />
+    <rect x="28" y="98" width="412" height="42" rx="15" fill="#0F766E" />
+    <rect x="28" y="124" width="412" height="16" fill="#0F766E" />
+    <text x="44" y="124" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 1  ·  Intake &amp; Backlog</text>
+    <g><rect x="318.0" y="109.0" width="108.0" height="19.0" rx="9.5" fill="#CCFBF1" /><text x="372.0" y="121.9" text-anchor="middle" font-size="9.4" font-weight="700" fill="#115E59">M365 + GITHUB</text></g>
+    <!-- Inner PII Boundary wrapping M365 Copilot Studio & SharePoint -->
+    <rect x="36" y="147" width="396" height="332" rx="12" fill="#FFF1F2" fill-opacity="0.22" stroke="#F43F5E" stroke-width="1.4" stroke-dasharray="6 4" />
+    <g><rect x="248.0" y="139.0" width="124.0" height="16.0" rx="8.0" fill="#FFE4E6" stroke="#FDA4AF" stroke-width="1" /><text x="310.0" y="149.9" text-anchor="middle" font-size="8.8" font-weight="700" fill="#9F1239">M365 PII BOUNDARY</text></g>
+  </g>
+
+  <!-- ZONE 2: Hybrid Agentic Engineering (Local VS Code + GitHub Cloud) -->
+  <g>
+    <rect x="478" y="98" width="478" height="580" rx="15" fill="#F8FAFC" fill-opacity="0.95" stroke="#334155" stroke-width="2" />
+    <rect x="478" y="98" width="478" height="42" rx="15" fill="#1E293B" />
+    <rect x="478" y="124" width="478" height="16" fill="#1E293B" />
+    <text x="494" y="124" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 2  ·  Hybrid Agentic Engineering</text>
+    <g><rect x="842.0" y="109.0" width="102.0" height="19.0" rx="9.5" fill="#EEF2FF" /><text x="893.0" y="121.9" text-anchor="middle" font-size="9.2" font-weight="700" fill="#3730A3">LOCAL + CLOUD</text></g>
+  </g>
+
+  <!-- ZONE 3: Disposable UDE Lifecycle & Same-UDE Runtime -->
+  <g>
+    <rect x="996" y="98" width="486" height="580" rx="15" fill="#F0F9FF" fill-opacity="0.93" stroke="#0369A1" stroke-width="2" />
+    <rect x="996" y="98" width="486" height="42" rx="15" fill="#0369A1" />
+    <rect x="996" y="124" width="486" height="16" fill="#0369A1" />
+    <text x="1012" y="124" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 3  ·  Disposable UDE &amp; Same-UDE Runtime</text>
+    <g><rect x="1392.0" y="109.0" width="78.0" height="19.0" rx="9.5" fill="#DCFCE7" /><text x="1431.0" y="121.9" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">SAME UDE</text></g>
+  </g>
+
+  <!-- ZONE 4: Cloud Verification & Human Gates -->
+  <g>
+    <rect x="1518" y="98" width="374" height="580" rx="15" fill="#EFF6FF" fill-opacity="0.93" stroke="#1D4ED8" stroke-width="2" />
+    <rect x="1518" y="98" width="374" height="42" rx="15" fill="#1D4ED8" />
+    <rect x="1518" y="124" width="374" height="16" fill="#1D4ED8" />
+    <text x="1534" y="124" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 4  ·  Verification &amp; Gates</text>
+    <g><rect x="1788.0" y="109.0" width="92.0" height="19.0" rx="9.5" fill="#DBEAFE" /><text x="1834.0" y="121.9" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1E40AF">CLOUD TESTS</text></g>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- ZONE 1 CARDS                                              -->
+  <!-- ========================================================= -->
+<g filter="url(#cardShadow)">
+  <rect x="44" y="160" width="380" height="142" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+  <rect x="44" y="160" width="5" height="142" rx="2.5" fill="#0F766E" />
+  <rect x="56" y="171" width="36" height="36" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-copilot-studio" x="59" y="174" width="30" height="30" />
+  <text x="103" y="187" font-size="13" font-weight="700" fill="#0F172A">M365 Copilot — Story Intake</text>
+  <text x="103" y="202" font-size="10.4" font-weight="500" fill="#475569">Teams &amp; M365 Copilot · Business Prompts</text>
+  <g><rect x="342.9" y="170.0" width="67.1" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="376.4" y="182.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">PUBLISHED</text></g>
+  <line x1="58" y1="214" x2="412" y2="214" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="63" cy="227.5" r="2.1" fill="#0F766E" />
+  <text x="72" y="231" font-size="10.6" fill="#334155">Target platform: F&amp;O · Power Platform · Both</text>
+  <circle cx="63" cy="245.0" r="2.1" fill="#0F766E" />
+  <text x="72" y="248.5" font-size="10.6" fill="#334155">Microsoft Learn Standard-Fit + Preview check</text>
+  <circle cx="63" cy="262.5" r="2.1" fill="#0F766E" />
+  <text x="72" y="266.0" font-size="10.6" fill="#334155">SharePoint duplicate &amp; overlap detection</text>
+  <g><circle cx="421.0" cy="163.0" r="10.5" fill="#0F766E" stroke="#FFFFFF" stroke-width="2" /><text x="421.0" y="166.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">1</text></g>
+</g>
+<g filter="url(#cardShadow)">
+  <rect x="44" y="324" width="380" height="146" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+  <rect x="44" y="324" width="5" height="146" rx="2.5" fill="#0D9488" />
+  <rect x="56" y="335" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-sharepoint" x="59" y="338" width="24" height="24" />
+  <rect x="86" y="335" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-power-automate" x="89" y="338" width="24" height="24" />
+  <text x="127" y="351" font-size="13" font-weight="700" fill="#0F172A">SharePoint Stories &amp; Workflows</text>
+  <text x="127" y="366" font-size="10.4" font-weight="500" fill="#475569">Stories List + Copilot Studio Workflows</text>
+  <g><rect x="348.8" y="334.0" width="61.2" height="18.0" rx="9.0" fill="#CCFBF1" /><text x="379.4" y="346.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#115E59">15m SYNC</text></g>
+  <line x1="58" y1="378" x2="412" y2="378" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="63" cy="391.5" r="2.1" fill="#0D9488" />
+  <text x="72" y="395" font-size="10.6" fill="#334155">TargetPlatform · SanitizedSpec · SpecWarnings</text>
+  <circle cx="63" cy="409.0" r="2.1" fill="#0D9488" />
+  <text x="72" y="412.5" font-size="10.6" fill="#334155">Spec flow: strips PII → IssueUrl on approval</text>
+  <circle cx="63" cy="426.5" r="2.1" fill="#0D9488" />
+  <text x="72" y="430.0" font-size="10.6" fill="#334155">Status sync (15m): mirrors GitHub back to SP</text>
+  <g><circle cx="421.0" cy="327.0" r="10.5" fill="#0D9488" stroke="#FFFFFF" stroke-width="2" /><text x="421.0" y="330.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">2</text></g>
+</g>
+<g filter="url(#cardShadow)">
+  <rect x="44" y="516" width="380" height="146" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+  <rect x="44" y="516" width="5" height="146" rx="2.5" fill="#334155" />
+  <rect x="56" y="527" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-github" x="59" y="530" width="24" height="24" />
+  <rect x="86" y="527" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-github-actions" x="89" y="530" width="24" height="24" />
+  <text x="127" y="543" font-size="13" font-weight="700" fill="#0F172A">GitHub Issues ([TDD] &amp; [RELEASE])</text>
+  <text x="127" y="558" font-size="10.4" font-weight="500" fill="#475569">Sanitized Backlog · label-tdd-request.yml</text>
+  <g><rect x="348.8" y="526.0" width="61.2" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="379.4" y="538.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">ZERO PII</text></g>
+  <line x1="58" y1="570" x2="412" y2="570" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="63" cy="583.5" r="2.1" fill="#334155" />
+  <text x="72" y="587" font-size="10.6" fill="#334155">[TDD] US-xxxx: sanitized spec &amp; target platform</text>
+  <circle cx="63" cy="601.0" r="2.1" fill="#334155" />
+  <text x="72" y="604.5" font-size="10.6" fill="#334155">[RELEASE] bundles approved stories → release/*</text>
+  <circle cx="63" cy="618.5" r="2.1" fill="#334155" />
+  <text x="72" y="622.0" font-size="10.6" fill="#334155">Auto-labeled via label-tdd-request.yml action</text>
+  <g><circle cx="421.0" cy="519.0" r="10.5" fill="#334155" stroke="#FFFFFF" stroke-width="2" /><text x="421.0" y="522.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">3</text></g>
+</g>
+
+  <!-- ========================================================= -->
+  <!-- ZONE 2 CARDS                                              -->
+  <!-- ========================================================= -->
+<g filter="url(#cardShadow)">
+  <rect x="494" y="156" width="446" height="162" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+  <rect x="494" y="156" width="5" height="162" rx="2.5" fill="#0369A1" />
+  <rect x="506" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-vscode" x="509" y="170" width="24" height="24" />
+  <rect x="536" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-github-copilot" x="539" y="170" width="24" height="24" />
+  <text x="577" y="183" font-size="13" font-weight="700" fill="#0F172A">Local Coding Agents (VS Code)</text>
+  <text x="577" y="198" font-size="10.4" font-weight="500" fill="#475569">tdd-author · xpp-implementer · Parallel Git Worktrees</text>
+  <g><rect x="829.4" y="166.0" width="96.6" height="18.0" rx="9.0" fill="#E0F2FE" /><text x="877.7" y="178.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#075985">target: vscode</text></g>
+  <line x1="508" y1="210" x2="928" y2="210" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="513" cy="223.5" r="2.1" fill="#0369A1" />
+  <text x="522" y="227" font-size="10.6" fill="#334155">tdd-author: interactive grill-with-docs · GLOSSARY-MAP.md</text>
+  <circle cx="513" cy="241.0" r="2.1" fill="#0369A1" />
+  <text x="522" y="244.5" font-size="10.6" fill="#334155">Bounded discovery: Get-XppMetadataView.ps1 + 2-tier rg</text>
+  <circle cx="513" cy="258.5" r="2.1" fill="#0369A1" />
+  <text x="522" y="262.0" font-size="10.6" fill="#334155">F&amp;O Studio (LabelC / xppc / xppbp) · zero extra MCP/index</text>
+  <circle cx="513" cy="276.0" r="2.1" fill="#0369A1" />
+  <text x="522" y="279.5" font-size="10.6" fill="#334155">Parallel git worktrees (release/*, tdd/*) · atomic commits</text>
+  <g><circle cx="937.0" cy="159.0" r="10.5" fill="#0369A1" stroke="#FFFFFF" stroke-width="2" /><text x="937.0" y="162.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">4</text></g>
+</g>
+<g filter="url(#cardShadow)">
+  <rect x="494" y="338" width="446" height="162" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+  <rect x="494" y="338" width="5" height="162" rx="2.5" fill="#4F46E5" />
+  <rect x="506" y="349" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-github-copilot" x="509" y="352" width="24" height="24" />
+  <rect x="536" y="349" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-github-actions" x="539" y="352" width="24" height="24" />
+  <text x="577" y="365" font-size="13" font-weight="700" fill="#0F172A">GitHub Cloud Coding Agents</text>
+  <text x="577" y="380" font-size="10.4" font-weight="500" fill="#475569">copilot-setup-steps.yml · Steered from VS Code</text>
+  <g><rect x="841.2" y="348.0" width="84.8" height="18.0" rx="9.0" fill="#EEF2FF" /><text x="883.6" y="360.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#3730A3">CLOUD AGENTS</text></g>
+  <line x1="508" y1="392" x2="928" y2="392" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="513" cy="405.5" r="2.1" fill="#4F46E5" />
+  <text x="522" y="409" font-size="10.6" fill="#334155">ubuntu-latest: Node 22 + Playwright + pac + Pester</text>
+  <circle cx="513" cy="423.0" r="2.1" fill="#4F46E5" />
+  <text x="522" y="426.5" font-size="10.6" fill="#334155">Bare-domain firewall allowlist · steered in Agent Sessions</text>
+  <circle cx="513" cy="440.5" r="2.1" fill="#4F46E5" />
+  <text x="522" y="444.0" font-size="10.6" fill="#334155">power-platform-implementer · xpp-reviewer · regression-test</text>
+  <circle cx="513" cy="458.0" r="2.1" fill="#4F46E5" />
+  <text x="522" y="461.5" font-size="10.6" fill="#334155">Opens PRs targeting release/* (never main directly)</text>
+  <g><circle cx="937.0" cy="341.0" r="10.5" fill="#4F46E5" stroke="#FFFFFF" stroke-width="2" /><text x="937.0" y="344.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">5</text></g>
+</g>
+<g filter="url(#cardShadow)">
+  <rect x="494" y="520" width="446" height="142" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+  <rect x="494" y="520" width="5" height="142" rx="2.5" fill="#0F766E" />
+  <rect x="506" y="531" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-power-platform" x="509" y="534" width="24" height="24" />
+  <rect x="536" y="531" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-dataverse" x="539" y="534" width="24" height="24" />
+  <text x="577" y="547" font-size="13" font-weight="700" fill="#0F172A">MCP Servers &amp; Official Plugins</text>
+  <text x="577" y="562" font-size="10.4" font-weight="500" fill="#475569">Curated MCPs · Upstream Plugins (Not Vendored)</text>
+  <g><rect x="835.3" y="530.0" width="90.7" height="18.0" rx="9.0" fill="#CCFBF1" /><text x="880.6" y="542.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#115E59">OFFICIAL ONLY</text></g>
+  <line x1="508" y1="574" x2="928" y2="574" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="513" cy="587.5" r="2.1" fill="#0F766E" />
+  <text x="522" y="591" font-size="10.6" fill="#334155">MCPs: microsoft-learn · github · copilot-studio</text>
+  <circle cx="513" cy="605.0" r="2.1" fill="#0F766E" />
+  <text x="522" y="608.5" font-size="10.6" fill="#334155">Local dataverse MCP registered via dv-connect</text>
+  <circle cx="513" cy="622.5" r="2.1" fill="#0F766E" />
+  <text x="522" y="626.0" font-size="10.6" fill="#334155">Plugins: microsoft/power-platform-skills &amp; Dataverse-skills</text>
+  <g><circle cx="937.0" cy="523.0" r="10.5" fill="#0F766E" stroke="#FFFFFF" stroke-width="2" /><text x="937.0" y="526.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">6</text></g>
+</g>
+
+  <!-- ========================================================= -->
+  <!-- ZONE 3 CARDS                                              -->
+  <!-- ========================================================= -->
+<g filter="url(#cardShadow)">
+  <rect x="1012" y="156" width="454" height="152" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+  <rect x="1012" y="156" width="5" height="152" rx="2.5" fill="#0369A1" />
+  <rect x="1024" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-github-actions" x="1027" y="170" width="24" height="24" />
+  <rect x="1054" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-entra" x="1057" y="170" width="24" height="24" />
+  <text x="1095" y="183" font-size="13" font-weight="700" fill="#0F172A">GitHub Actions — UDE Lifecycle</text>
+  <text x="1095" y="198" font-size="10.4" font-weight="500" fill="#475569">Secretless OIDC/FIC · Release-Scoped Sandbox UDE</text>
+  <g><rect x="1379.0" y="166.0" width="73.0" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="1415.5" y="178.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">OIDC / FIC</text></g>
+  <line x1="1026" y1="210" x2="1454" y2="210" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="1031" cy="223.5" r="2.1" fill="#0369A1" />
+  <text x="1040" y="227" font-size="10.6" fill="#334155">provision-release-ude.yml: FullCopy from Base on release/*</text>
+  <circle cx="1031" cy="241.0" r="2.1" fill="#0369A1" />
+  <text x="1040" y="244.5" font-size="10.6" fill="#334155">Background ops disabled · exits AdminMode automatically</text>
+  <circle cx="1031" cy="258.5" r="2.1" fill="#0369A1" />
+  <text x="1040" y="262.0" font-size="10.6" fill="#334155">teardown-release-ude.yml: deletes on PR merge / label</text>
+  <circle cx="1031" cy="276.0" r="2.1" fill="#0369A1" />
+  <text x="1040" y="279.5" font-size="10.6" fill="#334155">Strict guard: rel-* prefix + ProtectedEnvironmentIds</text>
+  <g><circle cx="1463.0" cy="159.0" r="10.5" fill="#0369A1" stroke="#FFFFFF" stroke-width="2" /><text x="1463.0" y="162.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">7</text></g>
+</g>
+
+  <!-- Same Sandbox UDE Composite Container (y=340..662) -->
+  <g filter="url(#cardShadow)">
+    <rect x="1012" y="340" width="454" height="322" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8" />
+    <rect x="1012" y="340" width="454" height="34" rx="12" fill="#0C4A6E" />
+    <rect x="1012" y="360" width="454" height="14" fill="#0C4A6E" />
+    <text x="1028" y="361" font-size="12.5" font-weight="700" fill="#FFFFFF">Same Sandbox UDE  ·  F&amp;O + Dataverse Runtime</text>
+    <g><rect x="1360.0" y="348.0" width="92.0" height="18.0" rx="9.0" fill="#E0F2FE" /><text x="1406.0" y="360.2" text-anchor="middle" font-size="8.8" font-weight="700" fill="#075985">1 ENVIRONMENT</text></g>
+    <g><circle cx="1463.0" cy="343.0" r="10.5" fill="#0284C7" stroke="#FFFFFF" stroke-width="2" /><text x="1463.0" y="346.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">8</text></g>
+
+    <!-- Sub-panel A: Dynamics 365 F&O X++ Models -->
+    <rect x="1024" y="384" width="430" height="96" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1" />
+    <rect x="1024" y="384" width="4.5" height="96" rx="2" fill="#1E40AF" />
+    <rect x="1036" y="393" width="32" height="32" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-d365-fno" x="1039" y="396" width="26" height="26" />
+    <text x="1077" y="407" font-size="12.2" font-weight="700" fill="#0F172A">Dynamics 365 F&amp;O — X++ Models</text>
+    <text x="1077" y="422" font-size="10.0" font-weight="500" fill="#475569">Extension-Only · Custom App &amp; SysTest Models</text>
+    <g><rect x="1384.0" y="393.0" width="60.0" height="17.0" rx="8.5" fill="#DBEAFE" /><text x="1414.0" y="404.6" text-anchor="middle" font-size="9.0" font-weight="700" fill="#1E40AF">src/xpp/</text></g>
+    <circle cx="1040" cy="443" r="2" fill="#1E40AF" />
+    <text x="1048" y="446.5" font-size="10.2" fill="#334155">Chain of Command, Table/Form Extensions &amp; SysTest</text>
+    <circle cx="1040" cy="462" r="2" fill="#1E40AF" />
+    <text x="1048" y="465.5" font-size="10.2" fill="#334155">pac package compile / deploy (--package-type erp) + db-sync</text>
+
+    <!-- Bidirectional Cross-Platform Bridge Banner -->
+    <rect x="1024" y="492" width="430" height="54" rx="10" fill="url(#bridgeBg)" stroke="#0D9488" stroke-width="1.5" />
+    <text x="1239" y="512" text-anchor="middle" font-size="11.2" font-weight="800" fill="#0F766E">⇄  Dataverse Virtual Tables (mserp_*) &amp; Business Events  ⇄</text>
+    <text x="1239" y="527" text-anchor="middle" font-size="9.7" font-weight="600" fill="#334155">Native Same-UDE Cross-Platform Bridge  ·  Zero Data Copy</text>
+
+    <!-- Sub-panel B: Power Platform Solution -->
+    <rect x="1024" y="558" width="430" height="94" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1" />
+    <rect x="1024" y="558" width="4.5" height="94" rx="2" fill="#7C3AED" />
+    <rect x="1036" y="567" width="30" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-power-apps" x="1039" y="570" width="24" height="24" />
+    <rect x="1070" y="567" width="30" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-dataverse" x="1073" y="570" width="24" height="24" />
+    <text x="1108" y="581" font-size="12.2" font-weight="700" fill="#0F172A">Power Platform — Core Solution</text>
+    <text x="1108" y="596" font-size="10.0" font-weight="500" fill="#475569">Unpacked Dataverse Solution · Custom Publisher</text>
+    <g><rect x="1372.0" y="567.0" width="72.0" height="17.0" rx="8.5" fill="#EDE9FE" /><text x="1408.0" y="578.6" text-anchor="middle" font-size="8.7" font-weight="700" fill="#5B21B6">UNPACKED</text></g>
+    <circle cx="1040" cy="616" r="2" fill="#7C3AED" />
+    <text x="1048" y="619.5" font-size="10.2" fill="#334155">Model-Driven Apps, custom tables, Env Vars &amp; Conn Refs</text>
+    <circle cx="1040" cy="635" r="2" fill="#7C3AED" />
+    <text x="1048" y="638.5" font-size="10.2" fill="#334155">Least-privilege Security Roles · pac solution pack / check</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- ZONE 4 CARDS                                              -->
+  <!-- ========================================================= -->
+<g filter="url(#cardShadow)">
+  <rect x="1534" y="156" width="342" height="168" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+  <rect x="1534" y="156" width="5" height="168" rx="2.5" fill="#1D4ED8" />
+  <rect x="1546" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-app-testing" x="1549" y="170" width="24" height="24" />
+  <rect x="1576" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-playwright" x="1579" y="170" width="24" height="24" />
+  <text x="1617" y="183" font-size="13" font-weight="700" fill="#0F172A">Playwright Workspaces</text>
+  <text x="1617" y="198" font-size="10.4" font-weight="500" fill="#475569">Azure App Testing · Cloud Browsers</text>
+  <g><rect x="1794.9" y="166.0" width="67.1" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="1828.5" y="178.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">CLOUD RUN</text></g>
+  <line x1="1548" y1="210" x2="1864" y2="210" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="1553" cy="223.5" r="2.1" fill="#1D4ED8" />
+  <text x="1562" y="227" font-size="10.6" fill="#334155">Developer-triggered (never CI on push)</text>
+  <circle cx="1553" cy="241.0" r="2.1" fill="#1D4ED8" />
+  <text x="1562" y="244.5" font-size="10.6" fill="#334155">localAuth: Disabled (Entra ID keyless)</text>
+  <circle cx="1553" cy="258.5" r="2.1" fill="#1D4ED8" />
+  <text x="1562" y="262.0" font-size="10.6" fill="#334155">Managed Linux Chromium · F&amp;O &amp; MDA</text>
+  <circle cx="1553" cy="276.0" r="2.1" fill="#1D4ED8" />
+  <text x="1562" y="279.5" font-size="10.6" fill="#334155">Verified data-dyn-controlname locators</text>
+  <g><circle cx="1873.0" cy="159.0" r="10.5" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="2" /><text x="1873.0" y="162.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">9</text></g>
+</g>
+<g filter="url(#cardShadow)">
+  <rect x="1534" y="346" width="342" height="134" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+  <rect x="1534" y="346" width="5" height="134" rx="2.5" fill="#0369A1" />
+  <rect x="1546" y="357" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-storage" x="1549" y="360" width="24" height="24" />
+  <rect x="1576" y="357" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-entra" x="1579" y="360" width="24" height="24" />
+  <text x="1617" y="373" font-size="13" font-weight="700" fill="#0F172A">Azure Storage Reports</text>
+  <text x="1617" y="388" font-size="10.4" font-weight="500" fill="#475569">HTML Reports, Traces &amp; Screenshots</text>
+  <g><rect x="1806.7" y="356.0" width="55.3" height="18.0" rx="9.0" fill="#DBEAFE" /><text x="1834.4" y="368.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1E40AF">KEYLESS</text></g>
+  <line x1="1548" y1="400" x2="1864" y2="400" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="1553" cy="413.5" r="2.1" fill="#0369A1" />
+  <text x="1562" y="417" font-size="10.6" fill="#334155">@azure/playwright/reporter uploads runs</text>
+  <circle cx="1553" cy="431.0" r="2.1" fill="#0369A1" />
+  <text x="1562" y="434.5" font-size="10.6" fill="#334155">Entra RBAC only · shared key disabled</text>
+  <circle cx="1553" cy="448.5" r="2.1" fill="#0369A1" />
+  <text x="1562" y="452.0" font-size="10.6" fill="#334155">Portal HTML report &amp; Trace Viewer CORS</text>
+  <g><circle cx="1873.0" cy="349.0" r="10.5" fill="#0369A1" stroke="#FFFFFF" stroke-width="2" /><text x="1873.0" y="352.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">10</text></g>
+</g>
+
+  <!-- Card 11: Human Approval Gates (y=500..662) -->
+  <g filter="url(#cardShadow)">
+    <rect x="1534" y="500" width="342" height="162" rx="11" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5" />
+    <rect x="1534" y="500" width="5" height="162" rx="2.5" fill="#D97706" />
+    <rect x="1547" y="511" width="30" height="30" rx="7" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1" />
+    <use href="#ico-entra" x="1550" y="514" width="24" height="24" />
+    <text x="1586" y="524" font-size="13" font-weight="700" fill="#0F172A">Human Approval Gates</text>
+    <text x="1586" y="539" font-size="10.2" font-weight="500" fill="#92400E">Zero Unattended Runs · Max 1 Rework</text>
+    <g><rect x="1778.0" y="510.0" width="82.0" height="18.0" rx="9.0" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1" /><text x="1819.0" y="522.2" text-anchor="middle" font-size="8.8" font-weight="700" fill="#92400E">HUMAN LOOP</text></g>
+    <g><circle cx="1873.0" cy="503.0" r="10.5" fill="#D97706" stroke="#FFFFFF" stroke-width="2" /><text x="1873.0" y="506.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">11</text></g>
+    <line x1="1548" y1="552" x2="1864" y2="552" stroke="#FEF3C7" stroke-width="1" />
+    <g>
+      <rect x="1546" y="566" width="156" height="36" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
+      <rect x="1544.5" y="564.5" width="159" height="39" rx="9" fill="none" stroke="#F59E0B" class="gate-ring" style="animation-delay:0s" />
+      <rect x="1552" y="573" width="26" height="22" rx="5" fill="#D97706" />
+      <text x="1565" y="587.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G1</text>
+      <text x="1584" y="582.5" font-size="10.2" font-weight="700" fill="#78350F">Spec Approval</text>
+      <text x="1584" y="595.5" font-size="9.0" font-weight="500" fill="#92400E">SharePoint gate</text>
+    </g>
+    <g>
+      <rect x="1712" y="566" width="156" height="36" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
+      <rect x="1710.5" y="564.5" width="159" height="39" rx="9" fill="none" stroke="#F59E0B" class="gate-ring" style="animation-delay:0.7s" />
+      <rect x="1718" y="573" width="26" height="22" rx="5" fill="#D97706" />
+      <text x="1731" y="587.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G2</text>
+      <text x="1750" y="582.5" font-size="10.2" font-weight="700" fill="#78350F">TDD Approval</text>
+      <text x="1750" y="595.5" font-size="9.0" font-weight="500" fill="#92400E">grill-with-docs</text>
+    </g>
+    <g>
+      <rect x="1546" y="610" width="156" height="36" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
+      <rect x="1544.5" y="608.5" width="159" height="39" rx="9" fill="none" stroke="#F59E0B" class="gate-ring" style="animation-delay:1.4s" />
+      <rect x="1552" y="617" width="26" height="22" rx="5" fill="#D97706" />
+      <text x="1565" y="631.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G3</text>
+      <text x="1584" y="626.5" font-size="10.2" font-weight="700" fill="#78350F">Release Bundle</text>
+      <text x="1584" y="639.5" font-size="9.0" font-weight="500" fill="#92400E">/create-release</text>
+    </g>
+    <g>
+      <rect x="1712" y="610" width="156" height="36" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
+      <rect x="1710.5" y="608.5" width="159" height="39" rx="9" fill="none" stroke="#F59E0B" class="gate-ring" style="animation-delay:2.1s" />
+      <rect x="1718" y="617" width="26" height="22" rx="5" fill="#D97706" />
+      <text x="1731" y="631.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G4</text>
+      <text x="1750" y="626.5" font-size="10.2" font-weight="700" fill="#78350F">PR Review/Merge</text>
+      <text x="1750" y="639.5" font-size="9.0" font-weight="500" fill="#92400E">Triggers teardown</text>
+    </g>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- ANIMATED PRIMARY FLOW CONNECTORS (CSS + SMIL)             -->
+  <!-- ========================================================= -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Zone 1 vertical: 1 -> 2 -->
+    <path id="p-intake-1" d="M 234 302 L 234 321" stroke="#0F766E" stroke-width="2.8" opacity="0.28" />
+    <path d="M 234 302 L 234 321" stroke="#0F766E" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowTeal)" />
+
+    <!-- Zone 1 vertical: 2 -> 3 across M365 PII Boundary (Human Gate 1 alongside track) -->
+    <path id="p-intake-2" d="M 78 470 L 78 513" stroke="#0F766E" stroke-width="2.8" opacity="0.28" />
+    <path d="M 78 470 L 78 513" stroke="#0F766E" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowTeal)" />
+
+    <!-- Zone 1 feedback loop: 3 -> 2 (Status sync, 15m recurrence alongside pill) -->
+    <path id="p-status-sync" d="M 394 516 L 394 473" stroke="#0284C7" stroke-width="2.6" opacity="0.28" />
+    <path d="M 394 516 L 394 473" stroke="#0284C7" stroke-width="2.0" class="flow-fwd" marker-end="url(#arrowBlue)" />
+
+    <!-- Channel 1->2: GitHub Issues -> Local VS Code (Card 4) & GitHub Cloud (Card 5) -->
+    <path id="p-gh-to-local" d="M 424 574 L 451 574 Q 459 574 459 566 L 459 244 Q 459 236 467 236 L 490 236" stroke="#0369A1" stroke-width="2.8" opacity="0.28" />
+    <path d="M 424 574 L 451 574 Q 459 574 459 566 L 459 244 Q 459 236 467 236 L 490 236" stroke="#0369A1" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowBlue)" />
+    <path id="p-gh-to-cloud" d="M 424 584 L 457 584 Q 465 584 465 576 L 465 426 Q 465 418 473 418 L 490 418" stroke="#4F46E5" stroke-width="2.8" opacity="0.28" />
+    <path d="M 424 584 L 457 584 Q 465 584 465 576 L 465 426 Q 465 418 473 418 L 490 418" stroke="#4F46E5" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowIndigo)" />
+
+    <!-- Zone 2 internal MCP & Steering support lines -->
+    <path d="M 620 520 L 620 503" stroke="#0F766E" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrowTeal)" />
+    <path d="M 810 520 L 810 503" stroke="#0F766E" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrowTeal)" />
+    <path d="M 634 338 L 634 321" stroke="#4F46E5" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrowIndigo)" />
+    <path d="M 800 321 L 800 336" stroke="#4F46E5" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrowIndigo)" />
+
+    <!-- Channel 2->3: Zero-Crossing Dual Tracks -->
+    <!-- Track 1: Local VS Code (release/*) -> GitHub Actions UDE Lifecycle -->
+    <path id="p-rel-provision" d="M 940 212 L 1008 212" stroke="#0369A1" stroke-width="2.8" opacity="0.28" />
+    <path d="M 940 212 L 1008 212" stroke="#0369A1" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowBlue)" />
+
+    <!-- Track 2: Local VS Code (pac deploy) -> Same Sandbox UDE (F&O X++) -->
+    <path id="p-local-deploy" d="M 940 286 L 976 286 Q 984 286 984 294 L 984 422 Q 984 430 992 430 L 1020 430" stroke="#1E40AF" stroke-width="2.8" opacity="0.28" />
+    <path d="M 940 286 L 976 286 Q 984 286 984 294 L 984 422 Q 984 430 992 430 L 1020 430" stroke="#1E40AF" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowRoyal)" />
+
+    <!-- Track 3: GitHub Cloud Agents (PR -> release/*) -> Same Sandbox UDE (Power Platform) -->
+    <path id="p-cloud-pr" d="M 940 452 L 966 452 Q 974 452 974 460 L 974 596 Q 974 604 982 604 L 1020 604" stroke="#4F46E5" stroke-width="2.8" opacity="0.28" />
+    <path d="M 940 452 L 966 452 Q 974 452 974 460 L 974 596 Q 974 604 982 604 L 1020 604" stroke="#4F46E5" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowIndigo)" />
+
+    <!-- Zone 3 internal UDE Lifecycle: Provision (down, left) & Teardown (up, right) clear of pills -->
+    <path id="p-ude-provision" d="M 1068 308 L 1068 336" stroke="#0284C7" stroke-width="2.8" opacity="0.28" />
+    <path d="M 1068 308 L 1068 336" stroke="#0284C7" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowBlue)" />
+    <path id="p-ude-teardown" d="M 1412 340 L 1412 312" stroke="#B45309" stroke-width="2.6" opacity="0.28" />
+    <path d="M 1412 340 L 1412 312" stroke="#B45309" stroke-width="2.0" class="flow-fwd" marker-end="url(#arrowAmber)" />
+
+    <!-- Zone 3 Bidirectional Same-UDE Bridge Animated Tracks (outside centered bridge text!) -->
+    <path id="p-bridge-down" d="M 1044 480 L 1044 556" stroke="#0F766E" stroke-width="2.1" class="flow-bridge-r" marker-end="url(#arrowTeal)" />
+    <path id="p-bridge-up"   d="M 1434 558 L 1434 482" stroke="#6D28D9" stroke-width="2.1" class="flow-bridge-r" marker-end="url(#arrowViolet)" />
+    <!-- Horizontal opposing live tracks along bottom of Bridge Banner -->
+    <path id="p-bridge-lr" d="M 1062 539 L 1416 539" stroke="#0D9488" stroke-width="1.8" class="flow-bridge-r" opacity="0.88" />
+    <path id="p-bridge-rl" d="M 1416 539 L 1062 539" stroke="#7C3AED" stroke-width="1.8" class="flow-bridge-l" opacity="0.0" />
+
+    <!-- Channel 3->4: Zero-Crossing Verification & Human Gate Tracks -->
+    <path id="p-dev-to-pw" d="M 1466 226 L 1530 226" stroke="#1D4ED8" stroke-width="2.8" opacity="0.28" />
+    <path d="M 1466 226 L 1530 226" stroke="#1D4ED8" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowRoyal)" />
+    <path id="p-pw-to-ude" d="M 1534 294 L 1506 294 Q 1498 294 1498 302 L 1498 456 Q 1498 464 1490 464 L 1470 464" stroke="#0369A1" stroke-width="2.8" opacity="0.28" />
+    <path d="M 1534 294 L 1506 294 Q 1498 294 1498 302 L 1498 456 Q 1498 464 1490 464 L 1470 464" stroke="#0369A1" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowBlue)" />
+    <path id="p-ude-to-gates" d="M 1466 584 L 1530 584" stroke="#B45309" stroke-width="2.8" opacity="0.28" />
+    <path d="M 1466 584 L 1530 584" stroke="#B45309" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowAmber)" />
+
+    <!-- Zone 4 vertical: Playwright Workspaces -> Azure Storage Reports -->
+    <path id="p-pw-to-storage" d="M 1705 324 L 1705 343" stroke="#1D4ED8" stroke-width="2.8" opacity="0.28" />
+    <path d="M 1705 324 L 1705 343" stroke="#1D4ED8" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowRoyal)" />
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- TRAVELING DATA-PACKET PULSES (PURE SVG SMIL)              -->
+  <!-- Drawn BEFORE pill labels so packets glide cleanly under!  -->
+  <!-- ========================================================= -->
+  <g>
+    <!-- 1. Intake & Spec Flow + Status Sync -->
+    <circle r="3.5" fill="#14B8A6" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="2.6s" begin="-0.9s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-intake-1" />
+      </animateMotion>
+    </circle>
+    <circle r="3.6" fill="#0F766E" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="3.0s" begin="-1.4s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-intake-2" />
+      </animateMotion>
+    </circle>
+    <circle r="3.4" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="3.6s" begin="-1.8s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-status-sync" />
+      </animateMotion>
+    </circle>
+
+    <!-- 2. Dual Coding-Agent Tracks (Local VS Code + GitHub Cloud) -->
+    <circle r="3.9" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="4.4s" begin="-1.5s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-gh-to-local" />
+      </animateMotion>
+    </circle>
+    <circle r="3.9" fill="#6366F1" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="3.8s" begin="-2.2s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-gh-to-cloud" />
+      </animateMotion>
+    </circle>
+    <circle r="3.8" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="3.8s" begin="-1.1s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-local-deploy" />
+      </animateMotion>
+    </circle>
+    <circle r="3.8" fill="#6366F1" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="4.0s" begin="-2.5s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-cloud-pr" />
+      </animateMotion>
+    </circle>
+
+    <!-- 3. Disposable UDE Lifecycle -->
+    <circle r="3.6" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="2.8s" begin="-1.0s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-rel-provision" />
+      </animateMotion>
+    </circle>
+    <circle r="3.4" fill="#0EA5E9" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="2.4s" begin="-0.8s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-ude-provision" />
+      </animateMotion>
+    </circle>
+    <circle r="3.4" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="2.8s" begin="-1.3s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-ude-teardown" />
+      </animateMotion>
+    </circle>
+
+    <!-- 4. Bidirectional Same-UDE Cross-Platform Bridge (F&O <-> Virtual Tables <-> PP) -->
+    <circle r="3.5" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="2.8s" begin="-0.7s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-bridge-down" />
+      </animateMotion>
+    </circle>
+    <circle r="3.5" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="2.8s" begin="-1.7s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-bridge-up" />
+      </animateMotion>
+    </circle>
+    <circle r="3.8" fill="#14B8A6" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="3.6s" begin="-1.0s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-bridge-lr" />
+      </animateMotion>
+    </circle>
+    <circle r="3.4" fill="#14B8A6" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="3.6s" begin="-2.8s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-bridge-lr" />
+      </animateMotion>
+    </circle>
+    <circle r="3.8" fill="#8B5CF6" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="3.6s" begin="-1.9s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-bridge-rl" />
+      </animateMotion>
+    </circle>
+    <circle r="3.4" fill="#8B5CF6" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="3.6s" begin="-0.2s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-bridge-rl" />
+      </animateMotion>
+    </circle>
+
+    <!-- 5. Cloud Verification, Storage Reports & Human Gate -->
+    <circle r="3.6" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="2.6s" begin="-1.2s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-dev-to-pw" />
+      </animateMotion>
+    </circle>
+    <circle r="3.8" fill="#0369A1" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="4.0s" begin="-1.8s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-pw-to-ude" />
+      </animateMotion>
+    </circle>
+    <circle r="3.4" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="2.4s" begin="-0.9s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-pw-to-storage" />
+      </animateMotion>
+    </circle>
+    <circle r="3.6" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
+      <animateMotion dur="2.8s" begin="-1.4s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#p-ude-to-gates" />
+      </animateMotion>
+    </circle>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- CONNECTOR PILL LABELS (TOP LAYER — ZERO PACKET COLLISION) -->
+  <!-- ========================================================= -->
+  <g>
+    <!-- Zone 1 HG1 & Status sync pills (cleanly beside arrows) -->
+    <rect x="92" y="481" width="128" height="21" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2" />
+    <rect x="90.5" y="479.5" width="131" height="24" rx="11" fill="none" stroke="#F59E0B" class="gate-ring" />
+    <text x="156" y="495" text-anchor="middle" font-size="9.3" font-weight="700" fill="#92400E">HG1 · Spec Approval</text>
+    <rect x="272" y="482" width="108" height="19" rx="9" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1" />
+    <text x="326" y="494.8" text-anchor="middle" font-size="9.1" font-weight="700" fill="#0369A1">15m Status sync</text>
+
+    <!-- Channel 1->2 pill -->
+    <rect x="429" y="478" width="60" height="30" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1" />
+    <text x="459" y="491" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0F172A">Sanitized</text>
+    <text x="459" y="502" text-anchor="middle" font-size="8.6" font-weight="600" fill="#475569">Spec/Rel</text>
+
+    <!-- Zone 2 steering pill -->
+    <rect x="652" y="320.5" width="130" height="15.5" rx="7.5" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="0.9" />
+    <text x="717" y="331.2" text-anchor="middle" font-size="8.4" font-weight="700" fill="#3730A3">Steered in VS Code</text>
+
+    <!-- Channel 2->3 pills -->
+    <rect x="945" y="191" width="60" height="17" rx="5" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="0.9" />
+    <text x="975" y="202.8" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0369A1">release/*</text>
+    <rect x="946" y="346" width="62" height="17" rx="5" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="0.9" />
+    <text x="977" y="357.8" text-anchor="middle" font-size="8.7" font-weight="700" fill="#1E40AF">pac deploy</text>
+    <rect x="944" y="514" width="64" height="27" rx="5" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="0.9" />
+    <text x="976" y="525.5" text-anchor="middle" font-size="8.6" font-weight="700" fill="#4338CA">PR → rel/*</text>
+    <text x="976" y="536.5" text-anchor="middle" font-size="8.2" font-weight="600" fill="#475569">PP / Rev</text>
+
+    <!-- Zone 3 UDE Lifecycle pills (cleanly beside vertical tracks) -->
+    <rect x="1082" y="315" width="136" height="18" rx="9" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="0.9" />
+    <text x="1150" y="327" text-anchor="middle" font-size="8.8" font-weight="700" fill="#075985">FullCopy Provision</text>
+    <rect x="1256" y="315" width="142" height="18" rx="9" fill="#FEF3C7" stroke="#FCD34D" stroke-width="0.9" />
+    <text x="1327" y="327" text-anchor="middle" font-size="8.8" font-weight="700" fill="#92400E">Teardown (PR merge)</text>
+
+    <!-- Channel 3->4 pills -->
+    <rect x="1469" y="205" width="60" height="17" rx="5" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="0.9" />
+    <text x="1499" y="216.8" text-anchor="middle" font-size="8.7" font-weight="700" fill="#1D4ED8">test:cloud</text>
+    <rect x="1468" y="366" width="62" height="29" rx="6" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1" />
+    <text x="1499" y="378.5" text-anchor="middle" font-size="8.7" font-weight="700" fill="#1E40AF">HTTPS</text>
+    <text x="1499" y="389.5" text-anchor="middle" font-size="8.3" font-weight="600" fill="#334155">F&amp;O+MDA</text>
+    <rect x="1471" y="563" width="56" height="17" rx="5" fill="#FFFBEB" stroke="#FCD34D" stroke-width="0.9" />
+    <text x="1499" y="574.8" text-anchor="middle" font-size="8.7" font-weight="700" fill="#92400E">PR Gate</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- ENTERPRISE PLUG-IN SOCKET RAIL (y=678..746)               -->
+  <!-- ========================================================= -->
+  <g fill="none" stroke-width="1.9" stroke-dasharray="6 4">
+    <!-- E1 (Windows Runner) -> Zone 2 (Cloud X++ Execution) -->
+    <path d="M 190 746 L 190 718 L 716 718 L 716 682" stroke="#6D28D9" marker-end="url(#arrowViolet)" />
+
+    <!-- E2 (Multi-Stage ALM) -> Zone 3 (UDE -> UAT -> Prod) -->
+    <path d="M 498 746 L 498 727 L 1110 727 L 1110 682" stroke="#7C3AED" marker-end="url(#arrowViolet)" />
+
+    <!-- E3 (Key Vault & Managed Identities) -> Zones 3 & 4 -->
+    <path d="M 806 746 L 806 735 L 1222 735 L 1222 682" stroke="#0369A1" marker-end="url(#arrowBlue)" />
+    <path d="M 1222 735 L 1584 735 L 1584 682" stroke="#0369A1" marker-end="url(#arrowBlue)" />
+
+    <!-- E4 (Application Insights Telemetry) -> Zones 3 & 4 -->
+    <path d="M 1114 746 L 1114 709 L 1326 709 L 1326 682" stroke="#0284C7" marker-end="url(#arrowBlue)" />
+    <path d="M 1326 709 L 1696 709 L 1696 682" stroke="#0284C7" marker-end="url(#arrowBlue)" />
+
+    <!-- E5 (Purview & Defender Governance) -> Zones 1 & 2 -->
+    <path d="M 1422 746 L 1422 699 L 234 699 L 234 682" stroke="#B45309" marker-end="url(#arrowAmber)" />
+    <path d="M 852 699 L 852 682" stroke="#B45309" marker-end="url(#arrowAmber)" />
+
+    <!-- E6 (Automated Cloud SysTest Runner) -> Zones 3 & 4 -->
+    <path d="M 1730 746 L 1730 721 L 1428 721 L 1428 682" stroke="#0F766E" marker-end="url(#arrowTeal)" />
+    <path d="M 1730 721 L 1808 721 L 1808 682" stroke="#0F766E" marker-end="url(#arrowTeal)" />
+  </g>
+
+  <!-- Socket Pills on Zone Bottom Borders -->
+  <g>
+    <g><rect x="208.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1" /><text x="234.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#92400E">E5</text></g>
+    <g><rect x="690.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1" /><text x="716.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#5B21B6">E1</text></g>
+    <g><rect x="826.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1" /><text x="852.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#92400E">E5</text></g>
+    <g><rect x="1084.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1" /><text x="1110.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#5B21B6">E2</text></g>
+    <g><rect x="1196.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1" /><text x="1222.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#075985">E3</text></g>
+    <g><rect x="1300.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1" /><text x="1326.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#075985">E4</text></g>
+    <g><rect x="1402.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#CCFBF1" stroke="#14B8A6" stroke-width="1" /><text x="1428.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#115E59">E6</text></g>
+    <g><rect x="1558.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1" /><text x="1584.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#075985">E3</text></g>
+    <g><rect x="1670.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1" /><text x="1696.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#075985">E4</text></g>
+    <g><rect x="1782.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#CCFBF1" stroke="#14B8A6" stroke-width="1" /><text x="1808.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#115E59">E6</text></g>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- OPTIONAL ENTERPRISE PLUG-INS LANE (y=746..1040)           -->
+  <!-- ========================================================= -->
+  <g>
+    <rect x="28" y="746" width="1864" height="292" rx="15" fill="url(#extLaneBg)" stroke="#7C3AED" stroke-width="2" stroke-dasharray="10 6" />
+    <rect x="44" y="756" width="486" height="27" rx="8" fill="#5B21B6" />
+    <text x="58" y="773.5" font-size="12.2" font-weight="700" fill="#FFFFFF">OPTIONAL ENTERPRISE PLUG-INS LANE  ·  Next Scale Modules (E1–E6)</text>
+    <text x="546" y="773.5" font-size="11.2" font-weight="500" fill="#4C1D95">Power Platform, Disposable UDEs &amp; GitHub Cloud Agents are LIVE in Zones 1–4 above — add E1–E6 without rewriting specs, skills, or extensions.</text>
+  </g>
+
+  <!-- 6 Enterprise Plug-In Cards (w=292, gap=16 -> x=44..1876) -->
+<g filter="url(#extShadow)">
+  <rect x="44" y="795" width="292" height="228" rx="11" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.5" stroke-dasharray="6 4" />
+  <rect x="56" y="806" width="32" height="21" rx="6" fill="#6D28D9" />
+  <text x="72" y="820.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E1</text>
+  <rect x="265" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-dev-box" x="268" y="806" width="23" height="23" />
+  <rect x="294" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-managed-devops" x="297" y="806" width="23" height="23" />
+  <text x="57" y="847" font-size="12.6" font-weight="700" fill="#0F172A">Self-Hosted Windows Runner</text>
+  <text x="57" y="863" font-size="10.1" font-weight="600" fill="#6D28D9">Plugs into Zone 2 · Cloud X++ Build</text>
+  <line x1="57" y1="873" x2="323" y2="873" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="62" cy="887.5" r="2" fill="#6D28D9" />
+  <text x="70" y="891" font-size="10.4" fill="#334155">Managed DevOps Pools / Dev Box image</text>
+  <circle cx="62" cy="905.0" r="2" fill="#6D28D9" />
+  <text x="70" y="908.5" font-size="10.4" fill="#334155">Runs xppc, xppbp &amp; LabelC in cloud</text>
+  <circle cx="62" cy="922.5" r="2" fill="#6D28D9" />
+  <text x="70" y="926.0" font-size="10.4" fill="#334155">Enables cloud xpp-implementer runs</text>
+  <circle cx="62" cy="940.0" r="2" fill="#6D28D9" />
+  <text x="70" y="943.5" font-size="10.4" fill="#334155">Private VNet access to ref metadata</text>
+  <circle cx="62" cy="957.5" r="2" fill="#6D28D9" />
+  <text x="70" y="961.0" font-size="10.4" fill="#334155">Zero public exposure of ERP binaries</text>
+</g>
+<g filter="url(#extShadow)">
+  <rect x="352" y="795" width="292" height="228" rx="11" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="6 4" />
+  <rect x="364" y="806" width="32" height="21" rx="6" fill="#7C3AED" />
+  <text x="380" y="820.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E2</text>
+  <rect x="573" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-azure-devops" x="576" y="806" width="23" height="23" />
+  <rect x="602" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-power-platform" x="605" y="806" width="23" height="23" />
+  <text x="365" y="847" font-size="12.6" font-weight="700" fill="#0F172A">Multi-Stage ALM Pipelines</text>
+  <text x="365" y="863" font-size="10.1" font-weight="600" fill="#7C3AED">Plugs into Zone 3 · UDE → UAT → Prod</text>
+  <line x1="365" y1="873" x2="631" y2="873" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="370" cy="887.5" r="2" fill="#7C3AED" />
+  <text x="378" y="891" font-size="10.4" fill="#334155">Signed unified F&amp;O + Dataverse pkg</text>
+  <circle cx="370" cy="905.0" r="2" fill="#7C3AED" />
+  <text x="378" y="908.5" font-size="10.4" fill="#334155">Power Platform Pipelines promotion</text>
+  <circle cx="370" cy="922.5" r="2" fill="#7C3AED" />
+  <text x="378" y="926.0" font-size="10.4" fill="#334155">Stage approval gates before UAT/Prod</text>
+  <circle cx="370" cy="940.0" r="2" fill="#7C3AED" />
+  <text x="378" y="943.5" font-size="10.4" fill="#334155">Immutable release audit trail</text>
+  <circle cx="370" cy="957.5" r="2" fill="#7C3AED" />
+  <text x="378" y="961.0" font-size="10.4" fill="#334155">Automated post-deploy smoke checks</text>
+</g>
+<g filter="url(#extShadow)">
+  <rect x="660" y="795" width="292" height="228" rx="11" fill="#FFFFFF" stroke="#0369A1" stroke-width="1.5" stroke-dasharray="6 4" />
+  <rect x="672" y="806" width="32" height="21" rx="6" fill="#0369A1" />
+  <text x="688" y="820.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E3</text>
+  <rect x="881" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-key-vault" x="884" y="806" width="23" height="23" />
+  <rect x="910" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-managed-identity" x="913" y="806" width="23" height="23" />
+  <text x="673" y="847" font-size="12.6" font-weight="700" fill="#0F172A">Key Vault &amp; Managed Identities</text>
+  <text x="673" y="863" font-size="10.1" font-weight="600" fill="#0369A1">Plugs into Zones 3–4 · Keyless Auth</text>
+  <line x1="673" y1="873" x2="939" y2="873" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="678" cy="887.5" r="2" fill="#0369A1" />
+  <text x="686" y="891" font-size="10.4" fill="#334155">X.509 cert-backed test identity</text>
+  <circle cx="678" cy="905.0" r="2" fill="#0369A1" />
+  <text x="686" y="908.5" font-size="10.4" fill="#334155">Removes manual auth state capture</text>
+  <circle cx="678" cy="922.5" r="2" fill="#0369A1" />
+  <text x="686" y="926.0" font-size="10.4" fill="#334155">Managed identities for Azure runners</text>
+  <circle cx="678" cy="940.0" r="2" fill="#0369A1" />
+  <text x="686" y="943.5" font-size="10.4" fill="#334155">Automated secret/cert rotation</text>
+  <circle cx="678" cy="957.5" r="2" fill="#0369A1" />
+  <text x="686" y="961.0" font-size="10.4" fill="#334155">Zero passwords in repos or logs</text>
+</g>
+<g filter="url(#extShadow)">
+  <rect x="968" y="795" width="292" height="228" rx="11" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.5" stroke-dasharray="6 4" />
+  <rect x="980" y="806" width="32" height="21" rx="6" fill="#0284C7" />
+  <text x="996" y="820.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E4</text>
+  <rect x="1189" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-app-insights" x="1192" y="806" width="23" height="23" />
+  <rect x="1218" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-monitor" x="1221" y="806" width="23" height="23" />
+  <text x="981" y="847" font-size="12.6" font-weight="700" fill="#0F172A">Application Insights Telemetry</text>
+  <text x="981" y="863" font-size="10.1" font-weight="600" fill="#0284C7">Plugs into Zones 3–4 · Observability</text>
+  <line x1="981" y1="873" x2="1247" y2="873" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="986" cy="887.5" r="2" fill="#0284C7" />
+  <text x="994" y="891" font-size="10.4" fill="#334155">F&amp;O UDE &amp; Dataverse runtime traces</text>
+  <circle cx="986" cy="905.0" r="2" fill="#0284C7" />
+  <text x="994" y="908.5" font-size="10.4" fill="#334155">Agent cycle-time &amp; rework dashboards</text>
+  <circle cx="986" cy="922.5" r="2" fill="#0284C7" />
+  <text x="994" y="926.0" font-size="10.4" fill="#334155">Copilot Studio credit &amp; eval trends</text>
+  <circle cx="986" cy="940.0" r="2" fill="#0284C7" />
+  <text x="994" y="943.5" font-size="10.4" fill="#334155">Playwright pass-rate &amp; flake alerts</text>
+  <circle cx="986" cy="957.5" r="2" fill="#0284C7" />
+  <text x="994" y="961.0" font-size="10.4" fill="#334155">Unified KQL correlation across apps</text>
+</g>
+<g filter="url(#extShadow)">
+  <rect x="1276" y="795" width="292" height="228" rx="11" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5" stroke-dasharray="6 4" />
+  <rect x="1288" y="806" width="32" height="21" rx="6" fill="#B45309" />
+  <text x="1304" y="820.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E5</text>
+  <rect x="1497" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-compliance" x="1500" y="806" width="23" height="23" />
+  <rect x="1526" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-defender" x="1529" y="806" width="23" height="23" />
+  <text x="1289" y="847" font-size="12.6" font-weight="700" fill="#0F172A">Purview &amp; Defender Governance</text>
+  <text x="1289" y="863" font-size="10.1" font-weight="600" fill="#B45309">Plugs into Zones 1–2 · Security &amp; DLP</text>
+  <line x1="1289" y1="873" x2="1555" y2="873" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="1294" cy="887.5" r="2" fill="#B45309" />
+  <text x="1302" y="891" font-size="10.4" fill="#334155">Microsoft Purview DLP &amp; labels</text>
+  <circle cx="1294" cy="905.0" r="2" fill="#B45309" />
+  <text x="1302" y="908.5" font-size="10.4" fill="#334155">Defender for Cloud &amp; DevOps scans</text>
+  <circle cx="1294" cy="922.5" r="2" fill="#B45309" />
+  <text x="1302" y="926.0" font-size="10.4" fill="#334155">Entra Conditional Access &amp; PIM</text>
+  <circle cx="1294" cy="940.0" r="2" fill="#B45309" />
+  <text x="1302" y="943.5" font-size="10.4" fill="#334155">GitHub Branch Protection &amp; CODEOWNERS</text>
+  <circle cx="1294" cy="957.5" r="2" fill="#B45309" />
+  <text x="1302" y="961.0" font-size="10.4" fill="#334155">Automated secret &amp; PII push blocking</text>
+</g>
+<g filter="url(#extShadow)">
+  <rect x="1584" y="795" width="292" height="228" rx="11" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="6 4" />
+  <rect x="1596" y="806" width="32" height="21" rx="6" fill="#0F766E" />
+  <text x="1612" y="820.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E6</text>
+  <rect x="1805" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-cloud-test" x="1808" y="806" width="23" height="23" />
+  <rect x="1834" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-d365-fno" x="1837" y="806" width="23" height="23" />
+  <text x="1597" y="847" font-size="12.6" font-weight="700" fill="#0F172A">Automated Cloud SysTest Runner</text>
+  <text x="1597" y="863" font-size="10.1" font-weight="600" fill="#0F766E">Plugs into Zones 3–4 · X++ Unit Gates</text>
+  <line x1="1597" y1="873" x2="1863" y2="873" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="1602" cy="887.5" r="2" fill="#0F766E" />
+  <text x="1610" y="891" font-size="10.4" fill="#334155">Executes SysTest model suite on UDE</text>
+  <circle cx="1602" cy="905.0" r="2" fill="#0F766E" />
+  <text x="1610" y="908.5" font-size="10.4" fill="#334155">Publishes TRX results to PR checks</text>
+  <circle cx="1602" cy="922.5" r="2" fill="#0F766E" />
+  <text x="1610" y="926.0" font-size="10.4" fill="#334155">Verifies CoC &amp; data-contract rules</text>
+  <circle cx="1602" cy="940.0" r="2" fill="#0F766E" />
+  <text x="1610" y="943.5" font-size="10.4" fill="#334155">Pairs with Playwright UI regression</text>
+  <circle cx="1602" cy="957.5" r="2" fill="#0F766E" />
+  <text x="1610" y="961.0" font-size="10.4" fill="#334155">Catches X++ regressions pre-merge</text>
+</g>
+
+  <!-- Footer -->
+  <text x="28" y="1064" font-size="10.8" fill="#64748B">100% self-contained animated vector SVG (pure CSS + SMIL, zero JS) · 25 official Microsoft Power Platform, Dynamics 365, Azure, Entra, SharePoint, GitHub, VS Code &amp; Playwright SVG icons embedded</text>
+  <text x="1892" y="1064" text-anchor="end" font-size="10.8" font-weight="600" fill="#475569">Cross-Platform Agentic Software Factory  ·  Dynamics 365 F&amp;O + Power Platform</text>
+</svg>

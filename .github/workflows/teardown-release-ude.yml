@@ -1,0 +1,162 @@
+name: Teardown disposable release UDE
+
+on:
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      release_branch:
+        description: 'Release branch name (must start with release/)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Validate guardrails and print planned delete without calling Power Platform'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  id-token: write
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  teardown-ude:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+       startsWith(github.event.pull_request.head.ref, 'release/') &&
+       (github.event.pull_request.merged == true ||
+        contains(github.event.pull_request.labels.*.name, 'teardown-ude')))
+    runs-on: ubuntu-latest
+    environment: power-platform-ude
+    steps:
+      - name: Resolve inputs and configuration
+        id: config
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          INPUT_RELEASE_BRANCH: ${{ inputs.release_branch }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          PP_APP_ID: ${{ vars.PP_APP_ID }}
+          PP_TENANT_ID: ${{ vars.PP_TENANT_ID }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            BRANCH="$INPUT_RELEASE_BRANCH"
+            DRY_RUN="${INPUT_DRY_RUN:-true}"
+          else
+            BRANCH="$PR_HEAD_REF"
+            DRY_RUN="false"
+          fi
+
+          if [[ "$BRANCH" != release/* ]]; then
+            echo "::error::Release branch '$BRANCH' must start with 'release/'."
+            exit 1
+          fi
+
+          CONFIGURED="true"
+          if [ -z "$PP_APP_ID" ] || [ -z "$PP_TENANT_ID" ]; then
+            CONFIGURED="false"
+          fi
+
+          {
+            echo "release_branch=$BRANCH"
+            echo "dry_run=$DRY_RUN"
+            echo "pr_number=$PR_NUMBER"
+            echo "configured=$CONFIGURED"
+          } >> "$GITHUB_OUTPUT"
+
+          if [ "$DRY_RUN" != "true" ] && [ "$CONFIGURED" != "true" ]; then
+            echo "::notice::Skipping live disposable UDE teardown because repository variables PP_APP_ID and/or PP_TENANT_ID are not configured. Configure secretless OIDC/FIC authentication per docs/runbook.md (see https://learn.microsoft.com/power-platform/alm/tutorials/github-actions-oidc-fic)."
+            {
+              echo "### Disposable Release UDE Teardown — Skipped (Not Configured)"
+              echo ""
+              echo "- **Release branch:** \`$BRANCH\`"
+              echo "- **Reason:** Repository variables \`PP_APP_ID\` and/or \`PP_TENANT_ID\` are not set."
+              echo "- **Next step:** Configure secretless OIDC + Entra Federated Identity Credentials (FIC) as documented in \`docs/runbook.md\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Checkout repository
+        if: steps.config.outputs.dry_run == 'true' || steps.config.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Install Power Platform CLI
+        if: steps.config.outputs.dry_run != 'true' && steps.config.outputs.configured == 'true'
+        uses: microsoft/powerplatform-actions/actions-install@v1
+
+      - name: Authenticate to Power Platform via OIDC/FIC
+        if: steps.config.outputs.dry_run != 'true' && steps.config.outputs.configured == 'true'
+        shell: bash
+        env:
+          PP_APP_ID: ${{ vars.PP_APP_ID }}
+          PP_TENANT_ID: ${{ vars.PP_TENANT_ID }}
+        run: |
+          pac auth create \
+            --applicationId "$PP_APP_ID" \
+            --tenant "$PP_TENANT_ID" \
+            --githubFederated
+
+      - name: Run disposable UDE teardown script
+        id: teardown
+        if: steps.config.outputs.dry_run == 'true' || steps.config.outputs.configured == 'true'
+        shell: pwsh
+        env:
+          RELEASE_BRANCH: ${{ steps.config.outputs.release_branch }}
+          DRY_RUN: ${{ steps.config.outputs.dry_run }}
+          PP_UDE_PREFIX: ${{ vars.PP_UDE_PREFIX }}
+          BASE_ENVIRONMENT_ID: ${{ vars.BASE_ENVIRONMENT_ID }}
+        run: |
+          $params = @{
+            ReleaseBranch = $env:RELEASE_BRANCH
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:PP_UDE_PREFIX)) {
+            $params['Prefix'] = $env:PP_UDE_PREFIX
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:BASE_ENVIRONMENT_ID)) {
+            $params['ProtectedEnvironmentIds'] = @($env:BASE_ENVIRONMENT_ID)
+          }
+          if ($env:DRY_RUN -eq 'true') {
+            $params['DryRun'] = $true
+          }
+
+          & ./scripts/Invoke-DisposableUdeTeardown.ps1 @params
+
+      - name: Write job summary and comment on PR
+        if: steps.config.outputs.dry_run == 'true' || steps.config.outputs.configured == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_BRANCH: ${{ steps.config.outputs.release_branch }}
+          PR_NUMBER: ${{ steps.config.outputs.pr_number }}
+          UDE_ENVIRONMENT_NAME: ${{ steps.teardown.outputs.UDE_ENVIRONMENT_NAME }}
+          UDE_ENVIRONMENT_ID: ${{ steps.teardown.outputs.UDE_ENVIRONMENT_ID }}
+          UDE_TEARDOWN_STATUS: ${{ steps.teardown.outputs.UDE_TEARDOWN_STATUS }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          SUMMARY=$(cat <<EOF
+          ### Disposable Release UDE Teardown — \`${UDE_TEARDOWN_STATUS}\`
+
+          | Field | Value |
+          | --- | --- |
+          | Release branch | \`${RELEASE_BRANCH}\` |
+          | Environment name | \`${UDE_ENVIRONMENT_NAME}\` |
+          | Environment ID | \`${UDE_ENVIRONMENT_ID:-_(none)_}\` |
+          | Status | \`${UDE_TEARDOWN_STATUS}\` |
+          | Workflow run | [View run](${RUN_URL}) |
+          EOF
+          )
+
+          printf '%s\n' "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+
+          TARGET_PR="$PR_NUMBER"
+          if [ -z "$TARGET_PR" ]; then
+            TARGET_PR=$(gh pr list --state all --head "$RELEASE_BRANCH" --json number --jq '.[0].number // empty' || true)
+          fi
+          if [ -n "$TARGET_PR" ]; then
+            gh pr comment "$TARGET_PR" --body "$SUMMARY" || true
+          fi

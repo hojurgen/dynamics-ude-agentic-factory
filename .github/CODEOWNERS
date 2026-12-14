@@ -1,0 +1,7 @@
+# CODEOWNERS: GitHub automatically requests a review from the owners of the changed paths
+# when a pull request (not a draft) is opened. With branch protection "Require review from
+# Code Owners", their approval is required before merging.
+# This private repository is on a plan without branch protection, and an author cannot approve
+# their own pull request, so an owner list only adds review requests. Add owners when there is
+# a second reviewer, for example:
+# * @your-org/xpp-reviewers

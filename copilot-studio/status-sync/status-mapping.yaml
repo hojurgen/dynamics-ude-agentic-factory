@@ -1,0 +1,41 @@
+version: 1
+story_id_format: "US-{item_id:04d}"   # SharePoint item ID, zero-padded to 4
+match_key: "StoryId in the pull request head branch (tdd/<StoryId>, impl/<StoryId>, release/*), a release/implementation pull request title or body, or the issue title '[TDD] <StoryId>'"
+
+# Statuses are the 11 values of the story list. The status sync flow only changes
+# stories in the five GitHub-derived statuses; people and the other flows set the rest.
+statuses:
+  - name: Draft
+    set_by: intake agent
+  - name: Submitted
+    set_by: intake agent
+  - name: Spec ready
+    set_by: spec flow
+  - name: Spec approved
+    set_by: human
+    triggers: spec flow creates or links the '[TDD] <StoryId>' issue, then sets TDD requested
+  - name: TDD requested
+    when: "an issue titled '[TDD] <StoryId>' exists (any state) and no tdd/ or impl/ pull request matches"
+  - name: TDD in review
+    when: "a pull request from branch tdd/<StoryId> is open"
+  - name: TDD approved
+    when: "a pull request from branch tdd/<StoryId> is merged"
+    also_sets: "TddPath = docs/tdd/<StoryId>.md"
+  - name: In development
+    when: "a release or implementation pull request (branch release/... or impl/..., or with <StoryId> in its title) is open"
+  - name: In test
+    when: "a release or implementation pull request for <StoryId> is merged"
+  - name: Released
+    set_by: human
+  - name: Rejected
+    set_by: human
+
+# First match wins, top to bottom.
+precedence: [In test, In development, TDD approved, TDD in review, TDD requested]
+
+rules:
+  - "A pull request closed without merging matches nothing, so the story falls back to the next matching status (for example TDD requested)."
+  - "An issue closed as not planned does not change status; a human sets Rejected."
+  - "Human-set statuses (Spec approved, Released, Rejected) are never changed by the sync."
+  - "The list item is written only when status, PullRequestUrl, TddPath or IssueUrl change."
+  - "No credentials are stored in GitHub; the flow authenticates through its own connection."

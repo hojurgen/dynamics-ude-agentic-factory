@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "microsoft-learn": {
+      "type": "http",
+      "url": "https://learn.microsoft.com/api/mcp"
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/"
+    },
+    "copilot-studio": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@microsoft/copilot-studio-mcp@1.0.4"]
+    }
+  }
+}

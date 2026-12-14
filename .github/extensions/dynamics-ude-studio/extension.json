@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "dynamics-ude-studio",
+      "displayName": "Dynamics UDE Studio",
+      "description": "Unified Dynamics 365 F&O X++ and Microsoft Power Platform Same-UDE studio for exploring AOT & Power Platform Explorer trees, visual F&O and Model-Driven App form/view designers, labels, live OData/FetchXML data, UDE remote debugging, and build/ALM gates.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tab": {
+            "type": "string",
+            "enum": ["aot", "ref", "labels", "data", "debug", "power_platform", "build"],
+            "description": "Initial studio tab to display."
+          },
+          "element": {
+            "type": "string",
+            "description": "Optional custom or reference element name to inspect immediately."
+          },
+          "viewMode": {
+            "type": "string",
+            "enum": ["model", "classic"],
+            "description": "AOT tree grouping mode: by model or classic by element type."
+          }
+        }
+      },
+      "actions": [
+        {
+          "name": "inspect_element",
+          "description": "Inspect a custom X++ element or a standard reference element (bounded via Get-XppMetadataView.ps1) in Dynamics UDE Studio.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "element": {
+                "type": "string",
+                "description": "Element name, e.g. CustTable.MYFExtension, MYFSampleTier, CustTable, or CustCustomerV3Entity."
+              },
+              "source": {
+                "type": "string",
+                "enum": ["auto", "custom", "reference"],
+                "description": "Whether to inspect from custom metadata, reference metadata, or auto-detect."
+              },
+              "type": {
+                "type": "string",
+                "description": "Optional AX type folder (e.g. AxTable, AxForm, AxClass, AxTableExtension, AxFormExtension, AxDataEntityView)."
+              },
+              "refMode": {
+                "type": "string",
+                "enum": ["Outline", "Schema", "Methods", "Controls", "Extensions", "Method"],
+                "description": "Bounded view mode when inspecting reference metadata."
+              },
+              "methodName": {
+                "type": "string",
+                "description": "Method name when refMode is Method."
+              },
+              "filter": {
+                "type": "string",
+                "description": "Optional substring filter for Schema, Methods, or Controls."
+              }
+            },
+            "required": ["element"]
+          }
+        },
+        {
+          "name": "switch_tab",
+          "description": "Switch the active tab in Dynamics UDE Studio.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string",
+                "enum": ["aot", "ref", "labels", "data", "debug", "power_platform", "build"],
+                "description": "Target tab."
+              },
+              "viewMode": {
+                "type": "string",
+                "enum": ["model", "classic"],
+                "description": "Optional AOT tree mode when switching to aot."
+              }
+            },
+            "required": ["tab"]
+          }
+        },
+        {
+          "name": "search_metadata",
+          "description": "Search custom elements, labels, or bounded reference metadata filenames and display results in the canvas.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search text (element name, label key, or substring)."
+              },
+              "scope": {
+                "type": "string",
+                "enum": ["custom", "reference", "labels"],
+                "description": "Search scope (defaults to custom)."
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "run_validation",
+          "description": "Run local X++ build/BP checks (Invoke-XppBuildValidate.ps1) and/or Power Platform hygiene/pack validation (Invoke-PowerPlatformValidateDeploy.ps1) and show results in the Build & Gates tab.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "target": {
+                "type": "string",
+                "enum": ["xpp", "power_platform", "both"],
+                "description": "Which validation suite to run."
+              }
+            },
+            "required": ["target"]
+          }
+        },
+        {
+          "name": "find_references",
+          "description": "Find where-used references, metadata extensions, and Chain of Command implementations for a symbol across custom and reference metadata and display them in Dynamics UDE Studio.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "symbol": {
+                "type": "string",
+                "description": "Element, field, EDT, enum, or method name to find references for (e.g. CustTable, MYFSampleTier, validateWrite)."
+              },
+              "scope": {
+                "type": "string",
+                "enum": ["both", "custom", "reference"],
+                "description": "Search custom metadata, reference metadata, or both (defaults to both)."
+              }
+            },
+            "required": ["symbol"]
+          }
+        },
+        {
+          "name": "run_fetchxml",
+          "description": "Execute a read-only Dataverse FetchXML query against the active UDE and display live results in Dynamics UDE Studio.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "entitySet": {
+                "type": "string",
+                "description": "Optional Dataverse plural entity set name (inferred from <entity name='...'> if omitted)."
+              },
+              "fetchXml": {
+                "type": "string",
+                "description": "Valid Dataverse <fetch>...</fetch> XML query."
+              }
+            },
+            "required": ["fetchXml"]
+          }
+        },
+        {
+          "name": "get_state",
+          "description": "Return the current Dynamics UDE Studio state, active tab, selected element, AOT summary, Power Platform summary, and latest validation results."
+        }
+      ]
+    }
+  ]
+}

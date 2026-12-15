@@ -20,8 +20,8 @@
           },
           "viewMode": {
             "type": "string",
-            "enum": ["model", "classic"],
-            "description": "AOT tree grouping mode: by model or classic by element type."
+            "enum": ["model", "classic", "project"],
+            "description": "AOT tree grouping mode: by model, classic by element type, or project/story."
           }
         }
       },
@@ -75,7 +75,7 @@
               },
               "viewMode": {
                 "type": "string",
-                "enum": ["model", "classic"],
+                "enum": ["model", "classic", "project"],
                 "description": "Optional AOT tree mode when switching to aot."
               }
             },

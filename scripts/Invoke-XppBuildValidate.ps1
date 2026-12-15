@@ -43,6 +43,7 @@ param(
     [string]$Model,
     [string]$TestPackage,
     [string]$TestModel,
+    [switch]$AllModels,
     [switch]$SkipTestModel,
     [switch]$Incremental,
     [switch]$FailOnBpWarnings = $true
@@ -376,6 +377,58 @@ function Get-XppcStepStatus {
     return 'Pass'
 }
 
+function Resolve-XppModelBuildOrder {
+    param(
+        [Parameter(Mandatory)][string]$CustomMetadata,
+        [switch]$ExcludeTestModels
+    )
+
+    if (-not (Test-Path -LiteralPath $CustomMetadata -PathType Container)) {
+        throw "Custom metadata folder does not exist: '$CustomMetadata'."
+    }
+    $nodes = @{}
+    foreach ($pkgDir in (Get-ChildItem -LiteralPath $CustomMetadata -Directory)) {
+        $descDir = Join-Path $pkgDir.FullName 'Descriptor'
+        if (-not (Test-Path -LiteralPath $descDir -PathType Container)) { continue }
+        foreach ($desc in (Get-ChildItem -LiteralPath $descDir -Filter '*.xml' -File)) {
+            [xml]$xml = Get-Content -LiteralPath $desc.FullName -Raw
+            $pkgName = [string]$xml.AxModelInfo.ModelModule
+            $mdlName = [string]$xml.AxModelInfo.Name
+            if ([string]::IsNullOrWhiteSpace($pkgName) -or [string]::IsNullOrWhiteSpace($mdlName)) { continue }
+            if ($ExcludeTestModels -and $mdlName -match 'Test$') { continue }
+            $refs = @($xml.AxModelInfo.ModuleReferences.ChildNodes | ForEach-Object { $_.InnerText } | Where-Object { $_ })
+            $nodes[$pkgName] = [pscustomobject]@{
+                Package    = $pkgName
+                Model      = $mdlName
+                IsTest     = ($mdlName -match 'Test$')
+                References = $refs
+            }
+        }
+    }
+
+    $visited = @{}
+    $ordered = [System.Collections.Generic.List[object]]::new()
+    $visit = $null
+    $visit = {
+        param([string]$key)
+        if ($visited[$key] -eq 'done') { return }
+        if ($visited[$key] -eq 'visiting') {
+            throw "Circular X++ module dependency detected involving package '$key'."
+        }
+        $visited[$key] = 'visiting'
+        foreach ($r in $nodes[$key].References) {
+            if ($nodes.ContainsKey($r)) { & $visit $r }
+        }
+        $visited[$key] = 'done'
+        $ordered.Add($nodes[$key])
+    }
+
+    # Build non-test models first in topological order, then test models
+    $sortedKeys = @($nodes.Keys | Sort-Object { $nodes[$_].IsTest }, { $_ })
+    foreach ($k in $sortedKeys) { & $visit $k }
+    return $ordered.ToArray()
+}
+
 if ($MyInvocation.InvocationName -ne '.') {
     $config = Resolve-XppBuildConfig `
         -EnvFilePath $EnvFile `
@@ -384,6 +437,63 @@ if ($MyInvocation.InvocationName -ne '.') {
         -TestPackageName $TestPackage `
         -TestModelName $TestModel `
         -SkipTest:$SkipTestModel
+
+    if ($AllModels) {
+        $dag = @(Resolve-XppModelBuildOrder -CustomMetadata $config.CustomMetadata -ExcludeTestModels:$SkipTestModel)
+        Write-Host ("Multi-Model X++ Build Order (DAG): {0}" -f (($dag | ForEach-Object { $_.Package }) -join ' -> '))
+        $dagResults = [System.Collections.Generic.List[object]]::new()
+        $dagRoot = Join-Path $env:TEMP ('xpp-dag-' + [guid]::NewGuid().ToString('N'))
+        $stageRoot = Join-Path $dagRoot 'stage'
+        $dagCleanup = [System.Collections.Generic.List[string]]::new()
+        try {
+            New-Item -ItemType Directory -Path $stageRoot -Force | Out-Null
+            foreach ($node in $dag) {
+                $pkg = $node.Package
+                $mdl = $node.Model
+                if (Test-HasLabelFiles -CustomMetadata $config.CustomMetadata -PackageName $pkg -ModelName $mdl) {
+                    $dagCleanup.Add((Join-Path (Join-Path $config.CustomMetadata $pkg) 'Resources'))
+                    & $config.LabelCExe "-Metadata=$($config.CustomMetadata)" "-Output=$(Join-Path $config.CustomMetadata $pkg)" "-ModelModule=$pkg" "-OutLog=$(Join-Path $dagRoot "$pkg-lbl-out.log")" "-ErrLog=$(Join-Path $dagRoot "$pkg-lbl-err.log")" | Out-Null
+                    $dagResults.Add([pscustomobject]@{ Tool = 'LabelC'; Module = $pkg; ExitCode = $LASTEXITCODE; Errors = if ($LASTEXITCODE -ne 0) { 1 } else { 0 }; Warnings = 0; Status = if ($LASTEXITCODE -eq 0) { 'Pass' } else { 'Fail' } })
+                }
+                $outDir = Join-Path $dagRoot "$pkg-out"
+                $logFile = Join-Path $dagRoot "$pkg-xppc.log"
+                $xArgs = [System.Collections.Generic.List[string]]::new()
+                $xArgs.Add("-metadata=$($config.CustomMetadata)")
+                $xArgs.Add("-compilermetadata=$($config.CustomMetadata)")
+                $xArgs.Add("-referenceFolder=$($config.RefMetadata)")
+                $xArgs.Add("-referenceFolder=$stageRoot")
+                foreach ($er in $config.ExtraRefMetadata) { $xArgs.Add("-referenceFolder=$er") }
+                $xArgs.Add("-modelmodule=$pkg")
+                $xArgs.Add("-output=$outDir")
+                $xArgs.Add("-log=$logFile")
+                if ($Incremental) { $xArgs.Add('-incremental') }
+                Write-Host "Running xppc for $pkg ($mdl)..."
+                & $config.XppcExe @xArgs | Out-Null
+                $xExit = $LASTEXITCODE
+                $parsed = ConvertFrom-XppcLog -Lines (if (Test-Path -LiteralPath $logFile) { Get-Content -LiteralPath $logFile } else { @() })
+                $xStat = Get-XppcStepStatus -ExitCode $xExit -Errors $parsed.Errors -Warnings $parsed.Warnings -HasSummary $parsed.HasSummary
+                $dagResults.Add([pscustomobject]@{ Tool = 'xppc'; Module = $pkg; ExitCode = $xExit; Errors = $parsed.Errors; Warnings = $parsed.Warnings; Status = $xStat })
+                if ($xStat -eq 'Fail') { break }
+                if (Test-Path -LiteralPath $outDir) {
+                    $stageBin = Join-Path (Join-Path $stageRoot $pkg) 'bin'
+                    New-Item -ItemType Directory -Path $stageBin -Force | Out-Null
+                    Copy-Item -Path (Join-Path $outDir '*') -Destination $stageBin -Recurse -Force -ErrorAction SilentlyContinue
+                }
+                $bpOut = @(& $config.XppbpExe "-metadata=$($config.CustomMetadata)" "-all" "-model=$mdl" "-packagesRoot=$($config.RefMetadata)" 2>&1 | ForEach-Object { "$_" })
+                $bpExit = $LASTEXITCODE
+                $bpParsed = ConvertFrom-XppbpOutput -Lines $bpOut
+                $bpStat = Get-XppbpStepStatus -ExitCode $bpExit -Errors $bpParsed.Errors -Warnings $bpParsed.Warnings -HasSummary $bpParsed.HasSummary -FailOnWarnings:$FailOnBpWarnings
+                $dagResults.Add([pscustomobject]@{ Tool = 'xppbp'; Module = $pkg; ExitCode = $bpExit; Errors = $bpParsed.Errors; Warnings = $bpParsed.Warnings; Status = $bpStat })
+                if ($bpStat -eq 'Fail') { break }
+            }
+        } finally {
+            foreach ($d in $dagCleanup) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue } }
+            if (Test-Path -LiteralPath $dagRoot) { Remove-Item -LiteralPath $dagRoot -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        ($dagResults | Format-Table -Property Tool, Module, ExitCode, Errors, Warnings, Status -AutoSize | Out-String).TrimEnd() | Write-Host
+        if (@($dagResults | Where-Object { $_.Status -eq 'Fail' }).Count -gt 0) { exit 1 }
+        exit 0
+    }
 
     $results = [System.Collections.Generic.List[object]]::new()
     $runRoot = Join-Path $env:TEMP ('xpp-build-' + [guid]::NewGuid().ToString('N'))

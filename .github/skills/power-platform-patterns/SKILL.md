@@ -12,9 +12,15 @@ Install both plugins locally via `/setup-workspace` (or `microsoft/power-platfor
 - **[`microsoft/Dataverse-skills`](https://github.com/microsoft/Dataverse-skills)**: `dv-connect`, `dv-metadata`, `dv-solution`, `dv-data`, `dv-security`.
 
 ## Repository layout & naming
-- **Solution path:** `src/power-platform/solutions/<SolutionName>/src/` (default `src/power-platform/solutions/MyFactoryCore/src/`).
+- **Solution path:** `src/power-platform/solutions/<SolutionName>/src/` (default `src/power-platform/solutions/MyFactoryCore/src/`). Multiple solutions are supported under `src/power-platform/solutions/` (list deployment order in `factory.config.yaml` under `power_platform.solutions:` and pass `-AllSolutions` or `-Solutions` to `scripts/Invoke-PowerPlatformValidateDeploy.ps1`).
+- **Pro-code solution projects (`.cdsproj`):** For declarative Dataverse customizations (tables, forms, views, apps, flows, security roles), unpacked XML + `pac solution pack` is sufficient. When a solution includes **C# Dataverse Plug-ins (`.csproj`)** or **PCF Controls (`.pcfproj`)**, initialize a Power Platform Solution Project with `pac solution init --publisher-name <Publisher> --publisher-prefix <Prefix>` and wire code projects via `pac solution add-reference --path <ProjectPath>` ([Learn: `pac solution init`](https://learn.microsoft.com/power-platform/developer/cli/reference/solution#pac-solution-init)). `scripts/Invoke-PowerPlatformValidateDeploy.ps1` automatically detects `*.cdsproj` with `<ProjectReference>` and builds/bundles via `dotnet build`.
 - **Publisher & prefix:** Publisher `MyFactory` (`PP_PUBLISHER`), customization prefix `myf` (`PP_PREFIX`), solution `MyFactoryCore` (`PP_SOLUTION`). Prefix every custom table, column, choice, app, flow, custom API, and web resource with `myf_`.
 - **Source-only in git:** Commit unpacked solution source via `pac solution unpack` (or `dv-solution`). Never commit `.zip` archives or export artifacts.
+
+## Unified deployment & promotion packages
+- **Inner-loop UDE deployment:** Power Platform solutions (`src/power-platform/`) and X++ extensions (`src/xpp/`) deploy into the **same Disposable UDE** provisioned for the Release (`release/<ReleaseId>`). Never deploy to the protected Base environment or a shared environment without a human.
+- **Validation & packing:** Run `pwsh scripts/Invoke-PowerPlatformValidateDeploy.ps1` (single solution) or `-AllSolutions` (all solutions in order).
+- **UAT / Prod Unified Deployable Package:** Use `pwsh scripts/Invoke-UnifiedPackageBuild.ps1 -ReleaseId <ReleaseId>` (`-DryRun` previews the ordered plan) to assemble both F&O X++ packages and Dataverse solutions into a single Microsoft Package Deployer (`pac package init` / `add-solution` / `add-external-package`) release artifact outside the repository.
 
 ## Environment portability
 Sources: [Environment variables overview](https://learn.microsoft.com/power-apps/maker/data-platform/environmentvariables), [Use a connection reference in a solution](https://learn.microsoft.com/power-apps/maker/data-platform/create-connection-reference).

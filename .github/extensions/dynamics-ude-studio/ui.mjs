@@ -464,8 +464,9 @@ export function renderStudioHtml() {
       <div class="side-titlebar">
         <span>Application Explorer</span>
         <div class="side-tools">
-          <button class="icon-btn" id="btn-vm-model" title="Model View" aria-pressed="true">M</button>
-          <button class="icon-btn" id="btn-vm-classic" title="Classic View" aria-pressed="false">C</button>
+          <button class="icon-btn" id="btn-vm-model" title="Model View (by X++ Package/Model)" aria-pressed="true">M</button>
+          <button class="icon-btn" id="btn-vm-classic" title="Classic View (by Element Category)" aria-pressed="false">C</button>
+          <button class="icon-btn" id="btn-vm-project" title="Project / Story View (by Story ID &amp; Active Branch)" aria-pressed="false">P</button>
           <button class="icon-btn" id="btn-refresh" title="Refresh Metadata">↻</button>
         </div>
       </div>

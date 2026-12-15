@@ -304,6 +304,7 @@
     const vm = data?.state?.viewMode || "model";
     document.getElementById("btn-vm-model").setAttribute("aria-pressed", vm === "model" ? "true" : "false");
     document.getElementById("btn-vm-classic").setAttribute("aria-pressed", vm === "classic" ? "true" : "false");
+    document.getElementById("btn-vm-project")?.setAttribute("aria-pressed", vm === "project" ? "true" : "false");
     if (aotFilterEl && aotFilterEl.value !== (data.state.aotFilter || "")) {
       aotFilterEl.value = data.state.aotFilter || "";
     }
@@ -426,20 +427,44 @@
 
     const groups = new Map();
     for (const el of items) {
-      const top = vm === "model" ? el.modelName : el.category;
-      const sub = el.typeLabel;
-      if (!groups.has(top)) groups.set(top, new Map());
-      const sm = groups.get(top);
-      if (!sm.has(sub)) sm.set(sub, []);
-      sm.get(sub).push(el);
+      if (vm === "project") {
+        const buckets = [];
+        if (el.inActiveBranch) buckets.push(`Active Changes (${data.aot.gitBranch || "HEAD"})`);
+        if (el.storyIds && el.storyIds.length) {
+          for (const sid of el.storyIds) buckets.push(`Project · ${sid}`);
+        } else if (!el.inActiveBranch) {
+          buckets.push(`Shared · ${el.modelName}`);
+        }
+        for (const top of buckets) {
+          const sub = el.typeLabel;
+          if (!groups.has(top)) groups.set(top, new Map());
+          const sm = groups.get(top);
+          if (!sm.has(sub)) sm.set(sub, []);
+          sm.get(sub).push(el);
+        }
+      } else {
+        const top = vm === "model" ? el.modelName : el.category;
+        const sub = el.typeLabel;
+        if (!groups.has(top)) groups.set(top, new Map());
+        const sm = groups.get(top);
+        if (!sm.has(sub)) sm.set(sub, []);
+        sm.get(sub).push(el);
+      }
     }
 
     const sortedTopEntries = Array.from(groups.entries());
     if (vm === "classic") {
       sortedTopEntries.sort(([a], [b]) => categoryRank(a) - categoryRank(b) || a.localeCompare(b));
+    } else if (vm === "project") {
+      sortedTopEntries.sort(([a], [b]) => {
+        const ra = a.startsWith("Active") ? 0 : a.startsWith("Project") ? 1 : 2;
+        const rb = b.startsWith("Active") ? 0 : b.startsWith("Project") ? 1 : 2;
+        return ra - rb || b.localeCompare(a);
+      });
     }
 
-    let html = '<div style="padding:4px 8px 2px;font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#8b8b8b">Workspace Models</div>';
+    const wsHeading = vm === "project" ? "Logical Story Projects (No .rnrproj Needed)" : "Workspace Models";
+    let html = '<div style="padding:4px 8px 2px;font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#8b8b8b">' + wsHeading + "</div>";
     for (const [top, sm] of sortedTopEntries) {
       const topKey = "aot:" + vm + ":" + top;
       const topClosed = collapsedNodes.has(topKey);
@@ -2034,6 +2059,7 @@
   document.getElementById("btn-pp-refresh")?.addEventListener("click", () => loadAll(false));
   document.getElementById("btn-vm-model").addEventListener("click", () => patchState({ viewMode: "model" }));
   document.getElementById("btn-vm-classic").addEventListener("click", () => patchState({ viewMode: "classic" }));
+  document.getElementById("btn-vm-project")?.addEventListener("click", () => patchState({ viewMode: "project" }));
   document.getElementById("btn-refresh").addEventListener("click", () => loadAll(false));
   aotFilterEl.addEventListener("input", (e) => {
     const val = e.target.value;

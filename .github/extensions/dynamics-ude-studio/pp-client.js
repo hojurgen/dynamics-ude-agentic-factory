@@ -4,6 +4,7 @@
 
   const st = {
     ppSubTab: "designer",
+    ppSelectedSolution: "",
     ppSelectedEntity: "",
     ppSideFilter: "",
     explorer: null,
@@ -172,7 +173,7 @@
     vtable: '<svg viewBox="0 0 16 16" fill="#4ec9b0"><path d="M2 2.5h12v11H2v-11zm1.2 2.5v2h4.2V5H3.2zm5.4 0v2h4.2V5H8.6zM3.2 8.2v2h4.2v-2H3.2zm5.4 0v2h4.2v-2H8.6z"/></svg>',
   };
 
-  function renderPowerPlatformSidebar(ctx, groups, sol, rerender) {
+  function renderPowerPlatformSidebar(ctx, groups, sols, sol, rerender) {
     const treeEl = document.getElementById("pp-side-tree");
     const filterEl = document.getElementById("pp-side-filter");
     if (!treeEl) return;
@@ -180,18 +181,25 @@
       filterEl.dataset.bound = "1";
       filterEl.addEventListener("input", (e) => {
         st.ppSideFilter = e.target.value;
-        renderPowerPlatformSidebar(ctx, groups, sol, rerender);
+        renderPowerPlatformSidebar(ctx, groups, sols, sol, rerender);
       });
     }
     const q = (st.ppSideFilter || "").trim().toLowerCase();
     let html = "";
+
+    // Multi-Solution Switcher when >1 unpacked solution exists
+    if (sols.length > 1) {
+      html += '<div style="padding:6px 8px 2px"><select class="vsc-input" id="pp-sol-switch" aria-label="Active Dataverse Solution">' +
+        sols.map((s) => '<option value="' + esc(s.uniqueName) + '"' + (sol && s.uniqueName === sol.uniqueName ? " selected" : "") + ">" + esc(s.uniqueName) + (s.hasCdsProj ? " [.cdsproj]" : "") + "</option>").join("") +
+      "</select></div>";
+    }
 
     if (sol) {
       const matchedEnts = (sol.entities || []).filter((e) =>
         !q || e.displayName.toLowerCase().includes(q) || e.logicalName.toLowerCase().includes(q)
       );
       if (matchedEnts.length || !q) {
-        html += `<div class="pp-sec-label">Solution · ${esc(sol.uniqueName)}</div>`;
+        html += `<div class="pp-sec-label">Solution · ${esc(sol.uniqueName)}${sol.hasCdsProj ? " (.cdsproj)" : ""}</div>`;
         for (const e of matchedEnts) {
           const isAct = st.ppSubTab === "designer" && (st.ppSelectedEntity || sol.entities[0]?.logicalName) === e.logicalName;
           html += `<button class="pp-nav-row${isAct ? " active" : ""}" data-pp-side-ent="${esc(e.logicalName)}">` +
@@ -215,6 +223,11 @@
     }
 
     treeEl.innerHTML = html || '<div style="padding:10px;color:#8b8b8b">No matching Power Platform tools.</div>';
+    document.getElementById("pp-sol-switch")?.addEventListener("change", (e) => {
+      st.ppSelectedSolution = e.target.value;
+      st.ppSelectedEntity = "";
+      rerender();
+    });
     treeEl.querySelectorAll("[data-pp-sub]").forEach((b) => b.addEventListener("click", () => {
       st.ppSubTab = b.dataset.ppSub;
       rerender();
@@ -233,7 +246,7 @@
     const { editorEl, data, api, setStatus, askChat, reloadAll, iconHtml } = ctx;
     if (data.fetchXmlResult && !st.queryResult) st.queryResult = data.fetchXmlResult;
     const sols = data.powerPlatform?.solutions || [];
-    const sol = sols[0];
+    const sol = (st.ppSelectedSolution ? sols.find((s) => s.uniqueName === st.ppSelectedSolution) : null) || sols[0];
 
     const groups = [
       {
@@ -270,7 +283,7 @@
     ];
 
     const rerender = () => renderPowerPlatformStudio(ctx);
-    renderPowerPlatformSidebar(ctx, groups, sol, rerender);
+    renderPowerPlatformSidebar(ctx, groups, sols, sol, rerender);
     const activeTabMeta = groups.flatMap((g) => g.tabs).find((t) => t.id === st.ppSubTab) || groups[0].tabs[0];
     let body = "";
 

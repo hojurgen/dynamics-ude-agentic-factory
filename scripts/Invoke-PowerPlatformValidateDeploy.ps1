@@ -41,9 +41,12 @@
 [CmdletBinding()]
 param(
     [string]$SolutionName = 'MyFactoryCore',
+    [string[]]$Solutions = @(),
+    [switch]$AllSolutions,
     [string]$SolutionsRoot = '',
     [ValidateSet('Unmanaged', 'Managed')]
     [string]$PackageType = 'Unmanaged',
+    [switch]$UseDotnetBuild,
     [string]$EnvFile = '',
     [string]$DataverseUrl,
     [switch]$Deploy,
@@ -263,15 +266,67 @@ function Test-SolutionSourceHygiene {
     return $findings.ToArray()
 }
 
+function Get-OrderedSolutions {
+    param(
+        [Parameter(Mandatory)][string]$SolutionsRoot,
+        [string[]]$ExplicitSolutions = @(),
+        [string]$DefaultSolution = 'MyFactoryCore',
+        [switch]$All
+    )
+
+    if ($ExplicitSolutions -and $ExplicitSolutions.Count -gt 0) {
+        return @($ExplicitSolutions | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    }
+    if (-not $All) {
+        return @($DefaultSolution)
+    }
+    if (-not (Test-Path -LiteralPath $SolutionsRoot -PathType Container)) {
+        throw "SolutionsRoot folder does not exist: '$SolutionsRoot'."
+    }
+    $found = @(Get-ChildItem -LiteralPath $SolutionsRoot -Directory | Where-Object {
+        Test-Path -LiteralPath (Join-Path $_.FullName 'src\Other\Solution.xml') -PathType Leaf
+    } | Sort-Object Name | ForEach-Object { $_.Name })
+    if ($found.Count -eq 0) {
+        throw "No unpacked solutions containing src\Other\Solution.xml found under '$SolutionsRoot'."
+    }
+    return $found
+}
+
+function Resolve-SolutionBuildMode {
+    param(
+        [Parameter(Mandatory)][string]$SolutionDir,
+        [switch]$ForceDotnetBuild
+    )
+
+    $cdsproj = Get-ChildItem -LiteralPath $SolutionDir -Filter '*.cdsproj' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+    $projectRefs = @()
+    if ($null -ne $cdsproj) {
+        $raw = Get-Content -LiteralPath $cdsproj.FullName -Raw -ErrorAction SilentlyContinue
+        $projectRefs = @([regex]::Matches($raw, '<ProjectReference\s+Include="([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+    }
+    $useDotnet = ($null -ne $cdsproj) -and ($ForceDotnetBuild -or $projectRefs.Count -gt 0)
+    return [pscustomobject]@{
+        Mode              = if ($useDotnet) { 'DotnetCdsProj' } else { 'PacSolutionPack' }
+        CdsProjPath       = if ($null -ne $cdsproj) { $cdsproj.FullName } else { '' }
+        ProjectReferences = $projectRefs
+    }
+}
+
 if ($MyInvocation.InvocationName -ne '.') {
+    $targetSolutions = @(Get-OrderedSolutions -SolutionsRoot $SolutionsRoot -ExplicitSolutions $Solutions -DefaultSolution $SolutionName -All:$AllSolutions)
+    $allResults = [System.Collections.Generic.List[object]]::new()
+
+    foreach ($curSolution in $targetSolutions) {
     $config = Resolve-PowerPlatformConfig `
-        -SolutionName $SolutionName `
+        -SolutionName $curSolution `
         -SolutionsRoot $SolutionsRoot `
         -PackageType $PackageType `
         -EnvFilePath $EnvFile `
         -ExplicitDataverseUrl $DataverseUrl `
         -DeployMode:$Deploy
 
+    $solFolder = Split-Path -Parent $config.SolutionSrc
+    $buildMode = Resolve-SolutionBuildMode -SolutionDir $solFolder -ForceDotnetBuild:$UseDotnetBuild
     $results = [System.Collections.Generic.List[object]]::new()
     $zipPath = Join-Path $env:TEMP ("pp-pack-{0}.zip" -f $config.SolutionName)
     $checkerDir = Join-Path $env:TEMP ("pp-check-{0}-{1}" -f $config.SolutionName, [guid]::NewGuid().ToString('N'))
@@ -305,15 +360,26 @@ if ($MyInvocation.InvocationName -ne '.') {
                 Remove-Item -LiteralPath $zipPath -Force -ErrorAction Stop
             }
 
-            $packArgs = @(
-                'solution', 'pack',
-                '--zipfile', $zipPath,
-                '--folder', $config.SolutionSrc,
-                '--packagetype', $config.PackageType
-            )
-            Write-Host "Packing '$($config.SolutionName)' ($($config.PackageType)) with pac solution pack..."
-            $packOut = @(& $config.PacExe @packArgs 2>&1 | ForEach-Object { "$_" })
-            $packExit = $LASTEXITCODE
+            if ($buildMode.Mode -eq 'DotnetCdsProj') {
+                Write-Host "Building .cdsproj '$($buildMode.CdsProjPath)' ($($config.PackageType)) with dotnet build..."
+                $dotnetOut = @(& dotnet build $buildMode.CdsProjPath -c Release "-p:SolutionPackageType=$($config.PackageType)" 2>&1 | ForEach-Object { "$_" })
+                $packExit = $LASTEXITCODE
+                $builtZip = Get-ChildItem -Path (Join-Path $solFolder 'bin\Release') -Filter '*.zip' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+                if ($packExit -eq 0 -and $null -ne $builtZip) {
+                    Copy-Item -LiteralPath $builtZip.FullName -Destination $zipPath -Force
+                }
+                $packOut = $dotnetOut
+            } else {
+                $packArgs = @(
+                    'solution', 'pack',
+                    '--zipfile', $zipPath,
+                    '--folder', $config.SolutionSrc,
+                    '--packagetype', $config.PackageType
+                )
+                Write-Host "Packing '$($config.SolutionName)' ($($config.PackageType)) with pac solution pack..."
+                $packOut = @(& $config.PacExe @packArgs 2>&1 | ForEach-Object { "$_" })
+                $packExit = $LASTEXITCODE
+            }
             $zipReady = (Test-Path -LiteralPath $zipPath -PathType Leaf) -and ((Get-Item -LiteralPath $zipPath).Length -gt 0)
             $packStatus = if ($packExit -eq 0 -and $zipReady) { 'Pass' } else { 'Fail' }
             $packDetails = if ($packStatus -eq 'Pass') {
@@ -397,10 +463,16 @@ if ($MyInvocation.InvocationName -ne '.') {
         }
     }
 
-    Write-Host ''
-    ($results | Format-Table -Property Step, Solution, ExitCode, Status, Details -AutoSize | Out-String).TrimEnd() | Write-Host
+        foreach ($r in $results) { $allResults.Add($r) }
+        if (@($results | Where-Object { $_.Status -eq 'Fail' }).Count -gt 0) {
+            break
+        }
+    }
 
-    $hasFailures = @($results | Where-Object { $_.Status -eq 'Fail' }).Count -gt 0
+    Write-Host ''
+    ($allResults | Format-Table -Property Step, Solution, ExitCode, Status, Details -AutoSize | Out-String).TrimEnd() | Write-Host
+
+    $hasFailures = @($allResults | Where-Object { $_.Status -eq 'Fail' }).Count -gt 0
     if ($hasFailures) {
         exit 1
     }

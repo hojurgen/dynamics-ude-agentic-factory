@@ -305,7 +305,7 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                 const validTabs = new Set(["cockpit", "aot", "ref", "labels", "data", "debug", "power_platform", "build"]);
                 const next = { ...entry.state };
                 if (patch.tab && validTabs.has(patch.tab)) next.tab = patch.tab;
-                if (patch.viewMode === "model" || patch.viewMode === "classic") next.viewMode = patch.viewMode;
+                if (patch.viewMode === "model" || patch.viewMode === "classic" || patch.viewMode === "project") next.viewMode = patch.viewMode;
                 if (typeof patch.aotFilter === "string") next.aotFilter = patch.aotFilter.slice(0, 120);
                 if (typeof patch.labelFilter === "string") next.labelFilter = patch.labelFilter.slice(0, 120);
                 if (patch.selectedElementId === null || typeof patch.selectedElementId === "string") {

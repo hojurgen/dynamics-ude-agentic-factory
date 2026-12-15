@@ -521,7 +521,41 @@ export async function scanCustomAot(workspaceRoot) {
 
     elements.sort((a, b) => a.modelName.localeCompare(b.modelName) || a.axType.localeCompare(b.axType) || a.name.localeCompare(b.name));
     models.sort((a, b) => a.modelName.localeCompare(b.modelName));
-    return { env, models, elements, labels };
+
+    // Git-aware Project / Story grouping (replaces brittle .rnrproj XML grouping!)
+    let gitBranch = "main";
+    const activeFiles = new Set();
+    const storyByPath = new Map();
+    try {
+        const [brOut, stOut, logOut] = await Promise.all([
+            execFileAsync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: workspaceRoot, timeout: 4000, windowsHide: true }).catch(() => ({ stdout: "main" })),
+            execFileAsync("git", ["status", "--porcelain"], { cwd: workspaceRoot, timeout: 4000, windowsHide: true }).catch(() => ({ stdout: "" })),
+            execFileAsync("git", ["log", "--format=COMMIT:%s", "--name-only", "-n", "60", "--", "src/xpp/Metadata"], { cwd: workspaceRoot, timeout: 5000, windowsHide: true }).catch(() => ({ stdout: "" })),
+        ]);
+        gitBranch = (brOut.stdout || "main").trim();
+        for (const line of (stOut.stdout || "").split(/\r?\n/)) {
+            if (line.length > 3) activeFiles.add(line.slice(3).trim().replace(/\\/g, "/").toLowerCase());
+        }
+        let curStories = [];
+        for (const line of (logOut.stdout || "").split(/\r?\n/)) {
+            if (line.startsWith("COMMIT:")) {
+                curStories = [...new Set([...line.matchAll(/\bUS-\d{4,}\b/gi)].map((m) => m[0].toUpperCase()))];
+            } else if (line.trim() && curStories.length) {
+                const norm = line.trim().replace(/\\/g, "/").toLowerCase();
+                if (!storyByPath.has(norm)) storyByPath.set(norm, new Set());
+                for (const s of curStories) storyByPath.get(norm).add(s);
+            }
+        }
+    } catch {
+        // non-git workspace fallback
+    }
+    for (const el of elements) {
+        const norm = el.relativePath.toLowerCase();
+        el.inActiveBranch = activeFiles.has(norm);
+        el.storyIds = storyByPath.has(norm) ? Array.from(storyByPath.get(norm)).sort() : [];
+    }
+
+    return { env, models, elements, labels, gitBranch };
 }
 
 export async function scanPowerPlatformSolutions(workspaceRoot) {
@@ -725,12 +759,27 @@ export async function scanPowerPlatformSolutions(workspaceRoot) {
             }
         }
 
+        // Detect optional .cdsproj + pro-code <ProjectReference> (C# plug-ins .csproj / PCF .pcfproj)
+        const solFolderPath = path.join(solRoot, entry.name);
+        const solFiles = await readdir(solFolderPath, { withFileTypes: true });
+        const cdsProjEntry = solFiles.find((f) => f.isFile() && f.name.toLowerCase().endsWith(".cdsproj"));
+        const projectReferences = [];
+        if (cdsProjEntry) {
+            const cdsXml = await readFile(path.join(solFolderPath, cdsProjEntry.name), "utf8");
+            for (const m of cdsXml.matchAll(/<ProjectReference\s+Include="([^"]+)"/gi)) {
+                projectReferences.push(m[1]);
+            }
+        }
+
         solutions.push({
             uniqueName,
             version,
             publisher,
             prefix,
             optionValuePrefix: optPrefix,
+            hasCdsProj: Boolean(cdsProjEntry),
+            cdsProjFile: cdsProjEntry ? cdsProjEntry.name : "",
+            projectReferences,
             entities,
             apps,
             siteMapGroups,

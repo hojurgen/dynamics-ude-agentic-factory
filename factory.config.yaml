@@ -34,10 +34,15 @@ power_platform:
   publisher: MyFactory
   prefix: myf
   solution: MyFactoryCore
-  solution_path: src/power-platform/MyFactoryCore
+  solutions:                   # optional ordered multi-solution deployment list (used by -AllSolutions & Unified Package)
+    - MyFactoryCore
+  solution_path: src/power-platform/solutions/MyFactoryCore
   upstream_plugins:
     - microsoft/power-platform-skills
     - microsoft/Dataverse-skills
+
+xpp:
+  multi_model_dag: true        # scripts/Invoke-XppBuildValidate.ps1 -AllModels builds custom models in topological ModuleReferences order
 
 disposable_ude:
   name_prefix: ude-rel-       # teardown strictly refuses to delete environments without this prefix

@@ -12,6 +12,9 @@ import { promisify } from "node:util";
 import { loadWorkspaceEnv } from "./metadata.mjs";
 
 const execFileAsync = promisify(execFile);
+const doctorCache = new Map();
+const githubCache = new Map();
+const CACHE_TTL_MS = 60_000;
 
 async function runQuick(cmd, args, cwd, { timeout = 12000, shell = false } = {}) {
     try {
@@ -31,7 +34,11 @@ async function runQuick(cmd, args, cwd, { timeout = 12000, shell = false } = {})
 // =========================================================================
 // 1. MORNING DOCTOR (Auto-Heal Preflight)
 // =========================================================================
-export async function runDevDoctor(workspaceRoot) {
+export async function runDevDoctor(workspaceRoot, { force = false } = {}) {
+    const cached = doctorCache.get(workspaceRoot);
+    if (!force && cached && cached.expiresAt > Date.now()) {
+        return cached.data;
+    }
     const env = await loadWorkspaceEnv(workspaceRoot);
     const roots = {
         refRoot: env.D365_REF_METADATA || "",
@@ -129,7 +136,9 @@ export async function runDevDoctor(workspaceRoot) {
         ? "warn"
         : "pass";
 
-    return { ok: true, overall, checkedAt: new Date().toISOString(), branch: br, refVersion: refVer, checks };
+    const result = { ok: true, overall, checkedAt: new Date().toISOString(), branch: br, refVersion: refVer, checks };
+    doctorCache.set(workspaceRoot, { data: result, expiresAt: Date.now() + CACHE_TTL_MS });
+    return result;
 }
 
 // =========================================================================
@@ -199,12 +208,23 @@ export async function getCommitDetail(workspaceRoot, sha) {
     return { ok: true, hash, author, date, subject, files };
 }
 
-export async function getGitGraph(workspaceRoot, limit = 36) {
-    const cap = Math.max(10, Math.min(80, Number(limit) || 36));
-    const [brRes, aheadRes, logRes] = await Promise.all([
-        runQuick("git", ["rev-parse", "--abbrev-ref", "HEAD"], workspaceRoot, { timeout: 4000 }),
-        runQuick("git", ["rev-list", "--left-right", "--count", "@{upstream}...HEAD"], workspaceRoot, { timeout: 4000 }),
-        runQuick("git", ["log", "--all", "--topo-order", `-n`, String(cap), "--format=%H%x1f%h%x1f%P%x1f%D%x1f%an%x1f%ar%x1f%s"], workspaceRoot, { timeout: 6000 }),
+export async function getGitGraph(workspaceRoot, { limit = 35, skip = 0, scope = "active" } = {}) {
+    // Streaming --date-order + --max-count + --skip stays <20ms even on 50,000+ commit monorepos
+    // (unlike --all --topo-order which buffers the entire repo DAG before emitting commit #1).
+    const cap = Math.max(10, Math.min(100, Number(limit) || 35));
+    const offset = Math.max(0, Number(skip) || 0);
+    const refArgs = scope === "all" ? ["--all"] : ["--branches", "--remotes=origin", "HEAD"];
+
+    const [brRes, aheadRes, statusRes, logRes] = await Promise.all([
+        runQuick("git", ["rev-parse", "--abbrev-ref", "HEAD"], workspaceRoot, { timeout: 3000 }),
+        runQuick("git", ["rev-list", "--left-right", "--count", "@{upstream}...HEAD"], workspaceRoot, { timeout: 3000 }),
+        runQuick("git", ["status", "--short"], workspaceRoot, { timeout: 3000 }),
+        runQuick(
+            "git",
+            ["log", ...refArgs, "--date-order", `--skip=${offset}`, `--max-count=${cap + 1}`, "--format=%H%x1f%h%x1f%P%x1f%D%x1f%an%x1f%ar%x1f%s"],
+            workspaceRoot,
+            { timeout: 5000 }
+        ),
     ]);
 
     const branch = brRes.stdout || "main";
@@ -216,17 +236,19 @@ export async function getGitGraph(workspaceRoot, limit = 36) {
         ahead = Number(parts[1]) || 0;
     }
 
-    // Collect SHAs ahead of upstream so outgoing commits render in VS Code Blue (#3794ff)
+    // Bounded outgoing check (max 200 commits) so even huge unpushed branches stay O(1)
     const outgoingSet = new Set();
     if (ahead > 0) {
-        const outRes = await runQuick("git", ["rev-list", "@{upstream}..HEAD"], workspaceRoot, { timeout: 4000 });
+        const outRes = await runQuick("git", ["rev-list", "--max-count=200", "@{upstream}..HEAD"], workspaceRoot, { timeout: 3000 });
         if (outRes.ok) {
             for (const h of outRes.stdout.split(/\r?\n/).filter(Boolean)) outgoingSet.add(h.trim());
         }
     }
 
+    const rawLines = (logRes.stdout || "").split(/\r?\n/).filter(Boolean);
+    const hasMore = rawLines.length > cap;
     const commits = [];
-    for (const line of (logRes.stdout || "").split(/\r?\n/).filter(Boolean)) {
+    for (const line of rawLines.slice(0, cap)) {
         const [hash, shortHash, parentsRaw, refsRaw, author, relDate, subject] = line.split("\x1f");
         if (!hash) continue;
         const parents = (parentsRaw || "").trim() ? parentsRaw.trim().split(/\s+/) : [];
@@ -253,27 +275,27 @@ export async function getGitGraph(workspaceRoot, limit = 36) {
         });
     }
 
-    return { ok: true, branch, ahead, behind, commits };
+    const modifiedFiles = (statusRes.stdout || "").split(/\r?\n/).filter(Boolean);
+    return { ok: true, branch, ahead, behind, skip: offset, limit: cap, hasMore, scope, modifiedFiles, commits };
 }
 
-export async function getWorkflowCockpit(workspaceRoot) {
-    const [graph, statusRes, issuesRes, prsRes] = await Promise.all([
-        getGitGraph(workspaceRoot, 36),
-        runQuick("git", ["status", "--short"], workspaceRoot, { timeout: 4000 }),
-        runQuick("gh", ["issue", "list", "--state", "open", "--limit", "10", "--json", "number,title,labels"], workspaceRoot, { timeout: 8000 }),
-        runQuick("gh", ["pr", "list", "--state", "open", "--limit", "10", "--json", "number,title,headRefName,isDraft"], workspaceRoot, { timeout: 8000 }),
+export async function getGitHubOverview(workspaceRoot, { force = false } = {}) {
+    const cached = githubCache.get(workspaceRoot);
+    if (!force && cached && cached.expiresAt > Date.now()) {
+        return cached.data;
+    }
+    const [brRes, issuesRes, prsRes] = await Promise.all([
+        runQuick("git", ["rev-parse", "--abbrev-ref", "HEAD"], workspaceRoot, { timeout: 3000 }),
+        runQuick("gh", ["issue", "list", "--state", "open", "--limit", "12", "--json", "number,title,labels"], workspaceRoot, { timeout: 7000 }),
+        runQuick("gh", ["pr", "list", "--state", "open", "--limit", "12", "--json", "number,title,headRefName,isDraft"], workspaceRoot, { timeout: 7000 }),
     ]);
 
-    const branch = graph.branch || "main";
-    const recentCommits = graph.commits.slice(0, 8).map((c) => ({ sha: c.shortHash, message: c.subject }));
-    const modifiedFiles = (statusRes.stdout || "").split(/\r?\n/).filter(Boolean);
-
+    const branch = brRes.stdout || "main";
     let openIssues = [];
     let openPrs = [];
     try { if (issuesRes.ok && issuesRes.stdout) openIssues = JSON.parse(issuesRes.stdout); } catch { /* ignore */ }
     try { if (prsRes.ok && prsRes.stdout) openPrs = JSON.parse(prsRes.stdout); } catch { /* ignore */ }
 
-    // Smart Next-Action recommendation
     const actions = [];
     if (branch === "main") {
         if (openIssues.some((i) => (i.labels || []).some((l) => l.name === "tdd-request"))) {
@@ -291,26 +313,33 @@ export async function getWorkflowCockpit(workspaceRoot) {
         actions.push({ label: `Review PR #${openPrs[0].number} (/start-review)`, prompt: `/start-review #${openPrs[0].number}`, primary: false });
     }
 
-    return {
+    const result = {
         ok: true,
         branch,
+        openIssues: openIssues.map((i) => ({ number: i.number, title: i.title, labels: (i.labels || []).map((l) => l.name) })),
+        openPrs: openPrs.map((p) => ({ number: p.number, title: p.title, branch: p.headRefName, draft: Boolean(p.isDraft) })),
+        recommendedActions: actions,
+    };
+    githubCache.set(workspaceRoot, { data: result, expiresAt: Date.now() + CACHE_TTL_MS });
+    return result;
+}
+
+export async function getWorkflowCockpit(workspaceRoot, { force = false } = {}) {
+    const [graph, gh] = await Promise.all([
+        getGitGraph(workspaceRoot, { limit: 35, skip: 0 }),
+        getGitHubOverview(workspaceRoot, { force }),
+    ]);
+    return {
+        ok: true,
+        branch: graph.branch,
         ahead: graph.ahead,
         behind: graph.behind,
         gitGraph: graph,
-        modifiedFiles,
-        recentCommits,
-        openIssues: openIssues.map((i) => ({
-            number: i.number,
-            title: i.title,
-            labels: (i.labels || []).map((l) => l.name),
-        })),
-        openPrs: openPrs.map((p) => ({
-            number: p.number,
-            title: p.title,
-            branch: p.headRefName,
-            draft: Boolean(p.isDraft),
-        })),
-        recommendedActions: actions,
+        modifiedFiles: graph.modifiedFiles,
+        recentCommits: graph.commits.slice(0, 8).map((c) => ({ sha: c.shortHash, message: c.subject })),
+        openIssues: gh.openIssues,
+        openPrs: gh.openPrs,
+        recommendedActions: gh.recommendedActions,
     };
 }
 

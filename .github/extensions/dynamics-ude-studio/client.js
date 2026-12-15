@@ -101,14 +101,17 @@
     return map[axType] || axType;
   }
 
+  const XPP_TOKEN_RE = /(\/\/\/[^\n]*|\/\/[^\n]*)|(&quot;[^&\n]*?&quot;|&#39;[^&\n]*?&#39;)|(\[[A-Za-z0-9_(),\s"':.]+\])|\b(public|private|protected|final|static|void|boolean|int|str|real|container|class|extends|implements|return|if|else|for|while|select|firstonly|from|where|ttsbegin|ttscommit|next|new|true|false|const|this|super|throw|try|catch)\b|\b(CustTable|SalesTable|CustCustomerV3Entity|CustVendorBlocked|SysTestCase|NoYes|DirPartyType|CustAccount|CustGroupId|TaxGroup)\b/g;
+
   function highlightXpp(code) {
-    let s = esc(code || "");
-    s = s.replace(/(\/\/\/.*|\/\/.*)/g, '<span class="cmt">$1</span>');
-    s = s.replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g, '<span class="str">$1</span>');
-    s = s.replace(/(\[[A-Za-z0-9_(),\s"':.]+\])/g, '<span class="attr">$1</span>');
-    s = s.replace(/\b(public|private|protected|final|static|void|boolean|int|str|real|container|class|extends|implements|return|if|else|for|while|select|firstonly|from|where|ttsbegin|ttscommit|next|new|true|false|const|this|super|throw|try|catch)\b/g, '<span class="kw">$1</span>');
-    s = s.replace(/\b(CustTable|SalesTable|CustCustomerV3Entity|CustVendorBlocked|MYFSampleTier|SysTestCase|NoYes|DirPartyType|CustAccount|CustGroupId|TaxGroup)\b/g, '<span class="ty">$1</span>');
-    return s;
+    return esc(code || "").replace(XPP_TOKEN_RE, (m, cmt, str, attr, kw, ty) => {
+      if (cmt) return '<span class="cmt">' + cmt + "</span>";
+      if (str) return '<span class="str">' + str + "</span>";
+      if (attr) return '<span class="attr">' + attr + "</span>";
+      if (kw) return '<span class="kw">' + kw + "</span>";
+      if (ty) return '<span class="ty">' + ty + "</span>";
+      return m;
+    });
   }
 
   const CLASSIC_CATEGORY_ORDER = [
@@ -2056,11 +2059,11 @@
     sidebarCollapsed = !sidebarCollapsed;
     syncContextualSidebar();
   });
-  document.getElementById("btn-pp-refresh")?.addEventListener("click", () => loadAll(false));
+  document.getElementById("btn-pp-refresh")?.addEventListener("click", () => loadAll(false, true));
   document.getElementById("btn-vm-model").addEventListener("click", () => patchState({ viewMode: "model" }));
   document.getElementById("btn-vm-classic").addEventListener("click", () => patchState({ viewMode: "classic" }));
   document.getElementById("btn-vm-project")?.addEventListener("click", () => patchState({ viewMode: "project" }));
-  document.getElementById("btn-refresh").addEventListener("click", () => loadAll(false));
+  document.getElementById("btn-refresh").addEventListener("click", () => loadAll(false, true));
   aotFilterEl.addEventListener("input", (e) => {
     const val = e.target.value;
     data.state.aotFilter = val;

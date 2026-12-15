@@ -411,44 +411,83 @@ export function renderStudioHtml() {
   .pp-card-body { padding: 12px; }
   .pp-hero-sub { font-size: 11.5px; color: #9e9e9e; margin-bottom: 10px; }
 
-  /* Morning Doctor Visual Dashboard & VS Code Native Git Graph */
+  /* Morning Doctor Visual Dashboard & VS Code Native Git Graph (Full-Height Responsive Flex) */
+  .cockpit-shell {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+    padding: 12px 14px; gap: 10px; overflow: hidden;
+  }
   .doc-hero {
-    display: flex; align-items: center; gap: 18px;
-    padding: 14px 16px; border-radius: 6px; margin-bottom: 12px;
+    flex-shrink: 0;
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 16px; border-radius: 6px;
     background: linear-gradient(135deg, #23272e 0%, #1e2329 100%);
     border: 1px solid #343a44;
   }
   .doc-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
-    gap: 10px; margin-bottom: 14px;
+    flex-shrink: 0;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (min-width: 1380px) {
+    .doc-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+  @media (max-width: 780px) {
+    .doc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-height: 620px) {
+    .cockpit-shell { overflow-y: auto; }
+    .cockpit-lower { min-height: 320px; }
+  }
+  .cockpit-lower {
+    flex: 1; min-height: 200px;
+    display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+    gap: 12px; overflow: hidden;
+  }
+  @media (max-width: 760px) {
+    .cockpit-lower { grid-template-columns: 1fr; overflow-y: auto; }
+  }
+  .cockpit-pane {
+    height: 100%; min-height: 0; margin-bottom: 0 !important;
+    display: flex; flex-direction: column;
+  }
+  .cockpit-pane-scroll {
+    flex: 1; min-height: 0; overflow-y: auto;
   }
   .doc-card {
     background: #252526; border: 1px solid #333333; border-radius: 5px;
-    border-top: 2px solid #73c991; padding: 10px 12px;
-    display: flex; flex-direction: column; gap: 6px;
+    border-top: 2px solid #73c991; padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 4px;
     transition: border-color 0.15s ease, background 0.15s ease;
   }
   .doc-card:hover { background: #2a2d2e; }
   .doc-card.warn { border-top-color: #cca700; }
   .doc-card.fail { border-top-color: #f14c4c; }
-  .doc-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .doc-card-title { display: flex; align-items: center; gap: 7px; font-weight: 600; color: #ffffff; font-size: 12.2px; }
-  .doc-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-  .doc-card-detail { font-size: 11.5px; color: #b4b4b4; word-break: break-word; }
-  .doc-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 4px; }
+  .doc-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .doc-card-title { display: flex; align-items: center; gap: 6px; font-weight: 600; color: #ffffff; font-size: 12px; min-width: 0; }
+  .doc-card-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .doc-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .doc-card-detail { font-size: 11.2px; color: #b4b4b4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .doc-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 3px; }
 
   .gg-wrap { background: #1e1e1e; font-size: 12px; user-select: none; }
   .gg-outgoing-bar {
+    position: sticky; top: 0; z-index: 2;
     display: flex; align-items: center; gap: 8px; padding: 5px 10px;
-    background: rgba(55, 148, 255, 0.08); border-bottom: 1px solid #2b2b2b;
+    background: #1d2838; border-bottom: 1px solid #2b3a50;
     color: #9cdcfe; font-size: 11.5px;
   }
   .gg-row {
     display: flex; align-items: center; height: 24px; padding-right: 10px;
     cursor: pointer; border-bottom: 1px solid transparent;
+    content-visibility: auto; contain-intrinsic-size: 24px;
   }
   .gg-row:hover { background: #2a2d2e; }
   .gg-row.selected { background: #04395e; }
+  .gg-load-more {
+    width: 100%; padding: 7px 12px; background: #252526; border: none; border-top: 1px solid #333333;
+    color: #3794ff; font-size: 11.5px; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .gg-load-more:hover { background: #2a2d2e; color: #75beff; }
   .gg-svg-col { flex-shrink: 0; display: flex; align-items: center; }
   .gg-main {
     flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;

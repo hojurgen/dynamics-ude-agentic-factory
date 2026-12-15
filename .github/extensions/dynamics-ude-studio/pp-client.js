@@ -58,9 +58,12 @@
     transFilter: "",
     // 12. PCF / Canvas / GenPage
     procode: null,
-    // DX Flow: Morning Doctor + Workflow Cockpit
+    // DX Flow: Morning Doctor + Workflow Cockpit (independent progressive state)
     doctor: null,
-    cockpit: null,
+    gitGraph: null,
+    gitScope: "active", // active | all
+    github: null,
+    cockpitLoading: false,
     selectedCommitSha: "",
     commitDetail: null,
     doctorFixMsg: "",
@@ -1008,15 +1011,25 @@
   // =========================================================================
   // WORKFLOW COCKPIT & MORNING DOCTOR TAB
   // =========================================================================
+  function applyDoctorBadge(doc) {
+    const pill = document.getElementById("doctor-pill");
+    if (!pill || !doc) return;
+    const color = doc.overall === "pass" ? "#73c991" : doc.overall === "warn" ? "#cca700" : "#f14c4c";
+    const label = doc.overall === "pass" ? "Healthy" : doc.overall === "warn" ? "Warnings" : "Action Needed";
+    pill.innerHTML = `<span style="color:${color}">●</span> Doctor: ${label}`;
+  }
+
   async function refreshDoctorBadge(api) {
+    if (st.doctor) {
+      applyDoctorBadge(st.doctor);
+      return;
+    }
     const pill = document.getElementById("doctor-pill");
     if (!pill) return;
     try {
       const doc = await api("/api/dx/doctor");
       st.doctor = doc;
-      const color = doc.overall === "pass" ? "#73c991" : doc.overall === "warn" ? "#cca700" : "#f14c4c";
-      const label = doc.overall === "pass" ? "Healthy" : doc.overall === "warn" ? "Warnings" : "Action Needed";
-      pill.innerHTML = `<span style="color:${color}">●</span> Doctor: ${label}`;
+      applyDoctorBadge(doc);
     } catch {
       pill.textContent = "● Doctor";
     }
@@ -1200,20 +1213,25 @@
         `</div>`;
       }
     }
+    if (graph.hasMore) {
+      html += `<button class="gg-load-more" id="btn-gg-more">Load 35 more commits… (${graph.commits.length} loaded)</button>`;
+    }
     html += "</div>";
     return html;
   }
 
   function renderCockpitTab(ctx) {
     const { editorEl, api, setStatus, askChat } = ctx;
-    const rerender = () => renderCockpitTab(ctx);
+    const rerender = () => {
+      if (ctx.data?.state?.tab === "cockpit") renderCockpitTab(ctx);
+    };
     const doc = st.doctor;
-    const cp = st.cockpit;
+    const gg = st.gitGraph;
+    const gh = st.github;
 
-    let doctorHtml = '<div style="color:#8b8b8b;padding:10px">Running Morning Doctor preflight…</div>';
+    let doctorHtml = '<div class="doc-hero" style="color:#8b8b8b">Running Morning Doctor preflight…</div>';
     if (doc) {
       const statusText = doc.overall === "pass" ? "All Systems Ready for Development" : doc.overall === "warn" ? "Ready with Minor Warnings" : "Environment Needs Attention";
-      const statusColor = doc.overall === "pass" ? "#73c991" : doc.overall === "warn" ? "#cca700" : "#f14c4c";
       doctorHtml =
         '<div class="doc-hero">' +
           renderReadinessGauge(doc) +
@@ -1225,12 +1243,12 @@
             '<div style="font-size:12px;color:#9e9e9e;margin-top:3px;display:flex;gap:14px;flex-wrap:wrap">' +
               '<span>Branch: <code>' + esc(doc.branch) + '</code></span>' +
               (doc.refVersion ? '<span>F&amp;O Metadata: <code>' + esc(doc.refVersion) + '</code></span>' : "") +
-              (cp && cp.ahead > 0 ? '<span style="color:#75beff">↑ ' + cp.ahead + ' outgoing commit(s)</span>' : "") +
+              (gg && gg.ahead > 0 ? '<span style="color:#75beff">↑ ' + gg.ahead + ' outgoing</span>' : "") +
               (st.doctorFixMsg ? '<span style="color:#73c991">✓ ' + esc(st.doctorFixMsg) + '</span>' : "") +
             '</div>' +
           '</div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-            (cp?.recommendedActions || []).map((a, idx) => '<button class="tb-btn' + (a.primary ? " primary" : "") + '" data-cp-act="' + idx + '">' + esc(a.label) + "</button>").join("") +
+            (gh?.recommendedActions || []).map((a, idx) => '<button class="tb-btn' + (a.primary ? " primary" : "") + '" data-cp-act="' + idx + '">' + esc(a.label) + "</button>").join("") +
           '</div>' +
         '</div>' +
         '<div class="doc-grid">' +
@@ -1239,10 +1257,10 @@
             const badgeCls = c.status === "pass" ? "badge-ok" : c.status === "warn" ? "badge-warn" : "badge-fail";
             return '<div class="doc-card ' + esc(c.status) + '">' +
               '<div class="doc-card-top">' +
-                '<div class="doc-card-title">' + (DOC_ICONS[c.id] || "") + '<span>' + esc(c.name) + '</span></div>' +
-                '<span class="badge ' + badgeCls + '" style="display:inline-flex;align-items:center;gap:4px"><span class="doc-dot" style="background:' + dotColor + '"></span>' + c.status.toUpperCase() + '</span>' +
+                '<div class="doc-card-title" title="' + esc(c.name) + '">' + (DOC_ICONS[c.id] || "") + '<span>' + esc(c.name) + '</span></div>' +
+                '<span class="badge ' + badgeCls + '" style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0"><span class="doc-dot" style="background:' + dotColor + '"></span>' + c.status.toUpperCase() + '</span>' +
               '</div>' +
-              '<div class="doc-card-detail">' + esc(c.detail) + '</div>' +
+              '<div class="doc-card-detail" title="' + esc(c.detail) + '">' + esc(c.detail) + '</div>' +
               '<div class="doc-card-foot">' +
                 (c.fixHint
                   ? '<span style="font-size:10.5px;color:#8b8b8b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(c.fixHint) + '">' + esc(c.fixHint) + '</span>'
@@ -1259,32 +1277,34 @@
     editorEl.innerHTML =
       '<div class="editor-tabbar"><div class="editor-tabs"><div class="ed-tab"><span>Workflow Cockpit · Morning Doctor &amp; Git Graph</span></div></div>' +
       '<div class="editor-toolbar"><button class="tb-btn primary" id="btn-refresh-cockpit">↻ Refresh</button></div></div>' +
-      '<div class="panel-scroll">' +
+      '<div class="cockpit-shell">' +
         doctorHtml +
-        '<div style="display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);gap:12px;align-items:start">' +
-          '<div class="pp-card">' +
-            '<div class="pp-card-head"><span>Git Source Control Graph</span><span style="display:flex;gap:6px;align-items:center">' +
-              (cp?.gitGraph ? '<span class="badge badge-blue">' + esc(cp.gitGraph.branch) + '</span><span style="font-size:11px;color:#8b8b8b">Click any commit for changed files</span>' : "") +
+        '<div class="cockpit-lower">' +
+          '<div class="pp-card cockpit-pane">' +
+            '<div class="pp-card-head"><span>Git Source Control Graph</span><span style="display:flex;gap:5px;align-items:center">' +
+              '<button class="tb-btn' + (st.gitScope === "active" ? " active" : "") + '" data-gg-scope="active" title="Local &amp; origin branches (fast)">Active</button>' +
+              '<button class="tb-btn' + (st.gitScope === "all" ? " active" : "") + '" data-gg-scope="all" title="All refs &amp; tags">All Refs</button>' +
+              (gg ? '<span class="badge badge-blue">' + esc(gg.branch) + ' · ' + gg.commits.length + '</span>' : "") +
             '</span></div>' +
-            '<div style="max-height:460px;overflow-y:auto">' + (cp ? renderVsCodeGitGraph(cp.gitGraph) : '<div style="padding:12px;color:#8b8b8b">Loading Git Graph…</div>') + '</div>' +
+            '<div class="cockpit-pane-scroll">' + (gg ? renderVsCodeGitGraph(gg) : '<div style="padding:12px;color:#8b8b8b">Loading Git Graph…</div>') + '</div>' +
           '</div>' +
-          '<div class="pp-card">' +
+          '<div class="pp-card cockpit-pane">' +
             '<div class="pp-card-head"><span>Open Pull Requests &amp; Issues</span>' +
-              (cp ? '<span class="badge badge-teal">' + cp.openPrs.length + ' PRs · ' + cp.openIssues.length + ' Issues</span>' : "") +
+              (gh ? '<span class="badge badge-teal">' + gh.openPrs.length + ' PRs · ' + gh.openIssues.length + ' Issues</span>' : "") +
             '</div>' +
-            '<div class="pp-card-body" style="padding:8px 10px">' +
-            (!cp
+            '<div class="cockpit-pane-scroll" style="padding:8px 10px">' +
+            (!gh
               ? '<div style="color:#8b8b8b">Loading GitHub PRs &amp; Issues…</div>'
-              : (cp.openPrs.length === 0 && cp.openIssues.length === 0
+              : (gh.openPrs.length === 0 && gh.openIssues.length === 0
                   ? '<div style="color:#8b8b8b">No open PRs or issues.</div>'
-                  : cp.openPrs.map((p) =>
+                  : gh.openPrs.map((p) =>
                       '<div style="padding:7px 8px;border:1px solid #333;border-left:3px solid #4ec9b0;border-radius:4px;margin-bottom:6px;background:#1e1e1e">' +
                         '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><span class="badge badge-teal">PR #' + p.number + '</span><button class="tb-btn" data-pr-rev="' + p.number + '">Review</button></div>' +
                         '<div style="color:#fff;font-size:12px;font-weight:600;margin-top:4px">' + esc(p.title) + '</div>' +
                         '<div style="margin-top:2px"><code>' + esc(p.branch) + '</code></div>' +
                       '</div>'
                     ).join("") +
-                    cp.openIssues.map((i) =>
+                    gh.openIssues.map((i) =>
                       '<div style="padding:7px 8px;border:1px solid #333;border-left:3px solid #3794ff;border-radius:4px;margin-bottom:6px;background:#1e1e1e">' +
                         '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><span class="badge badge-blue">#' + i.number + '</span><span>' + i.labels.map((l) => '<span class="badge">' + esc(l) + '</span>').join(" ") + '</span></div>' +
                         '<div style="color:#e2e2e2;font-size:12px;margin-top:4px">' + esc(i.title) + '</div>' +
@@ -1294,19 +1314,48 @@
         '</div>' +
       "</div>";
 
-    const loadBoth = async () => {
-      setStatus("Running Morning Doctor & Git Graph…");
-      const [d, c] = await Promise.all([api("/api/dx/doctor"), api("/api/dx/cockpit")]);
-      st.doctor = d;
-      st.cockpit = c;
-      await refreshDoctorBadge(api);
-      rerender();
-      setStatus("Cockpit, Morning Doctor & Git Graph updated.");
+    // Progressive independent fetches: Git Graph renders in ~20ms without waiting on az/pac/gh!
+    const loadProgressive = (force = false) => {
+      st.cockpitLoading = true;
+      const fq = force ? "?force=1" : "";
+      api(`/api/dx/git-graph?limit=35&skip=0&scope=${st.gitScope}`).then((g) => {
+        st.gitGraph = g;
+        rerender();
+      }).catch(() => {});
+      api(`/api/dx/doctor${fq}`).then((d) => {
+        st.doctor = d;
+        applyDoctorBadge(d);
+        rerender();
+      }).catch(() => {});
+      api(`/api/dx/github${fq}`).then((g) => {
+        st.github = g;
+        st.cockpitLoading = false;
+        rerender();
+        setStatus("Cockpit, Morning Doctor & Git Graph ready.");
+      }).catch(() => { st.cockpitLoading = false; });
     };
 
-    document.getElementById("btn-refresh-cockpit")?.addEventListener("click", loadBoth);
+    document.getElementById("btn-refresh-cockpit")?.addEventListener("click", () => {
+      setStatus("Refreshing Morning Doctor, Git Graph & GitHub…");
+      loadProgressive(true);
+    });
+    editorEl.querySelectorAll("[data-gg-scope]").forEach((b) => b.addEventListener("click", async () => {
+      st.gitScope = b.dataset.ggScope;
+      st.gitGraph = await api(`/api/dx/git-graph?limit=35&skip=0&scope=${st.gitScope}`);
+      rerender();
+    }));
+    document.getElementById("btn-gg-more")?.addEventListener("click", async () => {
+      if (!st.gitGraph) return;
+      const next = await api(`/api/dx/git-graph?limit=35&skip=${st.gitGraph.commits.length}&scope=${st.gitScope}`);
+      if (next.ok && next.commits?.length) {
+        const seen = new Set(st.gitGraph.commits.map((c) => c.hash));
+        for (const c of next.commits) { if (!seen.has(c.hash)) st.gitGraph.commits.push(c); }
+        st.gitGraph.hasMore = next.hasMore;
+        rerender();
+      }
+    });
     editorEl.querySelectorAll("[data-cp-act]").forEach((b) => b.addEventListener("click", () => {
-      const a = st.cockpit?.recommendedActions?.[Number(b.dataset.cpAct)];
+      const a = st.github?.recommendedActions?.[Number(b.dataset.cpAct)];
       if (a) askChat(a.prompt);
     }));
     editorEl.querySelectorAll("[data-pr-rev]").forEach((b) => b.addEventListener("click", () => {
@@ -1318,7 +1367,7 @@
       setStatus(`Running ${fixId}…`);
       const res = await api("/api/dx/doctor-fix", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fixId, confirm: true }) });
       st.doctorFixMsg = res.message || res.error || "Done";
-      await loadBoth();
+      loadProgressive(true);
     }));
     editorEl.querySelectorAll("[data-doc-fix]").forEach((b) => b.addEventListener("click", () => {
       const c = st.doctor?.checks?.[Number(b.dataset.docFix)];
@@ -1341,7 +1390,7 @@
       if (d) askChat(`Explain commit ${d.hash.slice(0, 7)} ("${d.subject}") and its ${d.files.length} changed file(s): ${d.files.slice(0, 10).map((f) => f.path).join(", ")}`);
     });
 
-    if (!cp || !doc) loadBoth();
+    if ((!gg || !doc || !gh) && !st.cockpitLoading) loadProgressive(false);
   }
 
   window.UdeStudioPP = {

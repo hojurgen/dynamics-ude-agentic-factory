@@ -15,6 +15,8 @@ import manifest from "./extension.json" with { type: "json" };
 import { XppDebuggerManager } from "./debugger.mjs";
 import {
     getCommitDetail,
+    getGitGraph,
+    getGitHubOverview,
     getWorkflowCockpit,
     parseXppDiagnostics,
     runDevDoctor,
@@ -157,6 +159,7 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
         refSearchResults: null,
         findRefsResult: null,
         fetchXmlResult: null,
+        snapshotCache: null,
         vscodeHost: caps.host,
         vscodeCanOpen: caps.canOpen,
         vscodeCaps: {
@@ -177,6 +180,7 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
 
     // Watch custom X++ metadata & unpacked Power Platform solutions for live Chat -> Canvas refresh
     const scheduleRefresh = (changedRelPath = "") => {
+        entry.snapshotCache = null;
         if (entry.watchTimer) clearTimeout(entry.watchTimer);
         entry.watchTimer = setTimeout(async () => {
             try {
@@ -281,21 +285,25 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
             }
 
             if (req.method === "GET" && u.pathname === "/api/snapshot") {
-                const [aot, powerPlatform, debugPrereqs] = await Promise.all([
-                    scanCustomAot(entry.workspaceRoot),
-                    scanPowerPlatformSolutions(entry.workspaceRoot),
-                    entry.debugger.checkPrerequisites(),
-                ]);
+                const force = u.searchParams.get("force") === "1";
+                if (force || !entry.snapshotCache || Date.now() - entry.snapshotCache.at > 15_000) {
+                    const [aot, powerPlatform, debugPrereqs] = await Promise.all([
+                        scanCustomAot(entry.workspaceRoot),
+                        scanPowerPlatformSolutions(entry.workspaceRoot),
+                        entry.debugger.checkPrerequisites(),
+                    ]);
+                    entry.snapshotCache = { at: Date.now(), aot, powerPlatform, debugPrereqs };
+                }
                 sendJson(res, 200, {
                     state: entry.state,
-                    aot,
-                    powerPlatform,
+                    aot: entry.snapshotCache.aot,
+                    powerPlatform: entry.snapshotCache.powerPlatform,
                     refResult: entry.refResult,
                     refSearchResults: entry.refSearchResults,
                     findRefsResult: entry.findRefsResult,
                     fetchXmlResult: entry.fetchXmlResult,
                     debug: entry.debugger.getSnapshot(),
-                    debugPrereqs,
+                    debugPrereqs: entry.snapshotCache.debugPrereqs,
                     vscodeCanOpen: entry.vscodeCanOpen,
                     vscodeCaps: entry.vscodeCaps,
                 });
@@ -631,12 +639,26 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
 
             // === Dev-Flow DX Smoothness Endpoints ===
             if (req.method === "GET" && u.pathname === "/api/dx/doctor") {
-                const result = await runDevDoctor(entry.workspaceRoot);
+                const result = await runDevDoctor(entry.workspaceRoot, { force: u.searchParams.get("force") === "1" });
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/dx/git-graph") {
+                const result = await getGitGraph(entry.workspaceRoot, {
+                    limit: Number(u.searchParams.get("limit") || 35),
+                    skip: Number(u.searchParams.get("skip") || 0),
+                    scope: u.searchParams.get("scope") === "all" ? "all" : "active",
+                });
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/dx/github") {
+                const result = await getGitHubOverview(entry.workspaceRoot, { force: u.searchParams.get("force") === "1" });
                 sendJson(res, 200, result);
                 return;
             }
             if (req.method === "GET" && u.pathname === "/api/dx/cockpit") {
-                const result = await getWorkflowCockpit(entry.workspaceRoot);
+                const result = await getWorkflowCockpit(entry.workspaceRoot, { force: u.searchParams.get("force") === "1" });
                 sendJson(res, 200, result);
                 return;
             }

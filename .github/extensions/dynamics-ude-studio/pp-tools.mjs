@@ -14,6 +14,7 @@ import { loadWorkspaceEnv } from "./metadata.mjs";
 
 const execFileAsync = promisify(execFile);
 const tokenCache = new Map();
+const tokenInFlight = new Map();
 
 function azExe() {
     return process.platform === "win32" ? "az.cmd" : "az";
@@ -46,15 +47,25 @@ async function getAccessToken(resourceUrl) {
     }
     const cached = tokenCache.get(clean);
     if (cached && cached.expiresAt > Date.now() + 60_000) return cached.token;
-    const { stdout } = await execFileAsync(
+    if (tokenInFlight.has(clean)) return await tokenInFlight.get(clean);
+
+    const promise = execFileAsync(
         azExe(),
         ["account", "get-access-token", "--resource", clean, "--query", "accessToken", "-o", "tsv"],
         { timeout: 25000, maxBuffer: 1024 * 1024, windowsHide: true, shell: process.platform === "win32" }
-    );
-    const token = stdout.trim();
-    if (!token) throw new Error("Empty Entra ID token. Run `az login` first.");
-    tokenCache.set(clean, { token, expiresAt: Date.now() + 5 * 60_000 });
-    return token;
+    )
+        .then(({ stdout }) => {
+            const token = stdout.trim();
+            if (!token) throw new Error("Empty Entra ID token. Run `az login` first.");
+            tokenCache.set(clean, { token, expiresAt: Date.now() + 10 * 60_000 });
+            return token;
+        })
+        .finally(() => {
+            tokenInFlight.delete(clean);
+        });
+
+    tokenInFlight.set(clean, promise);
+    return await promise;
 }
 
 async function dvFetch(workspaceRoot, relativePath, { method = "GET", body = null, extraHeaders = {} } = {}) {

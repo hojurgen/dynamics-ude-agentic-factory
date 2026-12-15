@@ -69,6 +69,19 @@ export function renderStudioHtml() {
     color: var(--vsc-text-bright);
     border-left-color: var(--vsc-blue);
   }
+  .act-btn.pp-act[aria-selected="true"] {
+    border-left-color: #4ec9b0;
+    color: #4ec9b0;
+  }
+  .act-btn.pp-act .act-badge { background: #2c8f7a; }
+  .act-sep {
+    width: 26px; margin: 5px 0 2px; border-top: 1px solid #303030;
+    padding-top: 3px; text-align: center;
+    font-size: 8.5px; font-weight: 700; letter-spacing: 0.06em;
+    color: #6f7680; user-select: none;
+  }
+  .act-sep.fno { color: #569cd6; }
+  .act-sep.pp { color: #4ec9b0; }
   .act-btn svg { width: 18px; height: 18px; }
   .act-badge {
     position: absolute; right: 5px; bottom: 5px;
@@ -523,38 +536,47 @@ export function renderStudioHtml() {
 <body>
 <div class="workbench">
   <div class="wb-body">
-    <!-- Far-Left VS Code Activity Bar -->
+    <!-- Far-Left Balanced Activity Bar: 3 Shared UDE · 3 F&O (Blue) · 3 Power Platform (Teal) -->
     <nav class="actbar" role="tablist" aria-label="Dynamics UDE Studio views">
-      <button class="act-btn" role="tab" data-tab="cockpit" aria-selected="false" title="Workflow Cockpit &amp; Morning Doctor">
+      <div class="act-sep" style="border-top:none;margin-top:0;padding-top:1px">UDE</div>
+      <button class="act-btn" role="tab" data-tab="cockpit" aria-selected="false" title="Workflow Cockpit · Morning Doctor &amp; Git Graph">
         <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm0 1.2a5.3 5.3 0 1 1 0 10.6A5.3 5.3 0 0 1 8 2.7zm2.9 2.4L7.2 7.2 5.1 10.9l3.7-2.1 2.1-3.7z"/></svg>
       </button>
-      <button class="act-btn" role="tab" data-tab="aot" aria-selected="true" title="Application Explorer (AOT)">
+      <button class="act-btn" role="tab" data-tab="data" aria-selected="false" title="Unified Live Data Browser (F&amp;O OData + Dataverse)">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h12v12H2V2zm1.3 3v2h3.7V5H3.3zm4.8 0v2h4.6V5H8.1zM3.3 8v2h3.7V8H3.3zm4.8 0v2h4.6V8H8.1zm-4.8 3v1.7h3.7V11H3.3zm4.8 0v1.7h4.6V11H8.1z"/></svg>
+      </button>
+      <button class="act-btn" role="tab" data-tab="build" aria-selected="false" title="Build, Quality Gates &amp; UDE Deploy">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M13.4 4.3L6.5 11.2 2.6 7.3 4 5.9l2.5 2.5 5.5-5.5 1.4 1.4z"/></svg>
+      </button>
+
+      <div class="act-sep fno">F&amp;O</div>
+      <button class="act-btn" role="tab" data-tab="aot" aria-selected="true" title="F&amp;O Application Explorer (AOT &amp; Reference Metadata)">
         <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 2h5l1 1.5h7v10h-13V2zm1 1v9.5h11v-8H7l-1-1.5H2.5z"/></svg>
         <span class="act-badge" id="cnt-aot">0</span>
       </button>
-      <button class="act-btn" role="tab" data-tab="ref" aria-selected="false" title="Reference Metadata (Bounded)">
-        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.7 10.3l3.6 3.6-1.4 1.4-3.6-3.6a5.5 5.5 0 1 1 1.4-1.4zM6.5 10.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
-      </button>
-      <button class="act-btn" role="tab" data-tab="labels" aria-selected="false" title="Label Explorer & Editor">
+      <button class="act-btn" role="tab" data-tab="labels" aria-selected="false" title="F&amp;O Label Explorer &amp; Editor">
         <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h5.6l6.4 6.4-5.6 5.6L2 7.6V2zm3 2.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
         <span class="act-badge" id="cnt-labels">0</span>
-      </button>
-      <button class="act-btn" role="tab" data-tab="data" aria-selected="false" title="Live UDE Data Browser (F&O OData + Dataverse)">
-        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h12v12H2V2zm1.3 3v2h3.7V5H3.3zm4.8 0v2h4.6V5H8.1zM3.3 8v2h3.7V8H3.3zm4.8 0v2h4.6V8H8.1zm-4.8 3v1.7h3.7V11H3.3zm4.8 0v1.7h4.6V11H8.1z"/></svg>
       </button>
       <button class="act-btn" role="tab" data-tab="debug" aria-selected="false" title="X++ UDE Remote Debugger (DAP)">
         <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a2.5 2.5 0 0 1 2.4 1.8h1.8v1.2h-1.5v1.3h2.1v1.2h-2.1v1.3h1.5V10h-1.8A3 3 0 0 1 5.6 10H3.8V8.8h1.5V7.5H3.2V6.3h2.1V5H3.8V3.8h1.8A2.5 2.5 0 0 1 8 2zm-1.4 3v4a1.4 1.4 0 1 0 2.8 0V5H6.6z"/></svg>
         <span class="act-badge" id="cnt-bp" style="display:none;background:#e51400">0</span>
       </button>
-      <button class="act-btn" role="tab" data-tab="power_platform" aria-selected="false" title="Power Platform (Same-UDE Dataverse Solution)">
+
+      <div class="act-sep pp">PP</div>
+      <button class="act-btn pp-act" role="tab" data-tab="power_platform" data-pp-group="design" data-pp-jump="designer" aria-selected="false" title="Power Platform Solutions, MDA Designer &amp; Metadata Browser">
         <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5L14.5 5v6L8 14.5 1.5 11V5L8 1.5zm0 1.3L2.8 5.6 8 8.4l5.2-2.8L8 2.8zm-4.5 4v3.4L7.4 13V9.6L3.5 6.8zm9 0L8.6 9.6V13l3.9-2.8V6.8z"/></svg>
         <span class="act-badge" id="cnt-pp">0</span>
       </button>
-      <button class="act-btn" role="tab" data-tab="build" aria-selected="false" title="Build & Best-Practice Gates">
-        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M13.4 4.3L6.5 11.2 2.6 7.3 4 5.9l2.5 2.5 5.5-5.5 1.4 1.4z"/></svg>
+      <button class="act-btn pp-act" role="tab" data-tab="power_platform" data-pp-group="query" data-pp-jump="query" aria-selected="false" title="Dataverse FetchXML, SQL 4 CDS, Request Studio &amp; Codegen">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 3h12v1.6H2V3zm0 4h8v1.6H2V7zm0 4h5v1.6H2V11zm9.2-2.2l3.3 2.7-3.3 2.7V8.8z"/></svg>
       </button>
+      <button class="act-btn pp-act" role="tab" data-tab="power_platform" data-pp-group="ops" data-pp-jump="explorer" aria-selected="false" title="Power Platform Live Explorer, Traces, Layers, EnvVars &amp; Security">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5L13.5 3.8v4.1c0 3.4-2.3 5.8-5.5 6.8-3.2-1-5.5-3.4-5.5-6.8V3.8L8 1.5zm0 1.4L3.8 4.7v3.2c0 2.6 1.7 4.5 4.2 5.4 2.5-.9 4.2-2.8 4.2-5.4V4.7L8 2.9z"/></svg>
+      </button>
+
       <div class="act-spacer"></div>
-      <button class="act-btn" id="btn-toggle-side" title="Toggle Application Explorer Sidebar">
+      <button class="act-btn" id="btn-toggle-side" title="Toggle Explorer Sidebar">
         <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h12v12H2V2zm1 1v10h3V3H3zm4 0v10h6V3H7z"/></svg>
       </button>
     </nav>
@@ -567,6 +589,7 @@ export function renderStudioHtml() {
           <button class="icon-btn" id="btn-vm-model" title="Model View (by X++ Package/Model)" aria-pressed="true">M</button>
           <button class="icon-btn" id="btn-vm-classic" title="Classic View (by Element Category)" aria-pressed="false">C</button>
           <button class="icon-btn" id="btn-vm-project" title="Project / Story View (by Story ID &amp; Active Branch)" aria-pressed="false">P</button>
+          <button class="icon-btn" id="btn-open-ref" title="Bounded Reference Metadata Query (Get-XppMetadataView.ps1)"><svg viewBox="0 0 16 16" fill="currentColor" style="width:13px;height:13px"><path d="M11.7 10.3l3.6 3.6-1.4 1.4-3.6-3.6a5.5 5.5 0 1 1 1.4-1.4zM6.5 10.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></button>
           <button class="icon-btn" id="btn-refresh" title="Refresh Metadata">↻</button>
         </div>
       </div>

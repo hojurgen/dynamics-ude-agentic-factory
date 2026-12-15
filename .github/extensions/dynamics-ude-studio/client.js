@@ -302,8 +302,15 @@
   function updateChrome() {
     const cur = data?.state?.tab || "aot";
     document.querySelectorAll(".act-btn[data-tab]").forEach((b) => {
-      b.setAttribute("aria-selected", b.dataset.tab === cur ? "true" : "false");
+      if (b.dataset.tab === "power_platform") {
+        b.setAttribute("aria-selected", "false");
+      } else {
+        b.setAttribute("aria-selected", (b.dataset.tab === cur || (cur === "ref" && b.dataset.tab === "aot")) ? "true" : "false");
+      }
     });
+    if (cur === "power_platform" && window.UdeStudioPP) {
+      window.UdeStudioPP.syncPpActivitySelection();
+    }
     const vm = data?.state?.viewMode || "model";
     document.getElementById("btn-vm-model").setAttribute("aria-pressed", vm === "model" ? "true" : "false");
     document.getElementById("btn-vm-classic").setAttribute("aria-pressed", vm === "classic" ? "true" : "false");
@@ -2052,8 +2059,18 @@
 
   /* Bind persistent shell controls */
   document.getElementById("doctor-pill")?.addEventListener("click", () => patchState({ tab: "cockpit" }));
+  document.getElementById("btn-open-ref")?.addEventListener("click", () => patchState({ tab: "ref" }));
   document.querySelectorAll(".act-btn[data-tab]").forEach((b) => {
-    b.addEventListener("click", () => patchState({ tab: b.dataset.tab }));
+    b.addEventListener("click", () => {
+      if (b.dataset.tab === "power_platform" && b.dataset.ppJump && window.UdeStudioPP) {
+        window.UdeStudioPP.setPpSubTab(b.dataset.ppJump);
+        if (data?.state?.tab === "power_platform") {
+          renderPowerPlatformTab();
+          return;
+        }
+      }
+      patchState({ tab: b.dataset.tab });
+    });
   });
   document.getElementById("btn-toggle-side").addEventListener("click", () => {
     sidebarCollapsed = !sidebarCollapsed;

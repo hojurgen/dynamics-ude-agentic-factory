@@ -290,6 +290,7 @@
 
     const rerender = () => renderPowerPlatformStudio(ctx);
     renderPowerPlatformSidebar(ctx, groups, sols, sol, rerender);
+    syncPpActivitySelection();
     const activeTabMeta = groups.flatMap((g) => g.tabs).find((t) => t.id === st.ppSubTab) || groups[0].tabs[0];
     let body = "";
 
@@ -1393,9 +1394,25 @@
     if ((!gg || !doc || !gh) && !st.cockpitLoading) loadProgressive(false);
   }
 
+  function syncPpActivitySelection() {
+    const queryIds = new Set(["query", "request", "codegen"]);
+    const opsIds = new Set(["explorer", "traces", "layers", "envconns", "security", "flows", "auth", "alm"]);
+    const activeGroup = queryIds.has(st.ppSubTab) ? "query" : opsIds.has(st.ppSubTab) ? "ops" : "design";
+    document.querySelectorAll('.act-btn[data-tab="power_platform"]').forEach((b) => {
+      b.setAttribute("aria-selected", b.dataset.ppGroup === activeGroup ? "true" : "false");
+    });
+  }
+
+  function setPpSubTab(subId) {
+    if (subId) st.ppSubTab = subId;
+    syncPpActivitySelection();
+  }
+
   window.UdeStudioPP = {
     renderPowerPlatformStudio,
     renderCockpitTab,
     refreshDoctorBadge,
+    setPpSubTab,
+    syncPpActivitySelection,
   };
 })();

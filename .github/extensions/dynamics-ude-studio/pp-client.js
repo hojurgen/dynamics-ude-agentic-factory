@@ -1,0 +1,992 @@
+// Dynamics UDE Studio — Standalone Power Platform Visual Studio (12 tools) + Workflow Cockpit & Morning Doctor
+(function () {
+  "use strict";
+
+  const st = {
+    ppSubTab: "designer",
+    ppSelectedEntity: "",
+    explorer: null,
+    authEnvs: null,
+    almOp: null,
+    // 1. Metadata Browser
+    metaFilter: "",
+    metaTables: null,
+    metaDetail: null,
+    // 2. Plug-in Trace Logs
+    traceFilter: "",
+    traceErrorsOnly: false,
+    traces: null,
+    selectedTraceId: "",
+    // 3. Solution Layers & Dependencies
+    layersSolution: "",
+    layers: null,
+    layerMsg: "",
+    // 4. Env Vars & Connection References
+    envConns: null,
+    envMsg: "",
+    // 5. Dataverse Request Studio (REST Builder)
+    reqMethod: "GET",
+    reqPath: "/WhoAmI",
+    reqBody: "{}",
+    reqAllowWrite: false,
+    reqResult: null,
+    reqCodeLang: "js",
+    // 6. FetchXML & SQL Studio
+    queryMode: "fetchxml", // fetchxml | sql
+    fetchEntitySet: "myf_sampleitems",
+    fetchXml: "<fetch top='25'><entity name='mserp_custcustomerv3entity'><attribute name='mserp_customeraccount'/><attribute name='mserp_organizationname'/><attribute name='mserp_dataareaid'/><filter><condition attribute='mserp_dataareaid' operator='eq' value='usmf'/></filter></entity></fetch>",
+    sqlText: "SELECT TOP 10 mserp_customeraccount, mserp_organizationname, mserp_dataareaid FROM mserp_custcustomerv3entity WHERE mserp_dataareaid = 'usmf' ORDER BY mserp_customeraccount ASC",
+    queryResult: null,
+    // 7. Security Role Matrix & Access Checker
+    secRoleId: "",
+    secData: null,
+    secAccess: { userId: "", entitySet: "accounts", recordId: "", result: null },
+    // 8. Cloud Flow Run History
+    flowId: "",
+    flowData: null,
+    // 9. Ribbon & Web Resources
+    ribbonWeb: null,
+    webResMsg: "",
+    // 10. Codegen (C# / TS)
+    codegenMode: "typescript",
+    codegenEntities: "account",
+    codegenResult: null,
+    // 11. Translations
+    translations: null,
+    transFilter: "",
+    // 12. PCF / Canvas / GenPage
+    procode: null,
+    // DX Flow: Morning Doctor + Workflow Cockpit
+    doctor: null,
+    cockpit: null,
+  };
+
+  function esc(v) {
+    return String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function downloadCsv(filename, columns, rows) {
+    const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [columns.map(csvCell).join(",")];
+    for (const r of rows) lines.push(columns.map((c) => csvCell(r[c])).join(","));
+    const blob = new Blob([lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function buildRequestSnippet(lang, method, relPath, bodyText) {
+    const p = relPath.startsWith("/") ? relPath : "/" + relPath;
+    if (lang === "js") {
+      if (method === "GET") {
+        return `// Dynamics 365 / Model-Driven App Web API (JS)\nconst res = await fetch(Xrm.Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2${p}", {\n  headers: { "OData-MaxVersion": "4.0", "OData-Version": "4.0", Accept: "application/json", Prefer: 'odata.include-annotations="*"' }\n});\nconst data = await res.json();\nconsole.log(data);`;
+      }
+      return `const res = await fetch(Xrm.Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2${p}", {\n  method: "${method}",\n  headers: { "Content-Type": "application/json", "OData-MaxVersion": "4.0", "OData-Version": "4.0" },\n  body: JSON.stringify(${bodyText || "{}"})\n});`;
+    }
+    if (lang === "cs") {
+      return `// .NET HttpClient (Dataverse Web API)\nusing var req = new HttpRequestMessage(HttpMethod.${method[0] + method.slice(1).toLowerCase()}, "api/data/v9.2${p}");\nreq.Headers.Add("OData-MaxVersion", "4.0");\nreq.Headers.Add("OData-Version", "4.0");\n${method !== "GET" && method !== "DELETE" ? `req.Content = new StringContent(${JSON.stringify(bodyText || "{}")}, Encoding.UTF8, "application/json");\n` : ""}var resp = await httpClient.SendAsync(req);`;
+    }
+    if (lang === "ps") {
+      return `# PowerShell + Azure CLI Entra Token\n$token = az account get-access-token --resource $env:DATAVERSE_URL --query accessToken -o tsv\nInvoke-RestMethod -Method ${method} -Uri "$($env:DATAVERSE_URL)/api/data/v9.2${p}" -Headers @{ Authorization = "Bearer $token"; "OData-MaxVersion" = "4.0"; "OData-Version" = "4.0" }${method !== "GET" && method !== "DELETE" ? ` -ContentType 'application/json' -Body '${(bodyText || "{}").replace(/'/g, "''")}'` : ""}`;
+    }
+    return `curl -X ${method} "$DATAVERSE_URL/api/data/v9.2${p}" \\\n  -H "Authorization: Bearer $TOKEN" \\\n  -H "OData-MaxVersion: 4.0" -H "OData-Version: 4.0" -H "Accept: application/json"${method !== "GET" && method !== "DELETE" ? ` \\\n  -H "Content-Type: application/json" -d '${(bodyText || "{}").replace(/'/g, "'\\''")}'` : ""}`;
+  }
+
+  function depthDot(depth) {
+    if (!depth) return '<span style="color:#444">—</span>';
+    const map = {
+      Org: { bg: "#4ec9b0", txt: "O", title: "Organization (Global)" },
+      "Parent-Child BU": { bg: "#73c991", txt: "P", title: "Parent-Child Business Unit" },
+      BU: { bg: "#cca700", txt: "B", title: "Business Unit" },
+      User: { bg: "#ce9178", txt: "U", title: "User (Basic)" },
+    };
+    const d = map[depth] || { bg: "#3794ff", txt: "?", title: depth };
+    return `<span title="${esc(d.title)}" style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:${d.bg};color:#1e1e1e;font-size:10px;font-weight:700">${d.txt}</span>`;
+  }
+
+  function renderErdSvg(sol) {
+    const vts = sol.entities.filter((e) => e.isVirtual);
+    const natives = sol.entities.filter((e) => !e.isVirtual);
+    const app = sol.apps[0];
+    const role = sol.roles[0];
+    const ev = sol.envVars[0];
+    const rows = Math.max(natives.length, vts.length, 2);
+    const h = Math.max(195, 56 + rows * 58);
+    let svg = `<svg viewBox="0 0 860 ${h}" width="100%" style="max-width:860px;height:auto" xmlns="http://www.w3.org/2000/svg">`;
+    svg += `<defs><marker id="ppArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L8 5 L0 9 Z" fill="#c586c0"/></marker></defs>`;
+    svg += `<rect x="18" y="24" width="215" height="52" rx="6" fill="#04395e" stroke="#3794ff" stroke-width="1.4"/>`;
+    svg += `<text x="125" y="45" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${esc(app ? app.displayName : sol.uniqueName)}</text>`;
+    svg += `<text x="125" y="62" text-anchor="middle" fill="#9cdcfe" font-size="10">Model-Driven App · ${esc(sol.prefix)}_</text>`;
+    if (role) {
+      svg += `<rect x="18" y="92" width="215" height="36" rx="4" fill="#252526" stroke="#73c991" stroke-width="1.1"/>`;
+      svg += `<text x="125" y="114" text-anchor="middle" fill="#73c991" font-size="10">Role: ${esc(role.name.slice(0, 34))}</text>`;
+    }
+    if (ev) {
+      svg += `<rect x="18" y="138" width="215" height="34" rx="4" fill="#252526" stroke="#cca700" stroke-width="1"/>`;
+      svg += `<text x="125" y="159" text-anchor="middle" fill="#dcdcaa" font-size="10">EnvVar: ${esc(ev.schemaName)} = ${esc(ev.defaultValue)}</text>`;
+    }
+    natives.forEach((ent, i) => {
+      const y = 38 + i * 64;
+      svg += `<line x1="233" y1="54" x2="296" y2="${y + 24}" stroke="#c586c0" stroke-width="1.4" marker-end="url(#ppArr)"/>`;
+      svg += `<rect x="300" y="${y}" width="235" height="50" rx="5" fill="#252526" stroke="#c586c0" stroke-width="1.3"/>`;
+      svg += `<text x="312" y="${y + 20}" fill="#fff" font-size="11.5" font-weight="600">${esc(ent.displayName)}</text>`;
+      svg += `<text x="312" y="${y + 37}" fill="#9e9e9e" font-size="9.8">${esc(ent.logicalName)} · ${ent.attributes.length} cols · ${ent.viewCount} views</text>`;
+    });
+    vts.forEach((vt, i) => {
+      const y = 38 + i * 74;
+      svg += `<path d="M 233 36 Q 412 2 586 ${y + 20}" fill="none" stroke="#4ec9b0" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ppArr)"/>`;
+      svg += `<rect x="590" y="${y}" width="250" height="54" rx="5" fill="#172c2a" stroke="#4ec9b0" stroke-width="1.5"/>`;
+      svg += `<text x="602" y="${y + 21}" fill="#4ec9b0" font-size="11.5" font-weight="700">⇄ ${esc(vt.logicalName)}</text>`;
+      svg += `<text x="602" y="${y + 39}" fill="#cccccc" font-size="9.8">Live F&amp;O Virtual Table (Zero Data Copy)</text>`;
+    });
+    svg += "</svg>";
+    return svg;
+  }
+
+  // =========================================================================
+  // POWER PLATFORM STUDIO — ALL 12 STANDALONE TOOLS + ALM/AUTH/EXPLORER
+  // =========================================================================
+  function renderPowerPlatformStudio(ctx) {
+    const { editorEl, data, api, setStatus, askChat, reloadAll, iconHtml } = ctx;
+    if (data.fetchXmlResult && !st.queryResult) st.queryResult = data.fetchXmlResult;
+    const sols = data.powerPlatform?.solutions || [];
+    const sol = sols[0];
+
+    const groups = [
+      {
+        label: "Design",
+        tabs: [
+          { id: "designer", label: "MDA Designer" },
+          { id: "metadata", label: "Metadata Browser" },
+          { id: "translations", label: "Translations" },
+          { id: "ribbon", label: "Ribbon & WebRes" },
+          { id: "procode", label: "PCF / Canvas / GenPage" },
+        ],
+      },
+      {
+        label: "Query & Code",
+        tabs: [
+          { id: "query", label: "FetchXML & SQL" },
+          { id: "request", label: "Request Studio" },
+          { id: "codegen", label: "Codegen (C#/TS)" },
+        ],
+      },
+      {
+        label: "Live Ops",
+        tabs: [
+          { id: "explorer", label: "Live Explorer" },
+          { id: "traces", label: "Plug-in Traces" },
+          { id: "layers", label: "Layers & Deps" },
+          { id: "envconns", label: "EnvVars & Conns" },
+          { id: "security", label: "Security Matrix" },
+          { id: "flows", label: "Flow Runs" },
+          { id: "auth", label: "Auth & Envs" },
+          { id: "alm", label: "Solution ALM" },
+        ],
+      },
+    ];
+
+    const rerender = () => renderPowerPlatformStudio(ctx);
+    let body = "";
+
+    // --- SUB-TAB: MDA DESIGNER ---
+    if (st.ppSubTab === "designer") {
+      if (!sol) {
+        body = '<div class="vsc-section"><div class="vsc-sec-body" style="color:#8b8b8b">No unpacked Power Platform solutions found under <code>src/power-platform/solutions/</code>.</div></div>';
+      } else {
+        if (!st.ppSelectedEntity && sol.entities.length) st.ppSelectedEntity = sol.entities[0].logicalName;
+        const activeEnt = sol.entities.find((e) => e.logicalName === st.ppSelectedEntity) || sol.entities[0];
+        const mainForm = activeEnt?.forms?.[0];
+        body =
+          '<div class="vsc-section"><div class="vsc-sec-head"><span>' + esc(sol.uniqueName) + " (v" + esc(sol.version) + " · Publisher: " + esc(sol.publisher) + " · Prefix: " + esc(sol.prefix) + '_)</span><span class="badge badge-teal">Same-UDE Dataverse Solution ERD</span></div>' +
+          '<div class="erd-wrap" style="padding:10px">' + renderErdSvg(sol) + "</div></div>" +
+          '<div class="vsc-section"><div class="vsc-sec-head"><span>Model-Driven App Table, Form &amp; View Designer</span><span style="display:flex;gap:4px;flex-wrap:wrap">' +
+          sol.entities.map((e) => '<button class="tb-btn' + (activeEnt && e.logicalName === activeEnt.logicalName ? " active" : "") + '" data-pp-ent="' + esc(e.logicalName) + '">' + esc(e.displayName) + (e.isVirtual ? " (Virtual)" : "") + "</button>").join("") +
+          '</span></div><div class="vsc-sec-body">' +
+          (activeEnt
+            ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div>' +
+                '<div style="font-weight:600;color:#fff;margin-bottom:6px">Columns (' + (activeEnt.isVirtual ? activeEnt.virtualColumns.length + " projected" : activeEnt.attributes.length + " custom") + ')</div>' +
+                (activeEnt.isVirtual
+                  ? '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">' + activeEnt.virtualColumns.map((c) => '<span class="badge badge-teal">' + esc(c) + "</span>").join("") + "</div>"
+                  : '<table class="vsc-tbl" style="margin-bottom:10px"><thead><tr><th>Logical Name</th><th>Display Name</th><th>Type</th></tr></thead><tbody>' +
+                    activeEnt.attributes.map((a) => "<tr><td><code>" + esc(a.logicalName) + "</code></td><td>" + esc(a.displayName) + "</td><td>" + esc(a.type) + (a.required ? " *" : "") + "</td></tr>").join("") + "</tbody></table>") +
+                '<div style="font-weight:600;color:#fff;margin-bottom:6px">Saved Views (' + (activeEnt.views || []).length + ')</div>' +
+                '<table class="vsc-tbl"><thead><tr><th>View Name</th><th>Columns</th><th></th></tr></thead><tbody>' +
+                (activeEnt.views || []).map((v, idx) =>
+                  "<tr><td><strong>" + esc(v.name) + "</strong>" + (v.isDefault ? ' <span class="badge badge-blue">Default</span>' : "") + "</td><td><code>" + esc(v.columns.slice(0, 5).join(", ")) + '</code></td><td>' +
+                  (v.fetchXml ? '<button class="tb-btn primary" data-run-view="' + idx + '">Run FetchXML</button>' : "") + "</td></tr>"
+                ).join("") + "</tbody></table></div>" +
+                '<div style="border:1px solid #3c3c3c;border-radius:3px;overflow:hidden;background:#ffffff;color:#201f1e">' +
+                  '<div style="background:#002050;color:#fff;padding:6px 12px;font-size:12px;font-weight:600;display:flex;justify-content:space-between"><span>Dynamics 365 · ' + esc(sol.apps[0]?.displayName || "Model-Driven App") + '</span><span style="opacity:0.8">UCI Form Preview</span></div>' +
+                  '<div style="background:#f3f2f1;border-bottom:1px solid #e1dfdd;padding:5px 12px;font-size:11.5px;color:#323130;display:flex;gap:14px"><strong>+ New</strong><span>Save</span><span>Refresh</span><span>Delete</span></div>' +
+                  '<div style="padding:12px 14px">' +
+                    '<div style="font-size:17px;font-weight:600;margin-bottom:8px">' + esc(activeEnt.displayName) + (mainForm ? ' <span style="font-size:11.5px;color:#605e5c;font-weight:400">(' + esc(mainForm.name) + ')</span>' : "") + "</div>" +
+                    (mainForm && mainForm.fields.length
+                      ? mainForm.fields.map((f) => '<div style="display:grid;grid-template-columns:42% 58%;align-items:center;margin-bottom:7px;font-size:12px"><span style="color:#605e5c">' + esc(f.label) + '</span><div style="border:1px solid #8a8886;border-radius:2px;padding:3px 7px;color:#605e5c;font-family:Consolas,monospace;font-size:11px;background:#faf9f8">' + esc(f.dataField) + "</div></div>").join("")
+                      : '<div style="color:#605e5c;font-size:12px">Virtual Table grid view — projected live from F&amp;O:<br><br>' + activeEnt.virtualColumns.map((c) => '<span style="display:inline-block;margin:2px;padding:2px 6px;background:#deecf9;color:#0078d4;border-radius:2px;font-family:Consolas,monospace;font-size:11px">' + esc(c) + "</span>").join("") + "</div>") +
+                  "</div></div></div>"
+            : '<div style="color:#8b8b8b">Empty solution skeleton — add custom or virtual tables to design forms &amp; views.</div>') +
+          "</div></div>";
+      }
+    }
+
+    // --- 1. LIVE DATAVERSE METADATA BROWSER ---
+    else if (st.ppSubTab === "metadata") {
+      const md = st.metaDetail;
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Live Dataverse Metadata Browser (EntityDefinitions · Choices · Relationships · Polymorphic Lookups · Keys)</span></div><div class="vsc-sec-body">' +
+          '<form id="pp-meta-form" style="display:flex;gap:8px;margin-bottom:10px">' +
+            '<input class="vsc-input" id="pp-meta-q" style="max-width:340px" value="' + esc(st.metaFilter) + '" placeholder="Search tables (e.g. account, mserp_, myf_)…" />' +
+            '<button class="tb-btn primary" type="submit">Load Live Tables</button>' +
+          "</form>" +
+          '<div style="display:grid;grid-template-columns:280px 1fr;gap:12px">' +
+            '<div style="max-height:460px;overflow-y:auto;border:1px solid #3c3c3c">' +
+              (!st.metaTables
+                ? '<div style="padding:10px;color:#8b8b8b">Click <strong>Load Live Tables</strong> to browse live Dataverse EntityDefinitions.</div>'
+                : !st.metaTables.ok
+                ? '<div style="padding:10px;color:#f14c4c">' + esc(st.metaTables.error) + "</div>"
+                : '<table class="vsc-tbl"><thead><tr><th>Table (' + st.metaTables.total + ')</th></tr></thead><tbody>' +
+                  st.metaTables.tables.map((t) =>
+                    '<tr style="cursor:pointer" data-meta-tbl="' + esc(t.logicalName) + '"><td><strong>' + esc(t.displayName) + '</strong> ' +
+                    (t.isVirtual ? '<span class="badge badge-teal">Virtual</span>' : t.isCustom ? '<span class="badge badge-blue">Custom</span>' : "") +
+                    '<br><code>' + esc(t.logicalName) + "</code></td></tr>"
+                  ).join("") + "</tbody></table>") +
+            "</div>" +
+            '<div>' +
+              (!md
+                ? '<div style="color:#8b8b8b;padding:10px">Select any table on the left to inspect all Columns, Choices (OptionSets), 1:N / N:1 / N:N Relationships, Polymorphic Lookups, and Alternate Keys.</div>'
+                : !md.ok
+                ? '<div style="color:#f14c4c">' + esc(md.error) + "</div>"
+                : '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+                    '<div><strong style="color:#fff;font-size:14px">' + esc(md.entity.displayName) + '</strong> <code>' + esc(md.entity.logicalName) + '</code> · Set: <code>' + esc(md.entity.entitySetName) + '</code></div>' +
+                    '<div style="display:flex;gap:6px"><button class="tb-btn primary" id="btn-meta-to-sql">Query in SQL</button><button class="tb-btn" id="btn-meta-to-ts">Gen TS Types</button></div>' +
+                  '</div>' +
+                  '<div style="font-size:11.5px;color:#9e9e9e;margin-bottom:8px">PK: <code>' + esc(md.entity.primaryId) + '</code> · Primary Name: <code>' + esc(md.entity.primaryName) + '</code> · Ownership: ' + esc(md.entity.ownership) + ' · Audit: ' + (md.entity.auditEnabled ? "On" : "Off") + ' · ChangeTracking: ' + (md.entity.changeTracking ? "On" : "Off") + "</div>" +
+                  '<div style="font-weight:600;color:#fff;margin-bottom:4px">Attributes (' + md.attributes.length + ')</div>' +
+                  '<div style="max-height:240px;overflow-y:auto;border:1px solid #3c3c3c;margin-bottom:10px"><table class="vsc-tbl"><thead><tr><th>Logical Name</th><th>Display Name</th><th>Type</th><th>Choices / Lookups</th></tr></thead><tbody>' +
+                  md.attributes.slice(0, 120).map((a) =>
+                    "<tr><td><code>" + esc(a.logicalName) + "</code>" + (a.isCustom ? ' <span class="badge badge-blue">C</span>' : "") + "</td><td>" + esc(a.displayName) + "</td><td>" + esc(a.type) + (a.required === "ApplicationRequired" ? " *" : "") + "</td><td>" +
+                    (a.choices ? a.choices.options.slice(0, 5).map((o) => '<span class="badge">' + o.value + "=" + esc(o.label) + "</span>").join(" ") : "") +
+                    (a.isPolymorphic ? '<span class="badge badge-teal">Polymorphic</span> ' : "") +
+                    (a.lookupTargets.length ? "→ <code>" + esc(a.lookupTargets.slice(0, 4).join(", ")) + "</code>" : "") +
+                    "</td></tr>"
+                  ).join("") + "</tbody></table></div>" +
+                  '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:11.5px">' +
+                    '<div><strong style="color:#fff">N:1 Lookups (' + md.manyToOne.length + ')</strong><div style="max-height:110px;overflow:auto">' + md.manyToOne.slice(0, 20).map((r) => '<div><code>' + esc(r.field) + "</code> → " + esc(r.target) + "</div>").join("") + "</div></div>" +
+                    '<div><strong style="color:#fff">1:N Children (' + md.oneToMany.length + ')</strong><div style="max-height:110px;overflow:auto">' + md.oneToMany.slice(0, 20).map((r) => '<div>' + esc(r.target) + ".<code>" + esc(r.field) + "</code></div>").join("") + "</div></div>" +
+                    '<div><strong style="color:#fff">N:N (' + md.manyToMany.length + ") · Keys (" + md.keys.length + ')</strong><div style="max-height:110px;overflow:auto">' +
+                      md.keys.map((k) => '<div><span class="badge badge-teal">Key</span> ' + esc(k.logicalName) + ": <code>" + esc(k.attributes.join(",")) + "</code></div>").join("") +
+                      md.manyToMany.slice(0, 12).map((r) => '<div><code>' + esc(r.intersect) + "</code></div>").join("") +
+                    "</div></div>" +
+                  "</div>") +
+            "</div>" +
+          "</div></div></div>";
+    }
+
+    // --- 2. PLUG-IN TRACE LOG VIEWER ---
+    else if (st.ppSubTab === "traces") {
+      const tr = st.traces;
+      const sel = tr?.logs?.find((l) => l.id === st.selectedTraceId) || tr?.logs?.[0];
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Dataverse Plug-in Trace Log Viewer (plugintracelogs)</span>' +
+        '<div style="display:flex;gap:6px;align-items:center">' +
+          '<input class="vsc-input" id="pp-tr-q" style="width:200px" value="' + esc(st.traceFilter) + '" placeholder="Filter class, msg, entity…" />' +
+          '<label style="font-size:11.5px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="pp-tr-err"' + (st.traceErrorsOnly ? " checked" : "") + '/> Errors Only</label>' +
+          '<button class="tb-btn primary" id="btn-load-traces">Refresh Traces</button>' +
+        '</div></div><div class="vsc-sec-body">' +
+        (!tr
+          ? '<div style="color:#8b8b8b">Click <strong>Refresh Traces</strong> to inspect live Dataverse plug-in execution traces, durations, correlation chains, and exception stack traces.</div>'
+          : !tr.ok
+          ? '<div style="color:#f14c4c">' + esc(tr.error) + "</div>"
+          : tr.logs.length === 0
+          ? '<div style="color:#8b8b8b">0 plug-in trace log rows returned. (Tip: Enable Plug-in Trace Log = Exception or All in PPAC Settings → Auditing/Administration if needed.)</div>'
+          : '<table class="vsc-tbl" style="margin-bottom:10px"><thead><tr><th>Time</th><th>Plug-in Type</th><th>Message / Entity</th><th>Mode</th><th>Depth</th><th>ms</th><th>Status</th></tr></thead><tbody>' +
+            tr.logs.map((l) =>
+              '<tr style="cursor:pointer" data-tr-id="' + esc(l.id) + '"><td>' + esc(l.createdOn.slice(0, 19).replace("T", " ")) + "</td><td><code>" + esc(l.typeName.slice(0, 48)) + "</code></td><td>" + esc(l.messageName) + " · <code>" + esc(l.entity) + "</code></td><td>" + esc(l.mode) + "</td><td>" + l.depth + "</td><td>" + l.durationMs + '</td><td><span class="badge ' + (l.hasError ? "badge-fail" : "badge-ok") + '">' + (l.hasError ? "ERROR" : "OK") + "</span></td></tr>"
+            ).join("") + "</tbody></table>" +
+            (sel
+              ? '<div class="vsc-section" style="margin-bottom:0"><div class="vsc-sec-head"><span>Selected Trace: <code>' + esc(sel.typeName) + '</code> (Correlation: ' + esc(sel.correlationId) + ')</span>' +
+                '<button class="tb-btn primary" id="btn-ask-trace">Ask Chat to Debug</button></div><div class="vsc-sec-body">' +
+                (sel.exception ? '<div style="color:#f14c4c;font-weight:600;margin-bottom:4px">Exception Details</div><div class="code-scroll" style="max-height:150px;margin-bottom:8px">' + esc(sel.exception) + "</div>" : "") +
+                '<div style="color:#9cdcfe;font-weight:600;margin-bottom:4px">Trace Message Block</div><div class="code-scroll" style="max-height:170px">' + esc(sel.trace || "(empty trace block)") + "</div></div></div>"
+              : "")) +
+        "</div></div>";
+    }
+
+    // --- 3. SOLUTION LAYERS & DEPENDENCY INSPECTOR ---
+    else if (st.ppSubTab === "layers") {
+      const ly = st.layers;
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Solution Layers (msdyn_componentlayers) &amp; Dependency Analyzer</span>' +
+        '<div style="display:flex;gap:6px;align-items:center">' +
+          '<input class="vsc-input" id="pp-ly-sol" style="width:200px" value="' + esc(st.layersSolution) + '" placeholder="Solution name (optional)" />' +
+          '<button class="tb-btn primary" id="btn-load-layers">Inspect Layers</button>' +
+        '</div></div><div class="vsc-sec-body">' +
+        (st.layerMsg ? '<div class="badge badge-teal" style="margin-bottom:8px">' + esc(st.layerMsg) + "</div>" : "") +
+        (!ly
+          ? '<div style="color:#8b8b8b">Click <strong>Inspect Layers</strong> to detect unmanaged <strong>Active Solution Layer</strong> overrides and delete dependencies before running ALM imports.</div>'
+          : !ly.ok
+          ? '<div style="color:#f14c4c">' + esc(ly.error) + "</div>"
+          : '<div style="margin-bottom:8px">Solution: <strong>' + esc(ly.selectedSolution?.friendlyName) + "</strong> (<code>" + esc(ly.selectedSolution?.uniqueName) + "</code> · " + (ly.selectedSolution?.totalComponents || 0) + ' total components) · Active Layer Warnings: <span class="badge ' + (ly.activeLayerWarnings.length ? "badge-fail" : "badge-ok") + '">' + ly.activeLayerWarnings.length + "</span></div>" +
+            '<table class="vsc-tbl"><thead><tr><th>Component</th><th>Type</th><th>Solution Layers (bottom → top)</th><th>Deps</th><th></th></tr></thead><tbody>' +
+            ly.components.map((c) =>
+              "<tr><td><code>" + esc(c.name) + "</code></td><td>" + esc(c.typeLabel) + "</td><td>" +
+              (c.layers.length ? c.layers.map((l) => '<span class="badge ' + (l.solution.toLowerCase() === "active" ? "badge-fail" : "badge-blue") + '">' + l.order + ": " + esc(l.solution) + "</span>").join(" → ") : '<span style="color:#8b8b8b">—</span>') +
+              "</td><td>" + c.dependencyCount + "</td><td>" +
+              (c.hasActiveLayer ? '<button class="tb-btn" style="border-color:#f14c4c" data-rm-layer="' + esc(c.objectId) + '" data-rm-type="' + esc(c.layerComponentName) + '">Remove Active Layer</button>' : "") +
+              "</td></tr>"
+            ).join("") + "</tbody></table>") +
+        "</div></div>";
+    }
+
+    // --- 4. ENVIRONMENT VARIABLES & CONNECTION REFERENCES MANAGER ---
+    else if (st.ppSubTab === "envconns") {
+      const ec = st.envConns;
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Environment Variables &amp; Connection References Live Manager (Post-Copy UDE Checklist)</span>' +
+        '<button class="tb-btn primary" id="btn-load-envconns">Refresh Live Bindings</button></div><div class="vsc-sec-body">' +
+        (st.envMsg ? '<div class="badge badge-ok" style="margin-bottom:8px">' + esc(st.envMsg) + "</div>" : "") +
+        (!ec
+          ? '<div style="color:#8b8b8b">Click <strong>Refresh Live Bindings</strong> to inspect and update Environment Variable values and check Connection Reference binding health on your active UDE.</div>'
+          : !ec.ok
+          ? '<div style="color:#f14c4c">' + esc(ec.error) + "</div>"
+          : '<div style="font-weight:600;color:#fff;margin-bottom:6px">Environment Variables (' + ec.envVars.length + ')</div>' +
+            '<table class="vsc-tbl" style="margin-bottom:14px"><thead><tr><th>Schema Name</th><th>Type</th><th>Default</th><th>Live Current Value</th><th></th></tr></thead><tbody>' +
+            ec.envVars.slice(0, 25).map((v, i) =>
+              "<tr><td><code>" + esc(v.schemaName) + "</code>" + (v.managed ? "" : ' <span class="badge badge-teal">Unmanaged</span>') + "</td><td>" + esc(v.type) + "</td><td><code>" + esc(v.defaultValue) + '</code></td><td><input class="vsc-input" id="ev-val-' + i + '" value="' + esc(v.currentValue) + '" placeholder="(inherits default)" /></td><td><button class="tb-btn" data-save-ev="' + i + '">Save Live</button></td></tr>'
+            ).join("") + "</tbody></table>" +
+            '<div style="font-weight:600;color:#fff;margin-bottom:6px">Connection References (' + ec.connectionReferences.length + ')</div>' +
+            '<table class="vsc-tbl"><thead><tr><th>Logical Name</th><th>Connector</th><th>Status</th><th>Connection ID</th></tr></thead><tbody>' +
+            ec.connectionReferences.slice(0, 30).map((c) =>
+              "<tr><td><strong>" + esc(c.displayName) + "</strong><br><code>" + esc(c.logicalName) + "</code></td><td><code>" + esc(c.connector) + '</code></td><td><span class="badge ' + (c.connectionId ? "badge-ok" : "badge-fail") + '">' + esc(c.status) + "</span></td><td><code>" + esc(c.connectionId || "—") + "</code></td></tr>"
+            ).join("") + "</tbody></table>") +
+        "</div></div>";
+    }
+
+    // --- 5. DATAVERSE REQUEST STUDIO (REST BUILDER) ---
+    else if (st.ppSubTab === "request") {
+      const r = st.reqResult;
+      const snippet = buildRequestSnippet(st.reqCodeLang, st.reqMethod, st.reqPath, st.reqBody);
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Dataverse Request Studio / REST Builder (OData · Custom APIs · Actions · Functions)</span><span class="badge ' + (st.reqAllowWrite ? "badge-fail" : "badge-ok") + '">' + (st.reqAllowWrite ? "Writes Unlocked (Human Confirm)" : "Read-Only GET Mode") + '</span></div><div class="vsc-sec-body">' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
+            '<button class="tb-btn" data-req-preset="/WhoAmI">WhoAmI</button>' +
+            '<button class="tb-btn" data-req-preset="/solutions?$select=uniquename,friendlyname,version&$filter=isvisible eq true&$top=10">Solutions</button>' +
+            '<button class="tb-btn" data-req-preset="/customapis?$select=uniquename,displayname,bindingtype&$top=15">Custom APIs</button>' +
+            '<button class="tb-btn" data-req-preset="/mserp_custcustomerv3entities?$select=mserp_customeraccount,mserp_organizationname&$filter=mserp_dataareaid eq \'usmf\'&$top=5">F&amp;O Virtual Customers</button>' +
+            '<label style="margin-left:auto;font-size:11.5px;display:flex;gap:4px;align-items:center;color:#dcdcaa"><input type="checkbox" id="req-allow-w"' + (st.reqAllowWrite ? " checked" : "") + '/> Allow POST/PATCH/DELETE</label>' +
+          "</div>" +
+          '<form id="pp-req-form">' +
+            '<div style="display:flex;gap:6px;margin-bottom:6px">' +
+              '<select class="vsc-input" id="req-method" style="width:105px">' +
+                ["GET", "POST", "PATCH", "DELETE"].map((m) => '<option value="' + m + '"' + (st.reqMethod === m ? " selected" : "") + (m !== "GET" && !st.reqAllowWrite ? " disabled" : "") + ">" + m + "</option>").join("") +
+              "</select>" +
+              '<input class="vsc-input" id="req-path" value="' + esc(st.reqPath) + '" placeholder="/api/data/v9.2 relative path, e.g. /WhoAmI" />' +
+              '<button class="tb-btn primary" type="submit">Send Request</button>' +
+            "</div>" +
+            (st.reqMethod !== "GET" && st.reqMethod !== "DELETE"
+              ? '<textarea class="xpp-textarea" id="req-body" style="height:85px;border:1px solid #3c3c3c;margin-bottom:8px" spellcheck="false">' + esc(st.reqBody) + "</textarea>"
+              : "") +
+          "</form>" +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">' +
+            '<div><div style="font-weight:600;color:#fff;margin-bottom:4px">Live Response ' + (r ? '<span class="badge ' + (r.ok ? "badge-ok" : "badge-fail") + '">' + (r.status || "ERR") + " · " + (r.durationMs || 0) + "ms</span>" : "") + '</div>' +
+            '<div class="code-scroll" style="max-height:260px;border:1px solid #3c3c3c">' + esc(r ? (r.error ? r.error : typeof r.data === "string" ? r.data : JSON.stringify(r.data, null, 2)) : "Click Send Request to call the live UDE Dataverse Web API.") + "</div></div>" +
+            '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><strong style="color:#fff">Generated Client Code</strong><span style="display:flex;gap:4px">' +
+              [["js", "JS"], ["cs", "C#"], ["ps", "PowerShell"], ["curl", "curl"]].map(([k, lbl]) => '<button class="tb-btn' + (st.reqCodeLang === k ? " active" : "") + '" data-req-lang="' + k + '">' + lbl + "</button>").join("") +
+            '</span></div><div class="code-scroll" style="max-height:260px;border:1px solid #3c3c3c">' + esc(snippet) + "</div></div>" +
+          "</div>" +
+        "</div></div>";
+    }
+
+    // --- 6. FETCHXML & SQL-4-CDS STUDIO ---
+    else if (st.ppSubTab === "query") {
+      const r = st.queryResult;
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Dataverse FetchXML &amp; SQL Query Studio (Zero-Dependency SQL → FetchXML Transpiler)</span>' +
+        '<span style="display:flex;gap:4px">' +
+          '<button class="tb-btn' + (st.queryMode === "fetchxml" ? " active" : "") + '" data-qmode="fetchxml">FetchXML Mode</button>' +
+          '<button class="tb-btn' + (st.queryMode === "sql" ? " active" : "") + '" data-qmode="sql">SQL Mode (SQL 4 CDS)</button>' +
+        '</span></div><div class="vsc-sec-body">' +
+        (st.queryMode === "fetchxml"
+          ? '<form id="fx-form"><div style="display:flex;gap:8px;margin-bottom:6px"><input class="vsc-input" id="fx-set" style="max-width:280px" value="' + esc(st.fetchEntitySet) + '" placeholder="Entity set (optional, auto-inferred)" /><button class="tb-btn primary" type="submit">Execute FetchXML</button></div>' +
+            '<textarea class="xpp-textarea" id="fx-xml" style="height:105px;border:1px solid #3c3c3c" spellcheck="false">' + esc(st.fetchXml) + "</textarea></form>"
+          : '<form id="sql-form"><div style="display:flex;gap:8px;margin-bottom:6px"><button class="tb-btn primary" type="submit">Run SQL against Dataverse</button><button class="tb-btn" type="button" id="btn-sql-transpile">Preview FetchXML Only</button></div>' +
+            '<textarea class="xpp-textarea" id="sql-txt" style="height:85px;border:1px solid #3c3c3c" spellcheck="false">' + esc(st.sqlText) + "</textarea></form>" +
+            (r?.fetchXml ? '<details style="margin-top:6px"><summary style="cursor:pointer;color:#9cdcfe">Generated FetchXML (click to expand)</summary><div class="code-scroll" style="max-height:130px;margin-top:4px">' + esc(r.fetchXml) + "</div></details>" : "")) +
+        "</div></div>" +
+        (r && r.rows
+          ? '<div class="vsc-section"><div class="vsc-sec-head"><span>Results: <code>' + esc(r.entitySet || "") + '</code> (' + r.count + ' rows)</span>' +
+            '<button class="tb-btn" id="btn-export-csv">Export CSV</button></div>' +
+            '<div style="overflow-x:auto"><table class="vsc-tbl"><thead><tr>' + (r.columns || []).map((c) => "<th>" + esc(c) + "</th>").join("") + "</tr></thead><tbody>" +
+            r.rows.map((row) => "<tr>" + (r.columns || []).map((c) => "<td>" + esc(row[c] ?? "") + "</td>").join("") + "</tr>").join("") + "</tbody></table></div></div>"
+          : r && !r.ok
+          ? '<div class="vsc-section"><div class="vsc-sec-body" style="color:#f14c4c">' + esc(r.error) + "</div></div>"
+          : "");
+    }
+
+    // --- 7. SECURITY ROLE MATRIX & ACCESS CHECKER ---
+    else if (st.ppSubTab === "security") {
+      const sd = st.secData;
+      const cols = ["Create", "Read", "Write", "Delete", "Append", "AppendTo", "Assign", "Share"];
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Dataverse Security Role Privilege Matrix &amp; RetrievePrincipalAccess Checker</span>' +
+        '<button class="tb-btn primary" id="btn-load-sec">Load Live Roles &amp; Users</button></div><div class="vsc-sec-body">' +
+        (!sd
+          ? '<div style="color:#8b8b8b">Click <strong>Load Live Roles &amp; Users</strong> to inspect classic Org/BU/User privilege circles and test <code>RetrievePrincipalAccess</code> for any user + record.</div>'
+          : !sd.ok
+          ? '<div style="color:#f14c4c">' + esc(sd.error) + "</div>"
+          : '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">' +
+              '<label style="font-size:12px">Role:</label><select class="vsc-input" id="sec-role-sel" style="max-width:320px">' +
+              sd.roles.map((r) => '<option value="' + esc(r.id) + '"' + (sd.selectedRole?.id === r.id ? " selected" : "") + ">" + esc(r.name) + (r.managed ? " (Managed)" : " (Unmanaged)") + "</option>").join("") +
+              '</select><span style="font-size:11px;color:#9e9e9e">Legend: ' + depthDot("Org") + " Org · " + depthDot("Parent-Child BU") + " Parent-Child BU · " + depthDot("BU") + " BU · " + depthDot("User") + " User</span></div>" +
+            '<div style="max-height:240px;overflow:auto;border:1px solid #3c3c3c;margin-bottom:12px"><table class="vsc-tbl"><thead><tr><th>Table / Entity</th>' + cols.map((c) => "<th>" + c + "</th>").join("") + "</tr></thead><tbody>" +
+            sd.matrix.slice(0, 80).map((m) => "<tr><td><code>" + esc(m.entity) + "</code></td>" + cols.map((c) => "<td style='text-align:center'>" + depthDot(m[c]) + "</td>").join("") + "</tr>").join("") +
+            '</tbody></table></div>' +
+            '<div style="font-weight:600;color:#fff;margin-bottom:6px">Check User Record Access (RetrievePrincipalAccess)</div>' +
+            '<form id="sec-acc-form" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+              '<select class="vsc-input" id="sec-user" style="max-width:240px">' + sd.users.map((u) => '<option value="' + esc(u.id) + '"' + (st.secAccess.userId === u.id ? " selected" : "") + ">" + esc(u.name) + "</option>").join("") + "</select>" +
+              '<input class="vsc-input" id="sec-set" style="max-width:170px" value="' + esc(st.secAccess.entitySet) + '" placeholder="EntitySet (e.g. accounts)" />' +
+              '<input class="vsc-input" id="sec-rec" style="max-width:270px" value="' + esc(st.secAccess.recordId) + '" placeholder="Record GUID (00000000-...)" />' +
+              '<button class="tb-btn primary" type="submit">Check Access</button>' +
+            "</form>" +
+            (st.secAccess.result
+              ? '<div style="margin-top:8px"><span class="badge ' + (st.secAccess.result.ok ? "badge-ok" : "badge-fail") + '">' + esc(st.secAccess.result.ok ? "Effective AccessRights: " + st.secAccess.result.accessRights : st.secAccess.result.error) + "</span></div>"
+              : "")) +
+        "</div></div>";
+    }
+
+    // --- 8. CLOUD FLOW RUN HISTORY ---
+    else if (st.ppSubTab === "flows") {
+      const fd = st.flowData;
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Power Automate Cloud Flow Run History Inspector</span>' +
+        '<button class="tb-btn primary" id="btn-load-flows">Load Live Cloud Flows</button></div><div class="vsc-sec-body">' +
+        (!fd
+          ? '<div style="color:#8b8b8b">Click <strong>Load Live Cloud Flows</strong> to inspect activated flows and their Dataverse <code>flowruns</code> execution history.</div>'
+          : !fd.ok
+          ? '<div style="color:#f14c4c">' + esc(fd.error) + "</div>"
+          : '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><label>Cloud Flow:</label><select class="vsc-input" id="pp-flow-sel" style="max-width:380px">' +
+              fd.flows.map((f) => '<option value="' + esc(f.id) + '"' + (fd.selectedFlow?.id === f.id ? " selected" : "") + ">" + esc(f.name) + " (" + esc(f.state) + ")</option>").join("") +
+            "</select></div>" +
+            (fd.note ? '<div style="color:#dcdcaa;font-size:12px;margin-bottom:8px">' + esc(fd.note) + "</div>" : "") +
+            (fd.runs.length
+              ? '<table class="vsc-tbl"><thead><tr><th>Start Time</th><th>Status</th><th>Trigger</th><th>Error</th><th></th></tr></thead><tbody>' +
+                fd.runs.map((rn, idx) =>
+                  "<tr><td>" + esc(rn.startTime) + '</td><td><span class="badge ' + (rn.status === "Succeeded" ? "badge-ok" : "badge-fail") + '">' + esc(rn.status) + "</span></td><td>" + esc(rn.trigger) + "</td><td><code>" + esc(rn.errorMessage || rn.errorCode || "—") + '</code></td><td>' +
+                  (rn.status !== "Succeeded" ? '<button class="tb-btn" data-diag-flow="' + idx + '">Ask Chat</button>' : "") + "</td></tr>"
+                ).join("") + "</tbody></table>"
+              : '<div style="color:#8b8b8b">No run rows returned for this flow.</div>')) +
+        "</div></div>";
+    }
+
+    // --- 9. RIBBON / COMMAND BAR & WEB RESOURCES ---
+    else if (st.ppSubTab === "ribbon") {
+      const rw = st.ribbonWeb;
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Command Bar / RibbonDiff Inspector &amp; Web Resource Diff / Publisher</span>' +
+        '<button class="tb-btn primary" id="btn-load-ribbon">Scan Ribbons &amp; Web Resources</button></div><div class="vsc-sec-body">' +
+        (st.webResMsg ? '<div class="badge badge-ok" style="margin-bottom:8px">' + esc(st.webResMsg) + "</div>" : "") +
+        (!rw
+          ? '<div style="color:#8b8b8b">Click <strong>Scan Ribbons &amp; Web Resources</strong> to inspect unpacked <code>RibbonDiff.xml</code> buttons/rules and compare local vs. live Dataverse Web Resources.</div>'
+          : '<div style="font-weight:600;color:#fff;margin-bottom:4px">Unpacked Entity RibbonDiff.xml (' + rw.ribbons.length + ')</div>' +
+            '<table class="vsc-tbl" style="margin-bottom:12px"><thead><tr><th>Entity</th><th>Custom Actions</th><th>Commands</th><th>Enable / Display Rules</th><th>File</th></tr></thead><tbody>' +
+            rw.ribbons.map((r) => "<tr><td><code>" + esc(r.entity) + "</code></td><td>" + (r.customActions.length ? r.customActions.map(esc).join(", ") : '<span style="color:#8b8b8b">Default</span>') + "</td><td>" + r.commands.length + "</td><td>" + r.enableRules.length + " / " + r.displayRules.length + "</td><td><code>" + esc(r.relativePath) + "</code></td></tr>").join("") +
+            '</tbody></table>' +
+            '<div style="font-weight:600;color:#fff;margin-bottom:4px">Live Unmanaged Web Resources (' + rw.liveWebResources.length + ") · Local Repo Files (" + rw.localWebRes.length + ')</div>' +
+            (rw.liveError ? '<div style="color:#dcdcaa;font-size:11.5px;margin-bottom:6px">Live query note: ' + esc(rw.liveError) + "</div>" : "") +
+            '<table class="vsc-tbl"><thead><tr><th>Name</th><th>Type</th><th>In Repo?</th><th>Modified</th></tr></thead><tbody>' +
+            rw.liveWebResources.slice(0, 25).map((w) => "<tr><td><code>" + esc(w.name) + "</code></td><td>" + esc(w.type) + '</td><td><span class="badge ' + (w.inRepo ? "badge-ok" : "") + '">' + (w.inRepo ? "Synced" : "Live Only") + "</span></td><td>" + esc((w.modifiedOn || "").slice(0, 10)) + "</td></tr>").join("") +
+            "</tbody></table>") +
+        "</div></div>";
+    }
+
+    // --- 10. EARLY-BOUND C# & TYPESCRIPT CODEGEN ---
+    else if (st.ppSubTab === "codegen") {
+      const cg = st.codegenResult;
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Dataverse Early-Bound C# (<code>pac modelbuilder</code>) &amp; TypeScript Code Generator</span></div><div class="vsc-sec-body">' +
+          '<form id="pp-cg-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">' +
+            '<select class="vsc-input" id="cg-mode" style="width:200px"><option value="typescript"' + (st.codegenMode === "typescript" ? " selected" : "") + '>TypeScript (.d.ts) from Live API</option><option value="earlybound_cs"' + (st.codegenMode === "earlybound_cs" ? " selected" : "") + '>C# Early-Bound (pac modelbuilder)</option></select>' +
+            '<input class="vsc-input" id="cg-ents" style="max-width:320px" value="' + esc(st.codegenEntities) + '" placeholder="Comma-separated logical names (e.g. account,contact)" />' +
+            '<button class="tb-btn primary" type="submit">Preview / Generate</button>' +
+            '<button class="tb-btn" type="button" id="btn-cg-save">Generate &amp; Save to Workspace</button>' +
+          "</form>" +
+          (cg
+            ? (cg.ok
+                ? (cg.savedPath ? '<div class="badge badge-ok" style="margin-bottom:6px">Saved to ' + esc(cg.savedPath) + "</div>" : "") +
+                  '<div class="code-scroll" style="max-height:320px;border:1px solid #3c3c3c">' + esc(cg.code || cg.output || "Done.") + "</div>"
+                : '<div style="color:#f14c4c">' + esc(cg.error) + "</div>")
+            : '<div style="color:#8b8b8b">Generate strongly typed TypeScript interfaces directly from live Dataverse <code>EntityDefinitions</code>, or run <code>pac modelbuilder build</code> for C# plug-ins.</div>') +
+        "</div></div>";
+    }
+
+    // --- 11. MULTI-LANGUAGE TRANSLATIONS ---
+    else if (st.ppSubTab === "translations") {
+      const tr = st.translations;
+      const q = st.transFilter.trim().toLowerCase();
+      const filtered = (tr?.rows || []).filter((r) => !q || r.text.toLowerCase().includes(q) || r.file.toLowerCase().includes(q) || r.lcid.includes(q));
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Dataverse Multi-Language Translation Explorer (Unpacked Solution XML)</span>' +
+        '<div style="display:flex;gap:6px">' +
+          '<input class="vsc-input" id="pp-tr-f" style="width:200px" value="' + esc(st.transFilter) + '" placeholder="Filter text, file, LCID…" />' +
+          '<button class="tb-btn primary" id="btn-load-trans">Scan Labels</button>' +
+          (filtered.length ? '<button class="tb-btn" id="btn-trans-csv">Export CSV</button>' : "") +
+        '</div></div><div class="vsc-sec-body">' +
+        (!tr
+          ? '<div style="color:#8b8b8b">Click <strong>Scan Labels</strong> to inspect all unpacked Dataverse <code>LocalizedName</code>, <code>Description</code>, and form <code>label</code> entries by LCID.</div>'
+          : '<div style="margin-bottom:8px">LCIDs detected: ' + tr.lcids.map((l) => '<span class="badge badge-blue">' + esc(l) + "</span>").join(" ") + " · Showing " + filtered.length + " of " + tr.count + "</div>" +
+            '<table class="vsc-tbl"><thead><tr><th>LCID</th><th>Tag</th><th>Localized Text</th><th>Solution XML File</th></tr></thead><tbody>' +
+            filtered.slice(0, 120).map((r) => "<tr><td><span class='badge'>" + esc(r.lcid) + "</span></td><td>" + esc(r.tag) + "</td><td><strong>" + esc(r.text) + "</strong></td><td><code>" + esc(r.file) + "</code></td></tr>").join("") +
+            "</tbody></table>") +
+        "</div></div>";
+    }
+
+    // --- 12. PCF / CANVAS (.pa.yaml) / GENERATIVE PAGES (.tsx) ---
+    else if (st.ppSubTab === "procode") {
+      const pc = st.procode;
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>PCF Controls · Canvas App (.pa.yaml) · Model-Driven Generative Pages (.tsx)</span>' +
+        '<button class="tb-btn primary" id="btn-load-procode">Scan Workspace</button></div><div class="vsc-sec-body">' +
+        (!pc
+          ? '<div style="color:#8b8b8b">Click <strong>Scan Workspace</strong> to discover PCF manifests, unpacked Canvas App YAML screens, and Generative Page TSX components under <code>src/power-platform/</code>.</div>'
+          : '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">' +
+              '<div><strong style="color:#fff">PCF Controls (' + pc.pcfControls.length + ')</strong>' +
+                (pc.pcfControls.length ? pc.pcfControls.map((c) => '<div style="margin-top:6px;padding:6px;border:1px solid #3c3c3c"><code>' + esc(c.namespace + "." + c.constructor) + "</code> v" + esc(c.version) + "<br><small>" + c.properties.map((p) => esc(p.name + ":" + p.type)).join(", ") + "</small></div>").join("") : '<div style="color:#8b8b8b;margin-top:6px">None yet. Use the upstream <code>pcf</code> skill to scaffold one.</div>') +
+              "</div>" +
+              '<div><strong style="color:#fff">Canvas App Screens (' + pc.canvasScreens.length + ')</strong>' +
+                (pc.canvasScreens.length ? pc.canvasScreens.map((s) => '<div style="margin-top:6px;padding:6px;border:1px solid #3c3c3c"><strong>' + esc(s.name) + "</strong> (" + s.controls.length + " controls)</div>").join("") : '<div style="color:#8b8b8b;margin-top:6px">None yet. Use the upstream <code>canvas-app</code> skill to author <code>.pa.yaml</code> screens.</div>') +
+              "</div>" +
+              '<div><strong style="color:#fff">Generative Pages (' + pc.generativePages.length + ')</strong>' +
+                (pc.generativePages.length ? pc.generativePages.map((g) => '<div style="margin-top:6px;padding:6px;border:1px solid #3c3c3c"><strong>' + esc(g.name) + "</strong> (" + g.lines + " lines)</div>").join("") : '<div style="color:#8b8b8b;margin-top:6px">None yet. Use the upstream <code>genpage</code> skill for Model-Driven App <code>.tsx</code> pages.</div>') +
+              "</div>" +
+            "</div>") +
+        "</div></div>";
+    }
+
+    // --- LIVE EXPLORER / AUTH / ALM ---
+    else if (st.ppSubTab === "explorer") {
+      const ex = st.explorer;
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Live Power Platform Explorer (Visual Studio Parity)</span>' +
+        '<button class="tb-btn primary" id="btn-load-pp-explorer">Refresh Live Dataverse</button></div><div class="vsc-sec-body">' +
+        (!ex
+          ? '<div style="color:#8b8b8b">Click <strong>Refresh Live Dataverse</strong> to inspect Solutions, Plug-in Assemblies/Packages/Steps, Custom APIs, Cloud Flows, Web Resources, and Enabled Virtual Entities.</div>'
+          : !ex.ok
+          ? '<div style="color:#f14c4c">' + esc(ex.error) + "</div>"
+          : '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div>' +
+              '<div style="font-weight:600;color:#fff;margin-bottom:4px">Enabled F&amp;O Virtual Entities (' + ex.virtualEntities.length + ')</div>' +
+              '<table class="vsc-tbl"><thead><tr><th>Physical F&amp;O Entity</th><th>Dataverse Logical Name</th></tr></thead><tbody>' + ex.virtualEntities.slice(0, 15).map((v) => "<tr><td><code>" + esc(v.physicalName) + "</code></td><td><code>" + esc(v.logicalName) + "</code></td></tr>").join("") + "</tbody></table>" +
+              '<div style="font-weight:600;color:#fff;margin:10px 0 4px">Dataverse Solutions (' + ex.solutions.length + ')</div>' +
+              '<table class="vsc-tbl"><thead><tr><th>Solution</th><th>Ver</th><th>Type</th></tr></thead><tbody>' + ex.solutions.slice(0, 15).map((s) => "<tr><td><strong>" + esc(s.friendlyName) + "</strong> <code>" + esc(s.uniqueName) + "</code></td><td>" + esc(s.version) + '</td><td><span class="badge ' + (s.managed ? "" : "badge-teal") + '">' + (s.managed ? "Managed" : "Unmanaged") + "</span></td></tr>").join("") + "</tbody></table>" +
+              '<div style="font-weight:600;color:#fff;margin:10px 0 4px">Cloud Flows (' + ex.cloudFlows.length + ')</div>' +
+              '<table class="vsc-tbl"><thead><tr><th>Flow</th><th>State</th></tr></thead><tbody>' + ex.cloudFlows.slice(0, 12).map((f) => "<tr><td>" + esc(f.name) + '</td><td><span class="badge ' + (f.state === "Activated" ? "badge-ok" : "") + '">' + esc(f.state) + "</span></td></tr>").join("") + "</tbody></table></div>" +
+            '<div><div style="font-weight:600;color:#fff;margin-bottom:4px">Plug-in Assemblies (' + ex.pluginAssemblies.length + ") &amp; Packages (" + ex.pluginPackages.length + ')</div>' +
+              '<table class="vsc-tbl"><thead><tr><th>Assembly / Package</th><th>Ver</th><th>Mode</th></tr></thead><tbody>' + ex.pluginAssemblies.slice(0, 12).map((a) => "<tr><td><code>" + esc(a.name) + "</code></td><td>" + esc(a.version) + "</td><td>" + esc(a.isolationMode) + "</td></tr>").join("") + "</tbody></table>" +
+              '<div style="font-weight:600;color:#fff;margin:10px 0 4px">Plug-in Steps (' + ex.pluginSteps.length + ')</div>' +
+              '<table class="vsc-tbl"><thead><tr><th>Step</th><th>Stage</th><th>Mode</th></tr></thead><tbody>' + ex.pluginSteps.slice(0, 12).map((x) => "<tr><td><code>" + esc(x.name.slice(0, 44)) + "</code></td><td>" + esc(x.stage) + "</td><td>" + esc(x.mode) + "</td></tr>").join("") + "</tbody></table>" +
+              '<div style="font-weight:600;color:#fff;margin:10px 0 4px">Custom APIs (' + ex.customApis.length + ')</div>' +
+              '<table class="vsc-tbl"><thead><tr><th>Custom API</th><th>Kind</th><th>Binding</th></tr></thead><tbody>' + ex.customApis.slice(0, 10).map((c) => "<tr><td><code>" + esc(c.uniqueName) + "</code></td><td>" + esc(c.kind) + "</td><td>" + esc(c.bindingType) + "</td></tr>").join("") + "</tbody></table></div></div>") +
+        "</div></div>";
+    } else if (st.ppSubTab === "auth") {
+      const ae = st.authEnvs;
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>PAC Auth Profiles &amp; Environments (VS Code Tools Parity)</span>' +
+        '<button class="tb-btn primary" id="btn-load-pp-auth">Refresh PAC Auth &amp; Envs</button></div><div class="vsc-sec-body">' +
+        (!ae
+          ? '<div style="color:#8b8b8b">Click <strong>Refresh PAC Auth &amp; Envs</strong> to list local <code>pac auth list</code> and <code>pac env list</code>.</div>'
+          : '<div style="font-weight:600;color:#fff;margin-bottom:4px">pac auth list</div><div class="code-scroll" style="max-height:170px;margin-bottom:10px">' + esc(ae.authRaw) + "</div>" +
+            '<div style="font-weight:600;color:#fff;margin-bottom:4px">pac env list</div><div class="code-scroll" style="max-height:220px">' + esc(ae.envsRaw) + "</div>") +
+        "</div></div>";
+    } else if (st.ppSubTab === "alm") {
+      body =
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Power Platform Solution ALM (Human-Confirmed Only)</span><span class="badge badge-blue">pac solution</span></div><div class="vsc-sec-body">' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+            '<button class="tb-btn primary" data-pp-alm="validate_pack">Hygiene Scan &amp; Pack</button>' +
+            '<button class="tb-btn" style="border-color:#4ec9b0" data-pp-alm="export_unpack">Export &amp; Unpack from UDE</button>' +
+            '<button class="tb-btn" style="border-color:#cca700" data-pp-alm="solution_checker">Run Solution Checker</button>' +
+            '<button class="tb-btn" style="border-color:#007acc" data-pp-alm="deploy">Pack &amp; Import to UDE</button>' +
+            '<a class="tb-btn" href="https://make.powerapps.com" target="_blank" rel="noreferrer">Open Maker Portal ↗</a>' +
+          "</div>" +
+          (st.almOp ? '<div style="margin-top:10px"><span class="badge ' + (st.almOp.ok ? "badge-ok" : "badge-fail") + '">' + esc(st.almOp.operation) + ": " + (st.almOp.ok ? "OK" : "FAILED") + '</span><div class="code-scroll" style="max-height:240px;margin-top:6px">' + esc(st.almOp.output || st.almOp.error || "") + "</div></div>" : "") +
+        "</div></div>";
+    }
+
+    // Grouped compact ribbon bar
+    const ribbonHtml = groups.map((g) =>
+      '<span style="display:inline-flex;align-items:center;gap:3px;padding-right:8px;border-right:1px solid #3c3c3c;margin-right:4px;flex-wrap:wrap">' +
+        '<span style="font-size:10px;color:#8b8b8b;text-transform:uppercase;margin-right:3px;white-space:nowrap">' + esc(g.label) + "</span>" +
+        g.tabs.map((t) => '<button class="tb-btn' + (st.ppSubTab === t.id ? " active" : "") + '" data-pp-sub="' + t.id + '">' + esc(t.label) + "</button>").join("") +
+      "</span>"
+    ).join("");
+
+    editorEl.innerHTML =
+      '<div class="editor-tabbar" style="height:auto;padding:4px 8px;flex-wrap:wrap;gap:6px"><div class="editor-tabs"><div class="ed-tab">' + iconHtml + "<span>Power Platform Studio</span></div></div>" +
+      '<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:2px 0">' + ribbonHtml + "</div></div>" +
+      '<div class="panel-scroll">' + body + "</div>";
+
+    // Wire events
+    editorEl.querySelectorAll("[data-pp-sub]").forEach((b) => b.addEventListener("click", () => { st.ppSubTab = b.dataset.ppSub; rerender(); }));
+    editorEl.querySelectorAll("[data-pp-ent]").forEach((b) => b.addEventListener("click", () => { st.ppSelectedEntity = b.dataset.ppEnt; rerender(); }));
+    editorEl.querySelectorAll("[data-run-view]").forEach((b) => b.addEventListener("click", async () => {
+      const activeEnt = sol?.entities.find((e) => e.logicalName === st.ppSelectedEntity) || sol?.entities[0];
+      const v = activeEnt?.views?.[Number(b.dataset.runView)];
+      if (!v || !v.fetchXml) return;
+      const setName = activeEnt.logicalName.endsWith("y") ? activeEnt.logicalName.slice(0, -1) + "ies" : activeEnt.logicalName + "s";
+      st.fetchEntitySet = setName;
+      st.fetchXml = v.fetchXml;
+      st.queryMode = "fetchxml";
+      st.ppSubTab = "query";
+      setStatus("Dynamics UDE Studio · Running FetchXML…");
+      st.queryResult = await api("/api/pp/fetchxml", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ entitySet: setName, fetchXml: v.fetchXml }) });
+      rerender();
+      setStatus(st.queryResult.ok ? `FetchXML returned ${st.queryResult.count} row(s)` : "FetchXML error");
+    }));
+
+    // 1. Metadata Browser
+    document.getElementById("pp-meta-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      st.metaFilter = document.getElementById("pp-meta-q").value.trim();
+      setStatus("Loading live Dataverse EntityDefinitions…");
+      st.metaTables = await api("/api/pp/metadata/tables?q=" + encodeURIComponent(st.metaFilter));
+      rerender();
+      setStatus(st.metaTables.ok ? `Loaded ${st.metaTables.total} Dataverse tables` : st.metaTables.error);
+    });
+    editorEl.querySelectorAll("[data-meta-tbl]").forEach((tr) => tr.addEventListener("click", async () => {
+      const name = tr.dataset.metaTbl;
+      setStatus("Loading metadata for " + name + "…");
+      st.metaDetail = await api("/api/pp/metadata/table?name=" + encodeURIComponent(name));
+      rerender();
+      setStatus(st.metaDetail.ok ? `Loaded ${st.metaDetail.attributes.length} attributes for ${name}` : st.metaDetail.error);
+    }));
+    document.getElementById("btn-meta-to-sql")?.addEventListener("click", () => {
+      const md = st.metaDetail?.entity;
+      if (!md) return;
+      st.sqlText = `SELECT TOP 15 ${md.primaryName || md.primaryId}, ${md.primaryId} FROM ${md.logicalName}`;
+      st.queryMode = "sql";
+      st.ppSubTab = "query";
+      rerender();
+    });
+    document.getElementById("btn-meta-to-ts")?.addEventListener("click", () => {
+      const md = st.metaDetail?.entity;
+      if (!md) return;
+      st.codegenEntities = md.logicalName;
+      st.codegenMode = "typescript";
+      st.ppSubTab = "codegen";
+      rerender();
+    });
+
+    // 2. Plug-in Trace Logs
+    document.getElementById("btn-load-traces")?.addEventListener("click", async () => {
+      st.traceFilter = document.getElementById("pp-tr-q").value.trim();
+      st.traceErrorsOnly = document.getElementById("pp-tr-err").checked;
+      setStatus("Querying live plugintracelogs…");
+      st.traces = await api(`/api/pp/plugin-traces?q=${encodeURIComponent(st.traceFilter)}&errorsOnly=${st.traceErrorsOnly ? "1" : "0"}`);
+      rerender();
+      setStatus(st.traces.ok ? `Loaded ${st.traces.count} plug-in trace log(s)` : st.traces.error);
+    });
+    editorEl.querySelectorAll("[data-tr-id]").forEach((r) => r.addEventListener("click", () => { st.selectedTraceId = r.dataset.trId; rerender(); }));
+    document.getElementById("btn-ask-trace")?.addEventListener("click", () => {
+      const sel = st.traces?.logs?.find((l) => l.id === st.selectedTraceId) || st.traces?.logs?.[0];
+      if (!sel) return;
+      askChat(`Help me debug this Dataverse plug-in trace log:\nType: ${sel.typeName}\nMessage/Entity: ${sel.messageName} on ${sel.entity}\nDuration: ${sel.durationMs}ms (Depth ${sel.depth})\nException:\n${sel.exception || "(none)"}\nTrace:\n${sel.trace.slice(0, 800)}`);
+    });
+
+    // 3. Solution Layers
+    document.getElementById("btn-load-layers")?.addEventListener("click", async () => {
+      st.layersSolution = document.getElementById("pp-ly-sol").value.trim();
+      setStatus("Inspecting live msdyn_componentlayers & dependencies…");
+      st.layers = await api("/api/pp/layers?solution=" + encodeURIComponent(st.layersSolution));
+      rerender();
+      setStatus(st.layers.ok ? `Inspected ${st.layers.components.length} components (${st.layers.activeLayerWarnings.length} Active layer warning(s))` : st.layers.error);
+    });
+    editorEl.querySelectorAll("[data-rm-layer]").forEach((b) => b.addEventListener("click", async () => {
+      if (!window.confirm(`Remove Active unmanaged solution layer from ${b.dataset.rmType} (${b.dataset.rmLayer})?`)) return;
+      const res = await api("/api/pp/layers/remove-active", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ componentId: b.dataset.rmLayer, layerComponentName: b.dataset.rmType, confirm: true }),
+      });
+      st.layerMsg = res.message || res.error || "Done";
+      st.layers = await api("/api/pp/layers?solution=" + encodeURIComponent(st.layersSolution));
+      rerender();
+    }));
+
+    // 4. Env Vars & Conns
+    document.getElementById("btn-load-envconns")?.addEventListener("click", async () => {
+      setStatus("Loading live Environment Variables & Connection References…");
+      st.envConns = await api("/api/pp/envvars-conns");
+      rerender();
+      setStatus(st.envConns.ok ? `Loaded ${st.envConns.envVars.length} EnvVars, ${st.envConns.connectionReferences.length} Connection References` : st.envConns.error);
+    });
+    editorEl.querySelectorAll("[data-save-ev]").forEach((b) => b.addEventListener("click", async () => {
+      const idx = Number(b.dataset.saveEv);
+      const v = st.envConns?.envVars?.[idx];
+      const newVal = document.getElementById("ev-val-" + idx)?.value ?? "";
+      if (!v || !window.confirm(`Update live Environment Variable '${v.schemaName}' to '${newVal}'?`)) return;
+      const res = await api("/api/pp/envvars/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ definitionId: v.definitionId, schemaName: v.schemaName, currentValueId: v.currentValueId, value: newVal, confirm: true }),
+      });
+      st.envMsg = res.message || res.error || "Updated";
+      st.envConns = await api("/api/pp/envvars-conns");
+      rerender();
+    }));
+
+    // 5. Request Studio
+    editorEl.querySelectorAll("[data-req-preset]").forEach((b) => b.addEventListener("click", () => { st.reqMethod = "GET"; st.reqPath = b.dataset.reqPreset; rerender(); }));
+    editorEl.querySelectorAll("[data-req-lang]").forEach((b) => b.addEventListener("click", () => { st.reqCodeLang = b.dataset.reqLang; rerender(); }));
+    document.getElementById("req-allow-w")?.addEventListener("change", (e) => { st.reqAllowWrite = e.target.checked; if (!st.reqAllowWrite) st.reqMethod = "GET"; rerender(); });
+    document.getElementById("req-method")?.addEventListener("change", (e) => { st.reqMethod = e.target.value; rerender(); });
+    document.getElementById("pp-req-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      st.reqMethod = document.getElementById("req-method").value;
+      st.reqPath = document.getElementById("req-path").value.trim();
+      const bEl = document.getElementById("req-body");
+      if (bEl) st.reqBody = bEl.value;
+      let confirm = false;
+      if (st.reqMethod !== "GET") {
+        if (!window.confirm(`Confirm live ${st.reqMethod} request to Dataverse: ${st.reqPath}?`)) return;
+        confirm = true;
+      }
+      setStatus(`Sending ${st.reqMethod} ${st.reqPath}…`);
+      st.reqResult = await api("/api/pp/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ method: st.reqMethod, relativePath: st.reqPath, body: st.reqMethod === "GET" || st.reqMethod === "DELETE" ? null : st.reqBody, allowWrite: st.reqAllowWrite, confirm }),
+      });
+      rerender();
+      setStatus(st.reqResult.ok ? `HTTP ${st.reqResult.status} (${st.reqResult.durationMs}ms)` : "Request error");
+    });
+
+    // 6. FetchXML & SQL
+    editorEl.querySelectorAll("[data-qmode]").forEach((b) => b.addEventListener("click", () => { st.queryMode = b.dataset.qmode; rerender(); }));
+    document.getElementById("fx-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      st.fetchEntitySet = document.getElementById("fx-set").value.trim();
+      st.fetchXml = document.getElementById("fx-xml").value.trim();
+      setStatus("Executing FetchXML…");
+      st.queryResult = await api("/api/pp/fetchxml", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ entitySet: st.fetchEntitySet, fetchXml: st.fetchXml }) });
+      rerender();
+      setStatus(st.queryResult.ok ? `Returned ${st.queryResult.count} row(s)` : st.queryResult.error);
+    });
+    document.getElementById("sql-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      st.sqlText = document.getElementById("sql-txt").value.trim();
+      setStatus("Transpiling SQL → FetchXML and executing live…");
+      st.queryResult = await api("/api/pp/sql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sql: st.sqlText }) });
+      rerender();
+      setStatus(st.queryResult.ok ? `SQL returned ${st.queryResult.count} row(s)` : st.queryResult.error);
+    });
+    document.getElementById("btn-sql-transpile")?.addEventListener("click", async () => {
+      st.sqlText = document.getElementById("sql-txt").value.trim();
+      const res = await api("/api/pp/sql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sql: st.sqlText, transpileOnly: true }) });
+      st.queryResult = res;
+      if (res.ok) { st.fetchXml = res.fetchXml; }
+      rerender();
+    });
+    document.getElementById("btn-export-csv")?.addEventListener("click", () => {
+      if (st.queryResult?.rows?.length) downloadCsv("dataverse-query.csv", st.queryResult.columns, st.queryResult.rows);
+    });
+
+    // 7. Security Matrix
+    document.getElementById("btn-load-sec")?.addEventListener("click", async () => {
+      setStatus("Loading Dataverse Security Roles & Privilege Matrix…");
+      st.secData = await api("/api/pp/security/roles?roleId=" + encodeURIComponent(st.secRoleId));
+      if (st.secData?.users?.[0] && !st.secAccess.userId) st.secAccess.userId = st.secData.users[0].id;
+      rerender();
+      setStatus(st.secData.ok ? `Loaded ${st.secData.roles.length} roles` : st.secData.error);
+    });
+    document.getElementById("sec-role-sel")?.addEventListener("change", async (e) => {
+      st.secRoleId = e.target.value;
+      st.secData = await api("/api/pp/security/roles?roleId=" + encodeURIComponent(st.secRoleId));
+      rerender();
+    });
+    document.getElementById("sec-acc-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      st.secAccess.userId = document.getElementById("sec-user").value;
+      st.secAccess.entitySet = document.getElementById("sec-set").value.trim();
+      st.secAccess.recordId = document.getElementById("sec-rec").value.trim();
+      st.secAccess.result = await api("/api/pp/security/access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(st.secAccess) });
+      rerender();
+    });
+
+    // 8. Flow Runs
+    document.getElementById("btn-load-flows")?.addEventListener("click", async () => {
+      setStatus("Loading live Cloud Flows & run history…");
+      st.flowData = await api("/api/pp/flow-runs?workflowId=" + encodeURIComponent(st.flowId));
+      rerender();
+      setStatus(st.flowData.ok ? `Loaded ${st.flowData.flows.length} Cloud Flow(s)` : st.flowData.error);
+    });
+    document.getElementById("pp-flow-sel")?.addEventListener("change", async (e) => {
+      st.flowId = e.target.value;
+      st.flowData = await api("/api/pp/flow-runs?workflowId=" + encodeURIComponent(st.flowId));
+      rerender();
+    });
+    editorEl.querySelectorAll("[data-diag-flow]").forEach((b) => b.addEventListener("click", () => {
+      const rn = st.flowData?.runs?.[Number(b.dataset.diagFlow)];
+      if (rn) askChat(`Diagnose this failed Power Automate Cloud Flow run for '${st.flowData.selectedFlow?.name}': status=${rn.status}, errorCode=${rn.errorCode}, errorMessage=${rn.errorMessage}`);
+    }));
+
+    // 9. Ribbon & WebRes
+    document.getElementById("btn-load-ribbon")?.addEventListener("click", async () => {
+      setStatus("Scanning unpacked RibbonDiff.xml & live Web Resources…");
+      st.ribbonWeb = await api("/api/pp/ribbon-webres");
+      rerender();
+      setStatus("Ribbon & Web Resources loaded.");
+    });
+
+    // 10. Codegen
+    document.getElementById("pp-cg-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      st.codegenMode = document.getElementById("cg-mode").value;
+      st.codegenEntities = document.getElementById("cg-ents").value.trim();
+      const confirm = st.codegenMode === "earlybound_cs" ? window.confirm(`Run 'pac modelbuilder build' for ${st.codegenEntities}?`) : false;
+      if (st.codegenMode === "earlybound_cs" && !confirm) return;
+      setStatus("Generating Dataverse types…");
+      st.codegenResult = await api("/api/pp/codegen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: st.codegenMode, entities: st.codegenEntities, confirm }) });
+      rerender();
+    });
+    document.getElementById("btn-cg-save")?.addEventListener("click", async () => {
+      st.codegenMode = document.getElementById("cg-mode").value;
+      st.codegenEntities = document.getElementById("cg-ents").value.trim();
+      if (!window.confirm(`Generate and write ${st.codegenMode} files into src/power-platform/generated/?`)) return;
+      st.codegenResult = await api("/api/pp/codegen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: st.codegenMode, entities: st.codegenEntities, confirm: true }) });
+      rerender();
+    });
+
+    // 11. Translations
+    document.getElementById("btn-load-trans")?.addEventListener("click", async () => {
+      st.transFilter = document.getElementById("pp-tr-f").value;
+      st.translations = await api("/api/pp/translations");
+      rerender();
+    });
+    document.getElementById("pp-tr-f")?.addEventListener("input", (e) => { st.transFilter = e.target.value; rerender(); });
+    document.getElementById("btn-trans-csv")?.addEventListener("click", () => {
+      if (st.translations?.rows?.length) downloadCsv("dataverse-translations.csv", ["lcid", "tag", "text", "file"], st.translations.rows);
+    });
+
+    // 12. Pro-Code Artifacts
+    document.getElementById("btn-load-procode")?.addEventListener("click", async () => {
+      st.procode = await api("/api/pp/procode");
+      rerender();
+    });
+
+    // Live Explorer, Auth, ALM
+    document.getElementById("btn-load-pp-explorer")?.addEventListener("click", async () => {
+      setStatus("Loading live Power Platform Explorer…");
+      st.explorer = await api("/api/pp/explorer");
+      rerender();
+    });
+    document.getElementById("btn-load-pp-auth")?.addEventListener("click", async () => {
+      setStatus("Running pac auth list & pac env list…");
+      st.authEnvs = await api("/api/pp/auth-envs");
+      rerender();
+    });
+    editorEl.querySelectorAll("[data-pp-alm]").forEach((b) => b.addEventListener("click", async () => {
+      const op = b.dataset.ppAlm;
+      const solName = sol?.uniqueName || "MyFactoryCore";
+      if (!window.confirm(`Confirm Power Platform ALM '${op}' for solution '${solName}'?`)) return;
+      setStatus(`Running ${op}…`);
+      st.almOp = await api("/api/pp/alm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operation: op, solutionName: solName, confirm: true }) });
+      if (st.almOp.ok) await reloadAll();
+      rerender();
+    }));
+  }
+
+  // =========================================================================
+  // WORKFLOW COCKPIT & MORNING DOCTOR TAB
+  // =========================================================================
+  async function refreshDoctorBadge(api) {
+    const pill = document.getElementById("doctor-pill");
+    if (!pill) return;
+    try {
+      const doc = await api("/api/dx/doctor");
+      st.doctor = doc;
+      const color = doc.overall === "pass" ? "#73c991" : doc.overall === "warn" ? "#cca700" : "#f14c4c";
+      const label = doc.overall === "pass" ? "Healthy" : doc.overall === "warn" ? "Warnings" : "Action Needed";
+      pill.innerHTML = `<span style="color:${color}">●</span> Doctor: ${label}`;
+    } catch {
+      pill.textContent = "● Doctor";
+    }
+  }
+
+  function renderCockpitTab(ctx) {
+    const { editorEl, api, setStatus, askChat } = ctx;
+    const rerender = () => renderCockpitTab(ctx);
+    const doc = st.doctor;
+    const cp = st.cockpit;
+
+    editorEl.innerHTML =
+      '<div class="editor-tabbar"><div class="editor-tabs"><div class="ed-tab"><span>Workflow Cockpit &amp; Morning Doctor</span></div></div>' +
+      '<div class="editor-toolbar"><button class="tb-btn primary" id="btn-refresh-cockpit">Refresh Cockpit &amp; Doctor</button></div></div>' +
+      '<div class="panel-scroll">' +
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Morning Doctor (Auto-Heal Environment Preflight)</span>' +
+        (doc ? '<span class="badge ' + (doc.overall === "pass" ? "badge-ok" : doc.overall === "warn" ? "badge-blue" : "badge-fail") + '">' + doc.overall.toUpperCase() + "</span>" : "") +
+        '</div><div class="vsc-sec-body">' +
+        (!doc
+          ? '<div style="color:#8b8b8b">Click <strong>Refresh Cockpit &amp; Doctor</strong> to check Azure CLI, PAC UDE match, Reference Metadata, SQL LocalDB, GitHub CLI, and Git branch.</div>'
+          : '<table class="vsc-tbl"><thead><tr><th>Check</th><th>Status</th><th>Detail</th><th>Fix Action</th></tr></thead><tbody>' +
+            doc.checks.map((c, idx) =>
+              "<tr><td><strong>" + esc(c.name) + '</strong></td><td><span class="badge ' + (c.status === "pass" ? "badge-ok" : c.status === "warn" ? "badge-blue" : "badge-fail") + '">' + c.status.toUpperCase() + "</span></td><td>" + esc(c.detail) + "</td><td>" +
+              (c.fixHint ? '<code>' + esc(c.fixHint) + '</code> <button class="tb-btn" data-doc-fix="' + idx + '">Ask Chat</button>' : '<span style="color:#73c991">Ready</span>') + "</td></tr>"
+            ).join("") + "</tbody></table>") +
+        "</div></div>" +
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Release &amp; Story Mission Control</span>' +
+        (cp ? '<span class="badge badge-teal">Branch: ' + esc(cp.branch) + "</span>" : "") +
+        '</div><div class="vsc-sec-body">' +
+        (!cp
+          ? '<div style="color:#8b8b8b">Loading Git branch, commits, open issues, and PRs…</div>'
+          : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' +
+              cp.recommendedActions.map((a, idx) => '<button class="tb-btn' + (a.primary ? " primary" : "") + '" data-cp-act="' + idx + '">' + esc(a.label) + "</button>").join("") +
+            "</div>" +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+              '<div><strong style="color:#fff">Open Issues (' + cp.openIssues.length + ') &amp; PRs (' + cp.openPrs.length + ')</strong>' +
+              '<table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>#</th><th>Title</th><th>Labels / Branch</th></tr></thead><tbody>' +
+              cp.openPrs.map((p) => '<tr><td><span class="badge badge-teal">PR #' + p.number + "</span></td><td>" + esc(p.title) + "</td><td><code>" + esc(p.branch) + "</code></td></tr>").join("") +
+              cp.openIssues.map((i) => '<tr><td><span class="badge badge-blue">#' + i.number + "</span></td><td>" + esc(i.title) + "</td><td>" + i.labels.map((l) => '<span class="badge">' + esc(l) + "</span>").join(" ") + "</td></tr>").join("") +
+              "</tbody></table></div>" +
+              '<div><strong style="color:#fff">Recent Commits · Modified Files (' + cp.modifiedFiles.length + ')</strong>' +
+              '<table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>SHA</th><th>Message</th></tr></thead><tbody>' +
+              cp.recentCommits.map((c) => "<tr><td><code>" + esc(c.sha) + "</code></td><td>" + esc(c.message) + "</td></tr>").join("") +
+              "</tbody></table></div>" +
+            "</div>") +
+        "</div></div>" +
+      "</div>";
+
+    const loadBoth = async () => {
+      setStatus("Running Morning Doctor & Workflow Cockpit…");
+      const [d, c] = await Promise.all([api("/api/dx/doctor"), api("/api/dx/cockpit")]);
+      st.doctor = d;
+      st.cockpit = c;
+      await refreshDoctorBadge(api);
+      rerender();
+      setStatus("Cockpit & Morning Doctor updated.");
+    };
+
+    document.getElementById("btn-refresh-cockpit")?.addEventListener("click", loadBoth);
+    editorEl.querySelectorAll("[data-cp-act]").forEach((b) => b.addEventListener("click", () => {
+      const a = st.cockpit?.recommendedActions?.[Number(b.dataset.cpAct)];
+      if (a) askChat(a.prompt);
+    }));
+    editorEl.querySelectorAll("[data-doc-fix]").forEach((b) => b.addEventListener("click", () => {
+      const c = st.doctor?.checks?.[Number(b.dataset.docFix)];
+      if (c) askChat(`Morning Doctor flagged '${c.name}' (${c.detail}). Suggested fix: ${c.fixHint}. Please help me resolve this.`);
+    }));
+
+    if (!cp || !doc) loadBoth();
+  }
+
+  window.UdeStudioPP = {
+    renderPowerPlatformStudio,
+    renderCockpitTab,
+    refreshDoctorBadge,
+  };
+})();

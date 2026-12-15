@@ -368,7 +368,10 @@ export function renderStudioHtml() {
 <div class="workbench">
   <div class="wb-body">
     <!-- Far-Left VS Code Activity Bar -->
-    <nav class="actbar" role="tablist" aria-label="F&O Studio views">
+    <nav class="actbar" role="tablist" aria-label="Dynamics UDE Studio views">
+      <button class="act-btn" role="tab" data-tab="cockpit" aria-selected="false" title="Workflow Cockpit &amp; Morning Doctor">
+        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm0 1.2a5.3 5.3 0 1 1 0 10.6A5.3 5.3 0 0 1 8 2.7zm2.9 2.4L7.2 7.2 5.1 10.9l3.7-2.1 2.1-3.7z"/></svg>
+      </button>
       <button class="act-btn" role="tab" data-tab="aot" aria-selected="true" title="Application Explorer (AOT)">
         <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 2h5l1 1.5h7v10h-13V2zm1 1v9.5h11v-8H7l-1-1.5H2.5z"/></svg>
         <span class="act-badge" id="cnt-aot">0</span>
@@ -425,6 +428,7 @@ export function renderStudioHtml() {
   <!-- Authentic VS Code Blue Status Bar -->
   <footer class="vsc-statusbar" role="status" aria-live="polite">
     <div class="sb-group">
+      <button id="doctor-pill" class="tb-btn" style="height:18px;padding:0 6px;font-size:11px;border:none;background:rgba(255,255,255,0.14);color:#fff" title="Open Workflow Cockpit &amp; Morning Doctor">● Doctor</button>
       <span id="status-left">Dynamics UDE Studio · Loading…</span>
     </div>
     <div class="sb-group">
@@ -432,6 +436,7 @@ export function renderStudioHtml() {
     </div>
   </footer>
 </div>
+<script src="/pp-client.js"></script>
 <script src="/client.js"></script>
 </body>
 </html>`;

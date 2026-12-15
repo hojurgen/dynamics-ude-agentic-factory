@@ -571,7 +571,7 @@ export async function scanPowerPlatformSolutions(workspaceRoot) {
                             displayName: dnMatch ? decodeXml(dnMatch[1]) : phys,
                             type,
                             required: req === "required",
-                            isCustom: phys.toLowerCase().startsWith(`${prefix.toLowerCase()}_`),
+                            isCustom: phys.toLowerCase().startsWith(`${prefix.toLowerCase()}_`) ,
                         };
                     })
                     .filter((a) => a.isCustom);

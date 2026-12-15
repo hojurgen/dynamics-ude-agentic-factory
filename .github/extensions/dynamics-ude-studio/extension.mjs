@@ -1,5 +1,5 @@
-// Extension: fno-xpp-studio
-// Clean-room Dynamics 365 F&O X++ and Power Platform Same-UDE Studio canvas for the Agents window.
+// Extension: dynamics-ude-studio
+// Standalone Dynamics 365 F&O X++ and Microsoft Power Platform Same-UDE Studio canvas for the Agents window.
 
 import { existsSync, watch as fsWatch } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -8,9 +8,17 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CanvasError, createCanvas, joinSession } from "@microsoft/copilot-sdk/extension";
 
-const CLIENT_JS_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), "client.js");
+const EXT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const CLIENT_JS_PATH = path.join(EXT_DIR, "client.js");
+const PP_CLIENT_JS_PATH = path.join(EXT_DIR, "pp-client.js");
 import manifest from "./extension.json" with { type: "json" };
 import { XppDebuggerManager } from "./debugger.mjs";
+import {
+    getWorkflowCockpit,
+    parseXppDiagnostics,
+    runDevDoctor,
+    scaffoldFromReference,
+} from "./dx-flow.mjs";
 import {
     createExtensionScaffold,
     findReferences,
@@ -35,6 +43,26 @@ import {
     getPacAuthAndEnvironments,
     runHumanPowerPlatformOp,
 } from "./powerplatform.mjs";
+import {
+    checkPrincipalAccess,
+    executeDataverseRequest,
+    executeSqlQuery,
+    generateDataverseCode,
+    getCloudFlowRuns,
+    getDataverseTableMetadata,
+    getEnvVarsAndConnections,
+    getPluginTraceLogs,
+    getSecurityRoleMatrix,
+    getSolutionLayers,
+    inspectRibbonAndWebResources,
+    listDataverseTables,
+    publishWebResource,
+    removeActiveSolutionLayer,
+    scanDataverseTranslations,
+    scanProCodeArtifacts,
+    transpileSqlToFetchXml,
+    updateEnvVarValue,
+} from "./pp-tools.mjs";
 import { loadWorkspaceState, saveWorkspaceState } from "./storage.mjs";
 import { renderStudioHtml } from "./ui.mjs";
 
@@ -231,6 +259,13 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                 return;
             }
 
+            if (req.method === "GET" && u.pathname === "/pp-client.js") {
+                const js = await readFile(PP_CLIENT_JS_PATH, "utf8");
+                res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store" });
+                res.end(js);
+                return;
+            }
+
             if (req.method === "GET" && u.pathname === "/events") {
                 res.writeHead(200, {
                     "Content-Type": "text/event-stream",
@@ -267,7 +302,7 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
 
             if (req.method === "POST" && u.pathname === "/api/state") {
                 const patch = await readJsonBody(req);
-                const validTabs = new Set(["aot", "ref", "labels", "data", "debug", "power_platform", "build"]);
+                const validTabs = new Set(["cockpit", "aot", "ref", "labels", "data", "debug", "power_platform", "build"]);
                 const next = { ...entry.state };
                 if (patch.tab && validTabs.has(patch.tab)) next.tab = patch.tab;
                 if (patch.viewMode === "model" || patch.viewMode === "classic") next.viewMode = patch.viewMode;
@@ -480,6 +515,137 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                 return;
             }
 
+            // === Standalone Power Platform Visual Studio Tools (12 tools) ===
+            if (req.method === "GET" && u.pathname === "/api/pp/metadata/tables") {
+                const result = await listDataverseTables(entry.workspaceRoot, u.searchParams.get("q") || "");
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/metadata/table") {
+                const result = await getDataverseTableMetadata(entry.workspaceRoot, u.searchParams.get("name") || "");
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/plugin-traces") {
+                const result = await getPluginTraceLogs(entry.workspaceRoot, {
+                    top: Number(u.searchParams.get("top") || 40),
+                    filter: u.searchParams.get("q") || "",
+                    errorsOnly: u.searchParams.get("errorsOnly") === "1",
+                });
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/layers") {
+                const result = await getSolutionLayers(entry.workspaceRoot, {
+                    solutionName: u.searchParams.get("solution") || "",
+                });
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/pp/layers/remove-active") {
+                const body = await readJsonBody(req);
+                const result = await removeActiveSolutionLayer(entry.workspaceRoot, body);
+                sendJson(res, result.ok ? 200 : 400, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/envvars-conns") {
+                const result = await getEnvVarsAndConnections(entry.workspaceRoot);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/pp/envvars/update") {
+                const body = await readJsonBody(req);
+                const result = await updateEnvVarValue(entry.workspaceRoot, body);
+                sendJson(res, result.ok ? 200 : 400, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/pp/request") {
+                const body = await readJsonBody(req);
+                const result = await executeDataverseRequest(entry.workspaceRoot, body);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/pp/sql") {
+                const body = await readJsonBody(req);
+                if (body.transpileOnly) {
+                    try {
+                        sendJson(res, 200, { ok: true, ...transpileSqlToFetchXml(body.sql) });
+                    } catch (err) {
+                        sendJson(res, 200, { ok: false, error: err.message });
+                    }
+                    return;
+                }
+                const result = await executeSqlQuery(entry.workspaceRoot, body);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/security/roles") {
+                const result = await getSecurityRoleMatrix(entry.workspaceRoot, {
+                    roleId: u.searchParams.get("roleId") || "",
+                });
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/pp/security/access") {
+                const body = await readJsonBody(req);
+                const result = await checkPrincipalAccess(entry.workspaceRoot, body);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/flow-runs") {
+                const result = await getCloudFlowRuns(entry.workspaceRoot, {
+                    workflowId: u.searchParams.get("workflowId") || "",
+                });
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/ribbon-webres") {
+                const result = await inspectRibbonAndWebResources(entry.workspaceRoot);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/pp/webres/publish") {
+                const body = await readJsonBody(req);
+                const result = await publishWebResource(entry.workspaceRoot, body);
+                sendJson(res, result.ok ? 200 : 400, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/pp/codegen") {
+                const body = await readJsonBody(req);
+                const result = await generateDataverseCode(entry.workspaceRoot, body);
+                sendJson(res, result.ok ? 200 : 400, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/translations") {
+                const result = await scanDataverseTranslations(entry.workspaceRoot);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/procode") {
+                const result = await scanProCodeArtifacts(entry.workspaceRoot);
+                sendJson(res, 200, result);
+                return;
+            }
+
+            // === Dev-Flow DX Smoothness Endpoints ===
+            if (req.method === "GET" && u.pathname === "/api/dx/doctor") {
+                const result = await runDevDoctor(entry.workspaceRoot);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/dx/cockpit") {
+                const result = await getWorkflowCockpit(entry.workspaceRoot);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/dx/extend-ref") {
+                const body = await readJsonBody(req);
+                const result = await scaffoldFromReference(entry.workspaceRoot, body);
+                if (result.ok) broadcastUpdate(entry);
+                sendJson(res, result.ok ? 200 : 400, result);
+                return;
+            }
+
             if (req.method === "POST" && u.pathname === "/api/ude-deploy") {
                 const body = await readJsonBody(req);
                 const result = await runHumanUdeOperation(entry.workspaceRoot, body);
@@ -491,6 +657,9 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                 const body = await readJsonBody(req);
                 const target = body.target === "power_platform" ? "power_platform" : "xpp";
                 const run = await runValidationSuite(entry.workspaceRoot, target);
+                if (target === "xpp") {
+                    run.diagnostics = parseXppDiagnostics(run.output);
+                }
                 const lastValidation = { ...(entry.state.lastValidation || {}) };
                 if (target === "xpp") lastValidation.xpp = run;
                 else lastValidation.powerPlatform = run;
@@ -755,6 +924,58 @@ const actionHandlers = {
             columns: result.columns,
             sampleRows: result.rows.slice(0, 5),
         };
+    },
+
+    inspect_dataverse_metadata: async (ctx) => {
+        const entry = requireEntry(ctx.instanceId);
+        const input = ctx.input || {};
+        if (input.logicalName) {
+            const res = await getDataverseTableMetadata(entry.workspaceRoot, input.logicalName);
+            if (!res.ok) throw new CanvasError("METADATA_FAILED", res.error || "Failed to load table metadata.");
+            return {
+                entity: res.entity,
+                attributeCount: res.attributes.length,
+                customAttributes: res.attributes.filter((a) => a.isCustom).slice(0, 30),
+                relationships: {
+                    oneToMany: res.oneToMany.length,
+                    manyToOne: res.manyToOne.length,
+                    manyToMany: res.manyToMany.length,
+                },
+                keys: res.keys,
+            };
+        }
+        const res = await listDataverseTables(entry.workspaceRoot, input.filter || "");
+        if (!res.ok) throw new CanvasError("METADATA_FAILED", res.error || "Failed to list tables.");
+        return { total: res.total, tables: res.tables.slice(0, 30) };
+    },
+
+    query_plugin_traces: async (ctx) => {
+        const entry = requireEntry(ctx.instanceId);
+        const input = ctx.input || {};
+        const res = await getPluginTraceLogs(entry.workspaceRoot, {
+            top: input.top || 25,
+            filter: input.filter || "",
+            errorsOnly: Boolean(input.errorsOnly),
+        });
+        if (!res.ok) throw new CanvasError("TRACE_FAILED", res.error || "Failed to query plug-in trace logs.");
+        return { count: res.count, logs: res.logs.slice(0, 15) };
+    },
+
+    inspect_solution_layers: async (ctx) => {
+        const entry = requireEntry(ctx.instanceId);
+        const input = ctx.input || {};
+        const res = await getSolutionLayers(entry.workspaceRoot, { solutionName: input.solutionName || "" });
+        if (!res.ok) throw new CanvasError("LAYERS_FAILED", res.error || "Failed to inspect solution layers.");
+        return {
+            selectedSolution: res.selectedSolution,
+            activeLayerWarningCount: res.activeLayerWarnings.length,
+            components: res.components.slice(0, 15),
+        };
+    },
+
+    run_dev_doctor: async (ctx) => {
+        const entry = requireEntry(ctx.instanceId);
+        return await runDevDoctor(entry.workspaceRoot);
     },
 
     get_state: async (ctx) => {

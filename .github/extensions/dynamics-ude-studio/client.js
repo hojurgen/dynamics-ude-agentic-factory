@@ -200,7 +200,7 @@
   let ppAuthEnvs = null;
   let ppFetchXmlState = {
     entitySet: "myf_sampleitems",
-    fetchXml: "<fetch top='25'><entity name='myf_sampleitem'><attribute name='myf_name'/><attribute name='myf_account'/><attribute name='myf_status'/><attribute name='myf_itemdate'/></entity></fetch>",
+    fetchXml: "<fetch top='25'><entity name='account'><attribute name='name'/><attribute name='accountnumber'/></entity></fetch>",
     result: null,
   };
   let ppLastAlmOp = null;
@@ -878,10 +878,33 @@
     return { nodes, propsByKey };
   }
 
+  async function sendToChat(prompt) {
+    try {
+      setStatus("Dynamics UDE Studio · Sending to Copilot Chat…");
+      await api("/api/ask-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt }),
+      });
+      setStatus("Dynamics UDE Studio · Sent to Copilot Chat.");
+    } catch (err) {
+      setStatus("Ask Chat unavailable: " + err.message);
+    }
+  }
+
   function renderMainArea() {
     if (!data) return;
     const tab = data.state.tab || "aot";
-    if (tab === "aot") renderDesigner();
+    if (tab === "cockpit" && window.UdeStudioPP) {
+      window.UdeStudioPP.renderCockpitTab({
+        editorEl,
+        data,
+        api,
+        setStatus,
+        askChat: sendToChat,
+        reloadAll: () => loadAll(true),
+      });
+    } else if (tab === "aot") renderDesigner();
     else if (tab === "ref") renderRefTab();
     else if (tab === "labels") renderLabelsTab();
     else if (tab === "data") renderDataTab();
@@ -923,7 +946,9 @@
             : "") +
           '<button class="tb-btn" id="tb-refs" title="Find References & Chain of Command Implementations">Refs</button>' +
           (canScaffoldExt
-            ? '<button class="tb-btn" id="tb-create-ext" title="Scaffold custom extension in D365_CUSTOM_METADATA">+ Extension</button>'
+            ? '<button class="tb-btn" id="tb-create-ext" title="Scaffold metadata extension in D365_CUSTOM_METADATA">+ Extension</button>' +
+              '<button class="tb-btn" id="tb-create-coc" title="Scaffold Chain-of-Command _Extension class">+ CoC</button>' +
+              '<button class="tb-btn" id="tb-create-test" title="Scaffold SysTest unit test class">+ SysTest</button>'
             : "") +
           (el.parsed?.targetElement && !el.isReference
             ? '<button class="tb-btn" id="tb-base" title="Inspect Standard Base Element (Bounded)">Base</button>'
@@ -1353,6 +1378,28 @@
         : el.parsed?.targetElement || el.name;
       runFindReferences(sym);
     });
+    document.getElementById("tb-create-coc")?.addEventListener("click", async () => {
+      const mName = window.prompt(`Method to wrap with Chain of Command on "${el.name}":`, "validateWrite");
+      if (!mName) return;
+      if (!window.confirm(`Scaffold Chain-of-Command class for "${el.name}.${mName}" in D365_CUSTOM_METADATA?`)) return;
+      const res = await api("/api/dx/extend-ref", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refElement: el.name, refType: el.axType, kind: "coc_class", methodName: mName, confirm: true }),
+      });
+      setStatus(res.ok ? res.message : "Scaffold error: " + res.error);
+      if (res.ok) { activeRefElement = null; await loadAll(true); }
+    });
+    document.getElementById("tb-create-test")?.addEventListener("click", async () => {
+      if (!window.confirm(`Scaffold SysTest unit test class for "${el.name}"?`)) return;
+      const res = await api("/api/dx/extend-ref", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refElement: el.name, refType: el.axType, kind: "systest_class", confirm: true }),
+      });
+      setStatus(res.ok ? res.message : "Scaffold error: " + res.error);
+      if (res.ok) { activeRefElement = null; await loadAll(true); }
+    });
     document.getElementById("tb-create-ext")?.addEventListener("click", async () => {
       let kind = "table_extension";
       if (el.axType === "AxForm") kind = "form_extension";
@@ -1663,9 +1710,9 @@
     const presets = [
       { label: "F&O CustomersV3", source: "fno", entity: "CustomersV3", company: "usmf", select: "CustomerAccount,OrganizationName,CustomerGroupId,MYFSampleTier", filter: "" },
       { label: "F&O CustGroups", source: "fno", entity: "CustomerGroups", company: "usmf", select: "CustomerGroupId,Description,PaymentTermId", filter: "" },
-      { label: "DV Virtual Customers", source: "dataverse", entity: "mserp_custcustomerv3entities", company: "", select: "mserp_customeraccount,mserp_organizationname,mserp_dataareaid", filter: "mserp_dataareaid eq 'usmf'" },
-      { label: "DV Accounts", source: "dataverse", entity: "accounts", company: "", select: "name,accountnumber,statecode", filter: "" },
-      { label: "DV Solutions", source: "dataverse", entity: "solutions", company: "", select: "uniquename,friendlyname,version,ismanaged", filter: "isvisible eq true" },
+      { label: "DV Virtual Customers", source: "dataverse", entity: "mserp_custcustomerv3entities", company: "", select: "mserp_customeraccount,mserp_organizationname,mserp_dataareaid,mserp_customergroupid", filter: "mserp_dataareaid eq 'usmf'" },
+      { label: "DV Accounts", source: "dataverse", entity: "myf_sampleitems", company: "", select: "myf_name,myf_customeraccount,myf_observedtier,myf_visitdate", filter: "" },
+      { label: "DV Solutions", source: "dataverse", entity: "myf_sampleaudits", company: "", select: "myf_name,myf_customeraccount,myf_evidencestatus,myf_auditoutcome,myf_certificationexpiry", filter: "" },
     ];
     const r = q.result;
     let resHtml = "";
@@ -1845,238 +1892,17 @@
   }
 
   function renderPowerPlatformTab() {
-    const sols = data.powerPlatform.solutions;
-    const sol = sols[0];
-    const subTabs = [
-      { id: "designer", label: "MDA Designer" },
-      { id: "explorer", label: "Live Explorer" },
-      { id: "auth", label: "Auth & Envs" },
-      { id: "fetchxml", label: "FetchXML" },
-      { id: "alm", label: "Solution ALM" },
-    ];
-
-    let body = "";
-    if (ppSubTab === "designer") {
-      if (!sol) {
-        body = '<div style="color:#8b8b8b">No unpacked Power Platform solutions found under src/power-platform/solutions/.</div>';
-      } else {
-        if (!ppSelectedEntity && sol.entities.length) ppSelectedEntity = sol.entities[0].logicalName;
-        const activeEnt = sol.entities.find((e) => e.logicalName === ppSelectedEntity) || sol.entities[0];
-        const mainForm = activeEnt?.forms?.[0];
-
-        body =
-          '<div class="vsc-section"><div class="vsc-sec-head"><span>' + esc(sol.uniqueName) + " (v" + esc(sol.version) + " · Publisher: " + esc(sol.publisher) + " · Prefix: " + esc(sol.prefix) + '_)</span><span class="badge badge-teal">Same-UDE Dataverse Solution ERD</span></div>' +
-          '<div class="erd-wrap" style="padding:10px">' + renderPowerPlatformErdSvg(sol) + "</div></div>" +
-          '<div class="vsc-section"><div class="vsc-sec-head"><span>Model-Driven App Table, Form &amp; View Designer</span>' +
-          '<span style="display:flex;gap:4px">' +
-          sol.entities.map((e) => '<button class="tb-btn' + (activeEnt && e.logicalName === activeEnt.logicalName ? " active" : "") + '" data-pp-ent="' + esc(e.logicalName) + '">' + esc(e.displayName) + (e.isVirtual ? " (Virtual)" : "") + "</button>").join("") +
-          '</span></div><div class="vsc-sec-body">' +
-          (activeEnt
-            ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
-                '<div>' +
-                  '<div style="font-weight:600;color:#fff;margin-bottom:6px">Columns (' + (activeEnt.isVirtual ? activeEnt.virtualColumns.length + " projected" : activeEnt.attributes.length + " custom") + ')</div>' +
-                  (activeEnt.isVirtual
-                    ? '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">' + activeEnt.virtualColumns.map((c) => '<span class="badge badge-teal">' + esc(c) + "</span>").join("") + "</div>"
-                    : '<table class="vsc-tbl" style="margin-bottom:10px"><thead><tr><th>Logical Name</th><th>Display Name</th><th>Type</th></tr></thead><tbody>' +
-                      activeEnt.attributes.map((a) => "<tr><td><code>" + esc(a.logicalName) + "</code></td><td>" + esc(a.displayName) + "</td><td>" + esc(a.type) + (a.required ? " *" : "") + "</td></tr>").join("") +
-                      "</tbody></table>") +
-                  '<div style="font-weight:600;color:#fff;margin-bottom:6px">Saved Views (' + (activeEnt.views || []).length + ')</div>' +
-                  '<table class="vsc-tbl"><thead><tr><th>View Name</th><th>Columns</th><th></th></tr></thead><tbody>' +
-                  (activeEnt.views || []).map((v, idx) =>
-                    "<tr><td><strong>" + esc(v.name) + "</strong>" + (v.isDefault ? ' <span class="badge badge-blue">Default</span>' : "") + "</td><td><code>" + esc(v.columns.slice(0, 5).join(", ")) + '</code></td><td>' +
-                    (v.fetchXml ? '<button class="tb-btn primary" data-run-view="' + idx + '">Run FetchXML</button>' : "") + "</td></tr>"
-                  ).join("") +
-                  "</tbody></table>" +
-                "</div>" +
-                // Authentic Light-Theme Model-Driven App Form Preview
-                '<div style="border:1px solid #3c3c3c;border-radius:3px;overflow:hidden;background:#ffffff;color:#201f1e">' +
-                  '<div style="background:#002050;color:#fff;padding:6px 12px;font-size:12px;font-weight:600;display:flex;justify-content:space-between"><span>Dynamics 365 · ' + esc(sol.apps[0]?.displayName || "Model-Driven App") + '</span><span style="opacity:0.8">UCI Form Preview</span></div>' +
-                  '<div style="background:#f3f2f1;border-bottom:1px solid #e1dfdd;padding:5px 12px;font-size:11.5px;color:#323130;display:flex;gap:14px"><strong>+ New</strong><span>Save</span><span>Refresh</span><span>Delete</span></div>' +
-                  '<div style="padding:12px 14px">' +
-                    '<div style="font-size:17px;font-weight:600;margin-bottom:8px">' + esc(activeEnt.displayName) + (mainForm ? ' <span style="font-size:11.5px;color:#605e5c;font-weight:400">(' + esc(mainForm.name) + ')</span>' : "") + "</div>" +
-                    (mainForm && mainForm.fields.length
-                      ? mainForm.fields.map((f) =>
-                          '<div style="display:grid;grid-template-columns:42% 58%;align-items:center;margin-bottom:7px;font-size:12px">' +
-                            '<span style="color:#605e5c">' + esc(f.label) + "</span>" +
-                            '<div style="border:1px solid #8a8886;border-radius:2px;padding:3px 7px;color:#605e5c;font-family:Consolas,monospace;font-size:11px;background:#faf9f8">' + esc(f.dataField) + "</div>" +
-                          "</div>"
-                        ).join("")
-                      : '<div style="color:#605e5c;font-size:12px">Virtual Table grid view — columns projected live from F&amp;O <code>CustCustomerV3Entity</code>:<br><br>' +
-                        activeEnt.virtualColumns.map((c) => '<span style="display:inline-block;margin:2px;padding:2px 6px;background:#deecf9;color:#0078d4;border-radius:2px;font-family:Consolas,monospace;font-size:11px">' + esc(c) + "</span>").join("") +
-                        "</div>") +
-                  "</div>" +
-                "</div>" +
-              "</div>"
-            : "") +
-          "</div></div>";
-      }
-    } else if (ppSubTab === "explorer") {
-      const ex = ppLiveExplorer;
-      body =
-        '<div class="vsc-section"><div class="vsc-sec-head"><span>Live Power Platform Explorer (Solutions · Plug-ins · Custom APIs · Flows · Virtual Entities)</span>' +
-        '<button class="tb-btn primary" id="btn-load-pp-explorer">Refresh Live Dataverse</button></div><div class="vsc-sec-body">' +
-        (!ex
-          ? '<div style="color:#8b8b8b">Click <strong>Refresh Live Dataverse</strong> to inspect Solutions, Plug-in Assemblies/Packages/Steps, Custom APIs, Cloud Flows, Web Resources, and Enabled Virtual Entities directly on your UDE.</div>'
-          : !ex.ok
-          ? '<div style="color:#f14c4c">' + esc(ex.error) + "</div>"
-          : '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
-              '<div><div style="font-weight:600;color:#fff;margin-bottom:4px">Enabled F&amp;O Virtual Entities (' + ex.virtualEntities.length + ')</div>' +
-              '<table class="vsc-tbl"><thead><tr><th>Physical F&amp;O Entity</th><th>Dataverse Logical Name</th></tr></thead><tbody>' +
-              ex.virtualEntities.map((v) => "<tr><td><code>" + esc(v.physicalName) + "</code></td><td><code>" + esc(v.logicalName) + "</code></td></tr>").join("") +
-              '</tbody></table>' +
-              '<div style="font-weight:600;color:#fff;margin:10px 0 4px">Dataverse Solutions (' + ex.solutions.length + ')</div>' +
-              '<table class="vsc-tbl"><thead><tr><th>Solution</th><th>Version</th><th>Type</th></tr></thead><tbody>' +
-              ex.solutions.slice(0, 15).map((s) => "<tr><td><strong>" + esc(s.friendlyName) + "</strong> <code>" + esc(s.uniqueName) + "</code></td><td>" + esc(s.version) + '</td><td><span class="badge ' + (s.managed ? "" : "badge-teal") + '">' + (s.managed ? "Managed" : "Unmanaged") + "</span></td></tr>").join("") +
-              '</tbody></table>' +
-              '<div style="font-weight:600;color:#fff;margin:10px 0 4px">Cloud Flows (' + ex.cloudFlows.length + ')</div>' +
-              '<table class="vsc-tbl"><thead><tr><th>Flow Name</th><th>State</th></tr></thead><tbody>' +
-              ex.cloudFlows.slice(0, 12).map((f) => "<tr><td>" + esc(f.name) + '</td><td><span class="badge ' + (f.state === "Activated" ? "badge-ok" : "") + '">' + esc(f.state) + "</span></td></tr>").join("") +
-              "</tbody></table></div>" +
-              '<div><div style="font-weight:600;color:#fff;margin-bottom:4px">Plug-in Assemblies (' + ex.pluginAssemblies.length + ") &amp; Packages (" + ex.pluginPackages.length + ')</div>' +
-              '<table class="vsc-tbl"><thead><tr><th>Assembly / Package</th><th>Version</th><th>Mode</th></tr></thead><tbody>' +
-              ex.pluginPackages.slice(0, 8).map((p) => "<tr><td><code>" + esc(p.name) + '</code> <span class="badge badge-blue">NuGet</span></td><td>' + esc(p.version) + "</td><td>" + esc(p.state) + "</td></tr>").join("") +
-              ex.pluginAssemblies.slice(0, 10).map((a) => "<tr><td><code>" + esc(a.name) + "</code></td><td>" + esc(a.version) + "</td><td>" + esc(a.isolationMode) + "</td></tr>").join("") +
-              '</tbody></table>' +
-              '<div style="font-weight:600;color:#fff;margin:10px 0 4px">Plug-in Steps (' + ex.pluginSteps.length + ')</div>' +
-              '<table class="vsc-tbl"><thead><tr><th>Step</th><th>Stage</th><th>Mode</th></tr></thead><tbody>' +
-              ex.pluginSteps.slice(0, 12).map((st) => "<tr><td><code>" + esc(st.name.slice(0, 44)) + "</code></td><td>" + esc(st.stage) + "</td><td>" + esc(st.mode) + "</td></tr>").join("") +
-              '</tbody></table>' +
-              '<div style="font-weight:600;color:#fff;margin:10px 0 4px">Custom APIs (' + ex.customApis.length + ") · Unmanaged Web Resources (" + ex.webResources.length + ')</div>' +
-              '<table class="vsc-tbl"><thead><tr><th>Custom API</th><th>Kind</th><th>Binding</th></tr></thead><tbody>' +
-              ex.customApis.slice(0, 10).map((c) => "<tr><td><code>" + esc(c.uniqueName) + "</code></td><td>" + esc(c.kind) + "</td><td>" + esc(c.bindingType) + "</td></tr>").join("") +
-              "</tbody></table></div>" +
-            "</div>") +
-        "</div></div>";
-    } else if (ppSubTab === "auth") {
-      const ae = ppAuthEnvs;
-      body =
-        '<div class="vsc-section"><div class="vsc-sec-head"><span>Power Platform CLI Auth Profiles &amp; Environments (VS Code Tools Parity)</span>' +
-        '<button class="tb-btn primary" id="btn-load-pp-auth">Refresh PAC Auth &amp; Envs</button></div><div class="vsc-sec-body">' +
-        (!ae
-          ? '<div style="color:#8b8b8b">Click <strong>Refresh PAC Auth &amp; Envs</strong> to list local <code>pac auth list</code> profiles and <code>pac env list</code> environments.</div>'
-          : '<div style="font-weight:600;color:#fff;margin-bottom:4px">Auth Profiles (pac auth list)</div><div class="code-scroll" style="max-height:170px;margin-bottom:10px">' + esc(ae.authRaw) + "</div>" +
-            '<div style="font-weight:600;color:#fff;margin-bottom:4px">Environments (pac env list)</div><div class="code-scroll" style="max-height:220px">' + esc(ae.envsRaw) + "</div>") +
-        "</div></div>";
-    } else if (ppSubTab === "fetchxml") {
-      const fx = ppFetchXmlState;
-      const r = fx.result;
-      body =
-        '<div class="vsc-section"><div class="vsc-sec-head"><span>Dataverse FetchXML Query Runner</span><span class="badge badge-teal">Live Entra ID</span></div><div class="vsc-sec-body">' +
-          '<form id="fx-form">' +
-            '<div style="display:flex;gap:8px;margin-bottom:6px;align-items:center">' +
-              '<input class="vsc-input" id="fx-set" style="max-width:280px" value="' + esc(fx.entitySet) + '" placeholder="Entity set (optional, auto-inferred)" />' +
-              '<button class="tb-btn primary" type="submit">Execute FetchXML</button>' +
-            "</div>" +
-            '<textarea class="xpp-textarea" id="fx-xml" style="height:110px;border:1px solid #3c3c3c" spellcheck="false">' + esc(fx.fetchXml) + "</textarea>" +
-          "</form>" +
-        "</div></div>" +
-        (r
-          ? '<div class="vsc-section"><div class="vsc-sec-head"><span>FetchXML Results' + (r.entitySet ? ": <code>" + esc(r.entitySet) + "</code>" : "") + '</span><span class="badge ' + (r.ok ? "badge-ok" : "badge-fail") + '">' + (r.ok ? r.count + " row(s)" : "ERROR") + "</span></div>" +
-            (r.ok
-              ? '<div style="overflow-x:auto"><table class="vsc-tbl"><thead><tr>' + r.columns.map((c) => "<th>" + esc(c) + "</th>").join("") + "</tr></thead><tbody>" +
-                r.rows.map((row) => "<tr>" + r.columns.map((c) => "<td>" + esc(row[c] ?? "") + "</td>").join("") + "</tr>").join("") +
-                "</tbody></table></div>"
-              : '<div class="vsc-sec-body" style="color:#f14c4c">' + esc(r.error) + "</div>") +
-            "</div>"
-          : "");
-    } else if (ppSubTab === "alm") {
-      body =
-        '<div class="vsc-section"><div class="vsc-sec-head"><span>Power Platform Solution ALM (Human-Confirmed Only)</span><span class="badge badge-blue">pac solution</span></div><div class="vsc-sec-body">' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
-            '<button class="tb-btn primary" data-pp-alm="validate_pack"' + (busy ? " disabled" : "") + '>Hygiene Scan &amp; Pack</button>' +
-            '<button class="tb-btn" style="border-color:#4ec9b0" data-pp-alm="export_unpack"' + (busy ? " disabled" : "") + '>Export &amp; Unpack from UDE</button>' +
-            '<button class="tb-btn" style="border-color:#cca700" data-pp-alm="solution_checker"' + (busy ? " disabled" : "") + '>Run Solution Checker</button>' +
-            '<button class="tb-btn" style="border-color:#007acc" data-pp-alm="deploy"' + (busy ? " disabled" : "") + '>Pack &amp; Import to UDE</button>' +
-            '<a class="tb-btn" href="https://make.powerapps.com" target="_blank" rel="noreferrer">Open Maker Portal ↗</a>' +
-          "</div>" +
-          (ppLastAlmOp
-            ? '<div style="margin-top:10px"><span class="badge ' + (ppLastAlmOp.ok ? "badge-ok" : "badge-fail") + '">' + esc(ppLastAlmOp.operation) + ": " + (ppLastAlmOp.ok ? "OK" : "FAILED") + " (" + ((ppLastAlmOp.durationMs || 0) / 1000).toFixed(1) + 's)</span>' +
-              '<div class="code-scroll" style="max-height:260px;margin-top:6px">' + esc(ppLastAlmOp.output || ppLastAlmOp.error || "") + "</div></div>"
-            : '<div style="margin-top:8px;color:#8b8b8b;font-size:11.5px">All solution export/unpack/import commands require explicit human confirmation and preserve zero-secret unpacked source under src/power-platform/solutions/.</div>') +
-        "</div></div>";
+    if (window.UdeStudioPP) {
+      window.UdeStudioPP.renderPowerPlatformStudio({
+        editorEl,
+        data,
+        api,
+        setStatus,
+        askChat: sendToChat,
+        reloadAll: () => loadAll(true),
+        iconHtml: ICONS.entity,
+      });
     }
-
-    editorEl.innerHTML =
-      '<div class="editor-tabbar"><div class="editor-tabs"><div class="ed-tab">' + ICONS.entity + "<span>Power Platform Studio</span></div></div>" +
-      '<div class="editor-toolbar">' +
-        subTabs.map((t) => '<button class="tb-btn' + (ppSubTab === t.id ? " active" : "") + '" data-pp-sub="' + t.id + '">' + esc(t.label) + "</button>").join("") +
-      "</div></div>" +
-      '<div class="panel-scroll">' + body + "</div>";
-
-    editorEl.querySelectorAll("[data-pp-sub]").forEach((b) => {
-      b.addEventListener("click", () => { ppSubTab = b.dataset.ppSub; renderPowerPlatformTab(); });
-    });
-    editorEl.querySelectorAll("[data-pp-ent]").forEach((b) => {
-      b.addEventListener("click", () => { ppSelectedEntity = b.dataset.ppEnt; renderPowerPlatformTab(); });
-    });
-    editorEl.querySelectorAll("[data-run-view]").forEach((b) => {
-      b.addEventListener("click", async () => {
-        const activeEnt = sol?.entities.find((e) => e.logicalName === ppSelectedEntity) || sol?.entities[0];
-        const v = activeEnt?.views?.[Number(b.dataset.runView)];
-        if (!v || !v.fetchXml) return;
-        const setName = activeEnt.logicalName.endsWith("y") ? activeEnt.logicalName.slice(0, -1) + "ies" : activeEnt.logicalName + "s";
-        ppFetchXmlState.entitySet = setName;
-        ppFetchXmlState.fetchXml = v.fetchXml;
-        ppSubTab = "fetchxml";
-        setStatus("Dynamics UDE Studio · Executing FetchXML for view '" + v.name + "'…");
-        ppFetchXmlState.result = await api("/api/pp/fetchxml", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ entitySet: setName, fetchXml: v.fetchXml }),
-        });
-        renderPowerPlatformTab();
-        setStatus(ppFetchXmlState.result.ok ? `FetchXML returned ${ppFetchXmlState.result.count} live row(s)` : "FetchXML error: " + ppFetchXmlState.result.error);
-      });
-    });
-    document.getElementById("btn-load-pp-explorer")?.addEventListener("click", async () => {
-      setStatus("Dynamics UDE Studio · Loading live Power Platform Explorer from Dataverse…");
-      ppLiveExplorer = await api("/api/pp/explorer");
-      renderPowerPlatformTab();
-      setStatus(ppLiveExplorer.ok ? `Loaded ${ppLiveExplorer.solutions.length} solutions, ${ppLiveExplorer.pluginAssemblies.length} plug-ins, ${ppLiveExplorer.virtualEntities.length} virtual entities` : "Explorer error: " + ppLiveExplorer.error);
-    });
-    document.getElementById("btn-load-pp-auth")?.addEventListener("click", async () => {
-      setStatus("Dynamics UDE Studio · Running pac auth list & pac env list…");
-      ppAuthEnvs = await api("/api/pp/auth-envs");
-      renderPowerPlatformTab();
-      setStatus("Dynamics UDE Studio · PAC auth profiles & environments loaded.");
-    });
-    document.getElementById("fx-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      ppFetchXmlState.entitySet = document.getElementById("fx-set").value.trim();
-      ppFetchXmlState.fetchXml = document.getElementById("fx-xml").value.trim();
-      setStatus("Dynamics UDE Studio · Executing live Dataverse FetchXML…");
-      ppFetchXmlState.result = await api("/api/pp/fetchxml", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ entitySet: ppFetchXmlState.entitySet, fetchXml: ppFetchXmlState.fetchXml }),
-      });
-      renderPowerPlatformTab();
-      setStatus(ppFetchXmlState.result.ok ? `FetchXML returned ${ppFetchXmlState.result.count} row(s)` : "FetchXML error: " + ppFetchXmlState.result.error);
-    });
-    editorEl.querySelectorAll("[data-pp-alm]").forEach((b) => {
-      b.addEventListener("click", async () => {
-        const op = b.dataset.ppAlm;
-        if (!window.confirm(`Confirm Power Platform ALM operation "${op}" for solution "${sol?.uniqueName || "MyFactoryCore"}"?`)) return;
-        busy = true;
-        setStatus(`Dynamics UDE Studio · Running ${op}…`);
-        renderPowerPlatformTab();
-        try {
-          ppLastAlmOp = await api("/api/pp/alm", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ operation: op, solutionName: sol?.uniqueName || "MyFactoryCore", confirm: true }),
-          });
-          await loadAll(true);
-          setStatus(`Dynamics UDE Studio · ALM ${op} finished!`);
-        } catch (err) {
-          ppLastAlmOp = { ok: false, operation: op, error: err.message };
-          setStatus(`ALM ${op} failed: ${err.message}`);
-        } finally {
-          busy = false;
-          renderPowerPlatformTab();
-        }
-      });
-    });
   }
 
   function renderBuildTab() {
@@ -2088,11 +1914,18 @@
           run.rows.map((r) => "<tr><td><strong>" + esc(r.tool) + "</strong></td><td><code>" + esc(r.target) + "</code></td><td>" + r.exitCode + "</td><td>" + esc(r.details) + '</td><td><span class="badge ' + (r.status === "Pass" ? "badge-ok" : "badge-fail") + '">' + esc(r.status) + "</span></td></tr>").join("") +
           "</tbody></table>"
         : "";
+      const diags = run?.diagnostics?.length
+        ? '<div style="margin-top:8px"><div style="font-weight:600;color:#fff;margin-bottom:4px">Diagnostics (' + run.diagnostics.length + ')</div>' +
+          '<table class="vsc-tbl"><thead><tr><th>Severity</th><th>Element</th><th>Line</th><th>Message</th><th></th></tr></thead><tbody>' +
+          run.diagnostics.map((d, idx) =>
+            '<tr><td><span class="badge ' + (d.severity === "error" ? "badge-fail" : "badge-blue") + '">' + esc(d.severity.toUpperCase()) + "</span></td><td><code>" + esc(d.element || d.code) + "</code></td><td>" + d.line + "</td><td>" + esc(d.message) + '</td><td><button class="tb-btn primary" data-fix-diag="' + idx + '">Fix in Chat</button></td></tr>'
+          ).join("") + "</tbody></table></div>"
+        : "";
       return (
         '<div class="vsc-section"><div class="vsc-sec-head"><span>' + esc(title) + '</span><span style="display:flex;gap:6px;align-items:center">' + badge +
         '<button class="tb-btn primary" data-run="' + target + '"' + (busy ? " disabled" : "") + ">" + (run ? "Re-run" : "Run") + "</button></span></div>" +
         '<div class="vsc-sec-body">' +
-          (run ? '<div style="font-size:11px;color:#8b8b8b;margin-bottom:6px">Finished ' + esc(run.finishedAt) + " · " + (run.durationMs / 1000).toFixed(1) + "s</div>" + rows +
+          (run ? '<div style="font-size:11px;color:#8b8b8b;margin-bottom:6px">Finished ' + esc(run.finishedAt) + " · " + (run.durationMs / 1000).toFixed(1) + "s</div>" + rows + diags +
           '<details style="margin-top:8px"><summary style="cursor:pointer;color:#9e9e9e">Console Output</summary><div class="code-scroll" style="max-height:280px;margin-top:6px">' + esc(run.output) + "</div></details>"
           : '<div style="color:#8b8b8b">Click Run to execute local validation.</div>') +
         "</div></div>"
@@ -2119,6 +1952,10 @@
       "</div>";
 
     editorEl.querySelectorAll("[data-run]").forEach((b) => b.addEventListener("click", () => triggerValidation(b.dataset.run)));
+    editorEl.querySelectorAll("[data-fix-diag]").forEach((b) => b.addEventListener("click", () => {
+      const d = lv.xpp?.diagnostics?.[Number(b.dataset.fixDiag)];
+      if (d) sendToChat(`Fix this X++ ${d.severity} in ${d.element || d.file} (line ${d.line}, ${d.code}): ${d.message}`);
+    }));
     editorEl.querySelectorAll("[data-ude]").forEach((b) => {
       b.addEventListener("click", async () => {
         const op = b.dataset.ude;
@@ -2167,6 +2004,7 @@
   }
 
   /* Bind persistent shell controls */
+  document.getElementById("doctor-pill")?.addEventListener("click", () => patchState({ tab: "cockpit" }));
   document.querySelectorAll(".act-btn[data-tab]").forEach((b) => {
     b.addEventListener("click", () => patchState({ tab: b.dataset.tab }));
   });
@@ -2201,8 +2039,10 @@
   const es = new EventSource("/events");
   es.addEventListener("update", () => loadAll(true).catch(() => {}));
 
-  loadAll(false).catch((err) => {
-    editorEl.innerHTML = '<div style="padding:20px;color:#f14c4c">Failed to load F&amp;O Studio: ' + esc(err.message) + "</div>";
-    setStatus("F&O Studio · Error: " + err.message);
-  });
+  loadAll(false)
+    .then(() => window.UdeStudioPP?.refreshDoctorBadge(api))
+    .catch((err) => {
+      editorEl.innerHTML = '<div style="padding:20px;color:#f14c4c">Failed to load Dynamics UDE Studio: ' + esc(err.message) + "</div>";
+      setStatus("Dynamics UDE Studio · Error: " + err.message);
+    });
 })();

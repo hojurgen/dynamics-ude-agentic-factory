@@ -11,7 +11,7 @@
         "properties": {
           "tab": {
             "type": "string",
-            "enum": ["aot", "ref", "labels", "data", "debug", "power_platform", "build"],
+            "enum": ["cockpit", "aot", "ref", "labels", "data", "debug", "power_platform", "build"],
             "description": "Initial studio tab to display."
           },
           "element": {
@@ -70,7 +70,7 @@
             "properties": {
               "tab": {
                 "type": "string",
-                "enum": ["aot", "ref", "labels", "data", "debug", "power_platform", "build"],
+                "enum": ["cockpit", "aot", "ref", "labels", "data", "debug", "power_platform", "build"],
                 "description": "Target tab."
               },
               "viewMode": {
@@ -151,6 +151,65 @@
               }
             },
             "required": ["fetchXml"]
+          }
+        },
+        {
+          "name": "inspect_dataverse_metadata",
+          "description": "Read-only lookup of live Dataverse EntityDefinitions (table metadata, columns, choices, relationships, alternate keys, polymorphic lookups).",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "logicalName": {
+                "type": "string",
+                "description": "Optional Dataverse logical table name (e.g. account, myf_sampleaudit). Omit to search/list tables."
+              },
+              "filter": {
+                "type": "string",
+                "description": "Optional substring filter when listing tables."
+              }
+            }
+          }
+        },
+        {
+          "name": "query_plugin_traces",
+          "description": "Read-only query of live Dataverse plug-in trace logs (plugintracelogs) for debugging errors or slow plug-ins.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "filter": {
+                "type": "string",
+                "description": "Optional substring filter on type name, message, entity, or exception."
+              },
+              "errorsOnly": {
+                "type": "boolean",
+                "description": "If true, return only traces containing exceptions."
+              },
+              "top": {
+                "type": "number",
+                "description": "Max rows to return (default 25, max 100)."
+              }
+            }
+          }
+        },
+        {
+          "name": "inspect_solution_layers",
+          "description": "Read-only check of Dataverse solution layers (msdyn_componentlayers) and delete dependencies to detect unmanaged Active layer overrides.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "solutionName": {
+                "type": "string",
+                "description": "Optional solution unique name (defaults to the first unmanaged custom solution)."
+              }
+            }
+          }
+        },
+        {
+          "name": "run_dev_doctor",
+          "description": "Run the non-destructive Morning Doctor preflight across Azure CLI, PAC active UDE match, Reference Metadata, SQL LocalDB, GitHub CLI, and Git branch.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {}
           }
         },
         {

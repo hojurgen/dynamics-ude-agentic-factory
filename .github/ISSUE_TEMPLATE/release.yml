@@ -23,8 +23,8 @@ body:
   - type: textarea
     id: stories
     attributes:
-      label: Included StoryIds and Specs
-      description: One per line with Target platform and Technical Design Document path when available (e.g. US-0042 | Both | docs/tdd/US-0042.md).
+      label: Included StoryIds and [TDD] Issues
+      description: One per line with Target platform and approved [TDD] GitHub issue reference (e.g. US-0042 | Both | #12).
     validations:
       required: true
   - type: dropdown

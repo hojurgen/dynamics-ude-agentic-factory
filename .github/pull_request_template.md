@@ -1,9 +1,9 @@
 ## What
-<!-- TDD pull request: "[TDD] <StoryId> ..." / Implementation pull request: "[IMPL] <StoryIds> ..." -->
+<!-- Implementation pull request: "[IMPL] <StoryIds> ..." or Release PR: "[RELEASE] <ReleaseId>" or evergreen ADR/Glossary PR: "[ADR] <StoryId> ..." -->
 
 ## Links
-- Issue: #
-- Technical Design Document(s): docs/tdd/
+- Release Issue: #
+- Approved `[TDD]` Issue(s) (closes automatically on merge): Closes #
 
 ## Verification (state what ran and what did not)
 - [ ] Compiled (xppc or IDE build)

@@ -45,7 +45,7 @@ A human setting a **Story** to Spec approved after reading the **Spec**; only th
 _Avoid_: Sign-off
 
 **TDD**:
-Technical Design Document: the unified design for implementing one **Spec** (covering Finance & Operations, Power Platform, and any cross-platform integration), stored as `docs/tdd/<StoryId>.md`. It does not mean test-driven development.
+Technical Design Document: the point-in-time unified design for implementing one **Spec** (covering Finance & Operations, Power Platform, and any cross-platform integration), hosted on its `[TDD]` GitHub issue rather than committed to the evergreen `main` branch. It does not mean test-driven development.
 _Avoid_: Technical spec, design doc, test-driven development
 
 **TDD request**:

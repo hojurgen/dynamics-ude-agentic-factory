@@ -1,12 +1,12 @@
 ---
 name: tdd-authoring
-description: How to write a Technical Design Document (TDD, not test-driven development) from a sanitized spec - structure, standard-fit check, extension points, test cases. Use when drafting or reviewing docs/tdd/<StoryId>.md.
+description: How to write a Technical Design Document (TDD, not test-driven development) on a [TDD] GitHub issue from a sanitized spec - structure, standard-fit check, extension points, test cases.
 ---
 # Writing a Technical Design Document
 
-Template: `templates/tdd.md`. Vocabulary: `GLOSSARY-MAP.md` (`GLOSSARY.md` for factory workflow, `src/xpp/GLOSSARY.md` for F&O business domain).
+Template: `templates/tdd.md`. Vocabulary: `GLOSSARY-MAP.md` (`GLOSSARY.md` for factory workflow, `src/xpp/GLOSSARY.md` for F&O & Power Platform business domain).
 
-Use interactive `grill-with-docs` rounds so open design decisions are settled with the developer before writing the lean Technical Design Document brief at `docs/tdd/<StoryId>.md`.
+Per [ADR 0007](../../docs/adr/0007-issue-hosted-tdds-and-evergreen-main.md), `main` stores **only evergreen truth** (**Code, Tests, Glossaries, and ADRs**). Use interactive `grill-with-docs` rounds to settle open design decisions, then post the lean Technical Design Document brief directly onto the **`[TDD] <StoryId>` GitHub Issue** (never commit `docs/tdd/` or `docs/specs/` files to `main`).
 
 ## 1. Research facts first (before asking the developer)
 - Read the sanitized spec, identify its **Target platform** (`F&O` | `Power Platform` | `Both`), and check existing terms in `GLOSSARY-MAP.md` and `src/xpp/GLOSSARY.md`. Do not add scope.
@@ -33,8 +33,8 @@ Create an ADR at `src/xpp/docs/adr/NNNN-<slug>.md` (decision summary, `## Consid
 
 Do not create ADRs for routine extension or component choices; record those in Section 3 of the brief.
 
-## 4. Write the lean Technical Design Document brief (`docs/tdd/<StoryId>.md`)
-Only write `docs/tdd/<StoryId>.md` after the frontier is settled, following `templates/tdd.md`:
+## 4. Post the lean Technical Design Document brief on the `[TDD] <StoryId>` GitHub Issue
+Only post the TDD after the frontier is settled, following `templates/tdd.md`, then apply label **`tdd-in-review`** (human approves by swapping to **`tdd-approved`**):
 1. **Header & Target platform:** Set `Target platform` to `F&O`, `Power Platform`, or `Both`.
 2. **Need & domain terms:** Functional restatement from the sanitized spec referencing canonical terms in `src/xpp/GLOSSARY.md`.
 3. **Standard fit:** Verdict plus cited Microsoft Learn links.

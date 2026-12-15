@@ -99,6 +99,8 @@ Before writing your first story or deploying to your tenant, replace the neutral
 
    ```powershell
    gh label create "tdd-request" --color "0075ca" --description "Approved spec awaiting Technical Design Document" --force
+   gh label create "tdd-in-review" --color "fbca04" --description "Technical Design Document posted on issue and awaiting human review" --force
+   gh label create "tdd-approved" --color "0e8a16" --description "Technical Design Document approved by human reviewer" --force
    gh label create "release" --color "5319e7" --description "Release bundle with dedicated Disposable UDE" --force
    gh label create "implementation-bundle" --color "1d76db" --description "Stories bundled for implementation" --force
    gh label create "blocked" --color "d73a4a" --description "Blocked after rework cycle or missing prerequisite" --force
@@ -295,8 +297,8 @@ Every change moves through **explicit human-gated stages** — nothing starts un
 
 | Stage | Who / Command | Branch | Output & Human Gate |
 | :--- | :--- | :--- | :--- |
-| **1. Intake & Spec** | Business user talks to Copilot Studio `Story Intake` agent (or opens a `tdd-request` issue directly) | — | Sanitized spec in `docs/specs/<StoryId>.md` + GitHub `[TDD] <StoryId>` issue (`Target platform`: `F&O`, `Power Platform`, or `Both`). **Gate:** Human approves spec. |
-| **2. Technical Design (TDD)** | Developer runs `/start-tdd` locally in VS Code (`tdd-author` agent via interactive `grill-with-docs`) | `tdd/<StoryId>` | Lean unified TDD in `docs/tdd/<StoryId>.md` + updated `src/xpp/GLOSSARY.md` (+ domain ADR if architectural). **Gate:** Human reviews & merges TDD PR. |
+| **1. Intake & Spec** | Business user talks to Copilot Studio `Story Intake` agent (or opens a `tdd-request` issue directly) | — | Sanitized spec written to the `[TDD] <StoryId>` GitHub issue (`Target platform`: `F&O`, `Power Platform`, or `Both`). **Gate:** Human approves spec. |
+| **2. Technical Design (TDD)** | Developer runs `/start-tdd` locally in VS Code (`tdd-author` agent via interactive `grill-with-docs`) | *(Issue-hosted; optional `adr/<StoryId>` PR only if Glossary/ADR changed)* | Lean unified TDD posted directly on the `[TDD] <StoryId>` GitHub issue + label `tdd-in-review` (keeps `main` strictly evergreen: **Code, Tests, Glossaries & ADRs only**, per [ADR 0007](adr/0007-issue-hosted-tdds-and-evergreen-main.md)). **Gate:** Human applies `tdd-approved` label on the issue. |
 | **3. Release & Disposable UDE** | Developer runs `/create-release` | `release/<ReleaseId>` | GitHub `[RELEASE] <ReleaseId>` issue + `release/<ReleaseId>` branch → `provision-release-ude.yml` provisions a dedicated Disposable UDE. |
 | **4. Implementation** | Developer runs `/start-implementation` (`xpp-implementer` locally; `power-platform-implementer` locally or via GitHub Cloud Agent into `release/<ReleaseId>`) | `release/<ReleaseId>` (or sub-branch per story) | **One git commit per logical X++ element or Power Platform component**, compiled/validated after each (`Invoke-XppBuildValidate.ps1`, `Invoke-PowerPlatformValidateDeploy.ps1`). Inspect visually in **Dynamics UDE Studio**. |
 | **5. Deploy & Sync to UDE** | Developer deploys from **Dynamics UDE Studio** (*Build & Gates*) or CLI (`pac package compile/deploy/db-sync` + `Invoke-PowerPlatformValidateDeploy.ps1 -Deploy`) | `release/<ReleaseId>` | Live F&O X++ + Power Platform solution running side by side in the Disposable UDE (including live `mserp_*` Virtual Tables if applicable). |
@@ -307,7 +309,7 @@ Every change moves through **explicit human-gated stages** — nothing starts un
 ### Branch & Commit Conventions
 
 - **Branch naming:**
-  - Pre-release TDD authoring: `tdd/<StoryId>` (e.g. `tdd/US-0042`)
+  - Optional evergreen Glossary / Domain ADR update: `adr/<StoryId>` (e.g. `adr/US-0042` — only when durable domain terms or an ADR are added; TDDs live on `[TDD] <StoryId>` GitHub issues)
   - Release implementation: `release/<ReleaseId>` (e.g. `release/R-2026-01`)
 - **Commit discipline:**
   - One logical X++ element or Power Platform component per commit.

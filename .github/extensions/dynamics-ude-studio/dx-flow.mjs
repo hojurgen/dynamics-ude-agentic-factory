@@ -127,7 +127,7 @@ export async function runDevDoctor(workspaceRoot, { force = false } = {}) {
         name: "Git Branch & Tree",
         status: "pass",
         detail: `Branch: ${br} · ${dirtyCount} modified file(s)`,
-        fixHint: br === "main" ? "Create a `tdd/<StoryId>` or `release/<ReleaseId>` branch before implementing stories" : "",
+        fixHint: br === "main" ? "Create a `release/<ReleaseId>` (or `adr/<StoryId>`) branch before committing changes" : "",
     });
 
     const overall = checks.some((c) => c.status === "fail")
@@ -302,8 +302,8 @@ export async function getGitHubOverview(workspaceRoot, { force = false } = {}) {
             actions.push({ label: "Start TDD (/start-tdd)", prompt: "/start-tdd", primary: true });
         }
         actions.push({ label: "Create Release (/create-release)", prompt: "/create-release", primary: actions.length === 0 });
-    } else if (branch.startsWith("tdd/")) {
-        actions.push({ label: "Continue TDD (/start-tdd)", prompt: "/start-tdd", primary: true });
+    } else if (branch.startsWith("adr/")) {
+        actions.push({ label: "Continue ADR / Glossary (/start-tdd)", prompt: "/start-tdd", primary: true });
     } else if (branch.startsWith("release/")) {
         actions.push({ label: "Implement Story (/start-implementation)", prompt: "/start-implementation", primary: true });
         actions.push({ label: "Run Code Review (/start-review)", prompt: "/start-review", primary: false });

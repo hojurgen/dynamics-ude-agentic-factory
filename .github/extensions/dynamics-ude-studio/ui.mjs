@@ -42,7 +42,7 @@ export function renderStudioHtml() {
   ::-webkit-scrollbar-thumb:hover { background: #5c5c5c; }
   ::-webkit-scrollbar-corner { background: #1e1e1e; }
   html, body {
-    margin: 0; padding: 0; height: 100%;
+    margin: 0; padding: 0; width: 100%; height: 100%;
     background: var(--vsc-bg); color: var(--vsc-text);
     font-family: var(--sans); font-size: 12.5px; line-height: 1.4;
     overflow: hidden;
@@ -52,8 +52,8 @@ export function renderStudioHtml() {
     outline: 1px solid var(--vsc-blue); outline-offset: -1px;
   }
 
-  .workbench { display: flex; flex-direction: column; height: 100vh; }
-  .wb-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+  .workbench { display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; }
+  .wb-body { flex: 1; min-height: 0; width: 100%; display: flex; overflow: hidden; }
 
   /* Far-left VS Code Activity Bar */
   .actbar {
@@ -163,12 +163,12 @@ export function renderStudioHtml() {
 
   /* Authentic F&O Studio Tab Bar */
   .editor-tabbar {
-    min-height: 34px; background: var(--vsc-side);
+    height: 34px; width: 100%; background: var(--vsc-side);
     border-bottom: 1px solid var(--vsc-border);
-    display: flex; align-items: stretch; justify-content: space-between;
+    display: flex; align-items: stretch; justify-content: space-between; gap: 6px;
     overflow: hidden; flex-shrink: 0;
   }
-  .editor-tabs { display: flex; align-items: stretch; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+  .editor-tabs { display: flex; align-items: stretch; min-width: 0; flex: 1 1 0; overflow: hidden; }
   .ed-tab {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 0 10px; background: var(--vsc-tab-bg);
@@ -178,10 +178,10 @@ export function renderStudioHtml() {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 100%;
   }
   .ed-tab svg { width: 14px; height: 14px; flex-shrink: 0; }
-  .ed-tab span { overflow: hidden; text-overflow: ellipsis; }
+  .ed-tab span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .editor-toolbar {
-    display: flex; align-items: center; gap: 3px; padding: 0 6px;
-    flex-shrink: 1; min-width: 0; overflow-x: auto; scrollbar-width: none;
+    display: flex; align-items: center; gap: 4px; padding: 0 8px 0 2px;
+    flex-shrink: 0; max-width: 60%; overflow-x: auto; scrollbar-width: none;
   }
   .editor-toolbar::-webkit-scrollbar { display: none; }
   .tb-btn {

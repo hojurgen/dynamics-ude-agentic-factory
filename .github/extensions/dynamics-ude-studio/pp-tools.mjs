@@ -105,33 +105,66 @@ export async function listDataverseTables(workspaceRoot, filter = "") {
     try {
         const res = await dvFetch(
             workspaceRoot,
-            "/EntityDefinitions?$select=LogicalName,SchemaName,EntitySetName,DisplayName,PrimaryIdAttribute,PrimaryNameAttribute,IsCustomEntity,DataProviderId,IsActivity,OwnershipType"
+            "/EntityDefinitions?$select=LogicalName,SchemaName,EntitySetName,DisplayName,PrimaryIdAttribute,PrimaryNameAttribute,IsCustomEntity,IsManaged,DataProviderId,IsActivity,OwnershipType"
         );
         if (!res.ok) return { ok: false, error: `HTTP ${res.status}: ${res.text.slice(0, 300)}`, tables: [] };
+
+        // Detect workspace publisher prefix (e.g. myf_) from .env.local if configured
+        let wsPrefix = (process.env.PP_PREFIX || "").trim().toLowerCase();
+        const envFile = path.join(workspaceRoot, ".env.local");
+        if (!wsPrefix && existsSync(envFile)) {
+            const raw = await readFile(envFile, "utf8");
+            const m = raw.match(/^PP_PREFIX=(.*)$/m);
+            if (m) wsPrefix = m[1].trim().replace(/^["']|["']$/g, "").toLowerCase();
+        }
+        const prefixToken = wsPrefix ? `${wsPrefix}_` : "";
+
         const q = String(filter || "").trim().toLowerCase();
-        let tables = (res.json?.value || []).map((e) => ({
-            logicalName: e.LogicalName,
-            schemaName: e.SchemaName,
-            entitySetName: e.EntitySetName || "",
-            displayName: labelText(e.DisplayName) || e.LogicalName,
-            primaryId: e.PrimaryIdAttribute || "",
-            primaryName: e.PrimaryNameAttribute || "",
-            isCustom: Boolean(e.IsCustomEntity),
-            isVirtual: Boolean(e.DataProviderId) || String(e.LogicalName || "").startsWith("mserp_"),
-            ownership: e.OwnershipType || "",
-        }));
-        if (q) {
+        const CORE_STD = new Set(["account", "contact", "systemuser", "team", "businessunit", "lead", "opportunity", "incident", "salesorder", "quote", "product", "task", "email", "annotation"]);
+        let tables = (res.json?.value || []).map((e) => {
+            const ln = String(e.LogicalName || "");
+            const isVirtual = Boolean(e.DataProviderId) || ln.startsWith("mserp_");
+            const isManaged = Boolean(e.IsManaged);
+            const isCustom = Boolean(e.IsCustomEntity);
+            const isWorkspace = Boolean(prefixToken && ln.startsWith(prefixToken)) || (isCustom && !isManaged && !isVirtual);
+            const kind = isWorkspace ? "Unmanaged" : isVirtual ? "Virtual" : !isCustom ? "Standard" : "Managed";
+            const rank = (prefixToken && ln.startsWith(prefixToken)) ? 0
+                : isWorkspace ? 1
+                : CORE_STD.has(ln) ? 2
+                : isVirtual ? 3
+                : !isCustom ? 4
+                : 5;
+            return {
+                logicalName: ln,
+                schemaName: e.SchemaName,
+                entitySetName: e.EntitySetName || "",
+                displayName: labelText(e.DisplayName) || ln,
+                primaryId: e.PrimaryIdAttribute || "",
+                primaryName: e.PrimaryNameAttribute || "",
+                isCustom,
+                isManaged,
+                isWorkspace,
+                isVirtual,
+                kind,
+                rank,
+                ownership: e.OwnershipType || "",
+            };
+        });
+        if (q === "__workspace__") {
+            tables = tables.filter((t) => t.isWorkspace);
+        } else if (q === "__virtual__") {
+            tables = tables.filter((t) => t.isVirtual);
+        } else if (q === "__standard__") {
+            tables = tables.filter((t) => !t.isCustom && !t.isVirtual);
+        } else if (q) {
             tables = tables.filter((t) =>
                 t.logicalName.toLowerCase().includes(q) ||
                 t.displayName.toLowerCase().includes(q) ||
                 t.entitySetName.toLowerCase().includes(q)
             );
         }
-        tables.sort((a, b) => {
-            if (a.isCustom !== b.isCustom) return a.isCustom ? -1 : 1;
-            return a.logicalName.localeCompare(b.logicalName);
-        });
-        return { ok: true, total: tables.length, tables: tables.slice(0, 200) };
+        tables.sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.logicalName.localeCompare(b.logicalName)));
+        return { ok: true, total: tables.length, tables: tables.slice(0, 250) };
     } catch (err) {
         return { ok: false, error: err.message, tables: [] };
     }

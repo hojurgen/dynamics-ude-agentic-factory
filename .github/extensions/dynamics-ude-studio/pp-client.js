@@ -391,22 +391,28 @@
       const md = st.metaDetail;
       body =
         '<div class="vsc-section card-fill"><div class="vsc-sec-head"><span>Live Dataverse Metadata Browser (EntityDefinitions · Choices · Relationships · Polymorphic Lookups · Keys)</span></div><div class="vsc-sec-body card-body-fill">' +
-          '<form id="pp-meta-form" style="display:flex;gap:8px;margin-bottom:10px;flex-shrink:0;flex-wrap:wrap">' +
-            '<input class="vsc-input" id="pp-meta-q" style="flex:1;min-width:180px;max-width:360px" value="' + esc(st.metaFilter) + '" placeholder="Search tables (e.g. account, mserp_, myf_)…" />' +
+          '<form id="pp-meta-form" style="display:flex;gap:6px;margin-bottom:10px;flex-shrink:0;flex-wrap:wrap;align-items:center">' +
+            '<input class="vsc-input" id="pp-meta-q" style="flex:1;min-width:170px;max-width:300px" value="' + esc(st.metaFilter.startsWith("__") ? "" : st.metaFilter) + '" placeholder="Search tables (e.g. account, mserp_, myf_)…" />' +
             '<button class="tb-btn primary" id="btn-load-meta" type="submit">Load Live Tables</button>' +
+            '<button class="tb-btn' + (st.metaFilter === "__workspace__" ? " active" : "") + '" type="button" data-meta-chip="__workspace__">My Unmanaged</button>' +
+            '<button class="tb-btn' + (st.metaFilter === "__virtual__" ? " active" : "") + '" type="button" data-meta-chip="__virtual__">F&amp;O Virtual (mserp_)</button>' +
+            '<button class="tb-btn' + (st.metaFilter === "__standard__" ? " active" : "") + '" type="button" data-meta-chip="__standard__">Standard</button>' +
+            '<button class="tb-btn' + (!st.metaFilter ? " active" : "") + '" type="button" data-meta-chip="">All</button>' +
           "</form>" +
           '<div class="grid-master-fill">' +
             '<div class="master-list-scroll">' +
               (!st.metaTables
-                ? '<div style="padding:12px;color:#8b8b8b">Click <strong>Load Live Tables</strong> to browse live Dataverse EntityDefinitions.</div>'
+                ? '<div style="padding:12px;color:#8b8b8b">Click <strong>Load Live Tables</strong> (or a quick filter chip above) to browse live Dataverse EntityDefinitions.</div>'
                 : !st.metaTables.ok
                 ? '<div style="padding:12px;color:#f14c4c">' + esc(st.metaTables.error) + "</div>"
-                : '<table class="list-tbl"><thead><tr><th>Table (' + st.metaTables.total + ')</th><th style="width:62px;text-align:right">Kind</th></tr></thead><tbody>' +
-                  st.metaTables.tables.map((t) =>
-                    '<tr style="cursor:pointer" class="' + (md?.entity?.logicalName === t.logicalName ? "selected" : "") + '" data-meta-tbl="' + esc(t.logicalName) + '" title="' + esc(t.displayName + " (" + t.logicalName + ")") + '">' +
-                    '<td><span class="list-title">' + esc(t.displayName) + '</span><span class="list-sub">' + esc(t.logicalName) + '</span></td>' +
-                    '<td style="text-align:right">' + (t.isVirtual ? '<span class="badge badge-teal">Virtual</span>' : t.isCustom ? '<span class="badge badge-blue">Custom</span>' : '<span class="badge">Std</span>') + '</td></tr>'
-                  ).join("") + "</tbody></table>") +
+                : '<table class="list-tbl"><thead><tr><th>Table (' + st.metaTables.total + ')</th><th style="width:76px;text-align:right">Kind</th></tr></thead><tbody>' +
+                  st.metaTables.tables.map((t) => {
+                    const kind = t.kind || (t.isVirtual ? "Virtual" : t.isWorkspace ? "Unmanaged" : t.isCustom ? "Managed" : "Standard");
+                    const bCls = kind === "Unmanaged" ? "badge-blue" : kind === "Virtual" ? "badge-teal" : kind === "Standard" ? "badge-ok" : "";
+                    return '<tr style="cursor:pointer" class="' + (md?.entity?.logicalName === t.logicalName ? "selected" : "") + '" data-meta-tbl="' + esc(t.logicalName) + '" title="' + esc(t.displayName + " (" + t.logicalName + ")") + '">' +
+                      '<td><span class="list-title">' + esc(t.displayName) + '</span><span class="list-sub">' + esc(t.logicalName) + '</span></td>' +
+                      '<td style="text-align:right"><span class="badge ' + bCls + '">' + esc(kind === "Unmanaged" ? "Custom" : kind) + '</span></td></tr>';
+                  }).join("") + "</tbody></table>") +
             "</div>" +
             '<div class="master-detail-scroll">' +
               (!md
@@ -414,25 +420,26 @@
                 : !md.ok
                 ? '<div style="color:#f14c4c;padding:10px">' + esc(md.error) + "</div>"
                 : '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">' +
-                    '<div><strong style="color:#fff;font-size:14px">' + esc(md.entity.displayName) + '</strong> <code>' + esc(md.entity.logicalName) + '</code> · Set: <code>' + esc(md.entity.entitySetName) + '</code></div>' +
-                    '<div style="display:flex;gap:6px"><button class="tb-btn primary" id="btn-meta-to-sql">Query in SQL</button><button class="tb-btn" id="btn-meta-to-ts">Gen TS Types</button></div>' +
+                    '<div style="min-width:0"><strong style="color:#fff;font-size:14px">' + esc(md.entity.displayName) + '</strong> <code>' + esc(md.entity.logicalName) + '</code> · Set: <code>' + esc(md.entity.entitySetName) + '</code></div>' +
+                    '<div style="display:flex;gap:6px;flex-shrink:0"><button class="tb-btn primary" id="btn-meta-to-sql">Query in SQL</button><button class="tb-btn" id="btn-meta-to-ts">Gen TS Types</button></div>' +
                   '</div>' +
-                  '<div style="font-size:11.5px;color:#9e9e9e;margin-bottom:8px">PK: <code>' + esc(md.entity.primaryId) + '</code> · Primary Name: <code>' + esc(md.entity.primaryName) + '</code> · Ownership: ' + esc(md.entity.ownership) + ' · Audit: ' + (md.entity.auditEnabled ? "On" : "Off") + ' · ChangeTracking: ' + (md.entity.changeTracking ? "On" : "Off") + "</div>" +
+                  '<div style="font-size:11.5px;color:#9e9e9e;margin-bottom:8px;word-break:break-word">PK: <code>' + esc(md.entity.primaryId) + '</code> · Primary Name: <code>' + esc(md.entity.primaryName) + '</code> · Ownership: ' + esc(md.entity.ownership) + ' · Audit: ' + (md.entity.auditEnabled ? "On" : "Off") + ' · ChangeTracking: ' + (md.entity.changeTracking ? "On" : "Off") + "</div>" +
                   '<div style="font-weight:600;color:#fff;margin-bottom:4px">Attributes (' + md.attributes.length + ')</div>' +
-                  '<div class="tbl-wrap" style="max-height:clamp(220px,38vh,480px);overflow-y:auto;border:1px solid #3c3c3c;margin-bottom:10px"><table class="vsc-tbl"><thead><tr><th>Logical Name</th><th>Display Name</th><th>Type</th><th>Choices / Lookups</th></tr></thead><tbody>' +
-                  md.attributes.slice(0, 120).map((a) =>
+                  '<div class="tbl-wrap" style="max-height:clamp(220px,42vh,520px);overflow-y:auto;border:1px solid #3c3c3c;margin-bottom:12px"><table class="vsc-tbl"><thead><tr><th>Logical Name</th><th>Display Name</th><th>Type</th><th>Choices / Lookups</th></tr></thead><tbody>' +
+                  md.attributes.slice(0, 150).map((a) =>
                     "<tr><td><code>" + esc(a.logicalName) + "</code>" + (a.isCustom ? ' <span class="badge badge-blue">C</span>' : "") + "</td><td>" + esc(a.displayName) + "</td><td>" + esc(a.type) + (a.required === "ApplicationRequired" ? " *" : "") + "</td><td>" +
                     (a.choices ? a.choices.options.slice(0, 5).map((o) => '<span class="badge">' + o.value + "=" + esc(o.label) + "</span>").join(" ") : "") +
                     (a.isPolymorphic ? '<span class="badge badge-teal">Polymorphic</span> ' : "") +
                     (a.lookupTargets.length ? "→ <code>" + esc(a.lookupTargets.slice(0, 4).join(", ")) + "</code>" : "") +
                     "</td></tr>"
                   ).join("") + "</tbody></table></div>" +
-                  '<div class="grid-3" style="font-size:11.5px">' +
-                    '<div><strong style="color:#fff">N:1 Lookups (' + md.manyToOne.length + ')</strong><div style="max-height:140px;overflow:auto">' + md.manyToOne.slice(0, 20).map((r) => '<div><code>' + esc(r.field) + "</code> → " + esc(r.target) + "</div>").join("") + "</div></div>" +
-                    '<div><strong style="color:#fff">1:N Children (' + md.oneToMany.length + ')</strong><div style="max-height:140px;overflow:auto">' + md.oneToMany.slice(0, 20).map((r) => '<div>' + esc(r.target) + ".<code>" + esc(r.field) + "</code></div>").join("") + "</div></div>" +
-                    '<div><strong style="color:#fff">N:N (' + md.manyToMany.length + ") · Keys (" + md.keys.length + ')</strong><div style="max-height:140px;overflow:auto">' +
+                  '<div class="grid-3" style="font-size:11.5px;padding-bottom:10px">' +
+                    '<div style="border:1px solid #333;border-radius:4px;padding:8px;background:#1e1e1e"><strong style="color:#fff">N:1 Lookups (' + md.manyToOne.length + ')</strong><div style="margin-top:4px;line-height:1.6">' + (md.manyToOne.length ? md.manyToOne.slice(0, 20).map((r) => '<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(r.field + " → " + r.target) + '"><code>' + esc(r.field) + "</code> → " + esc(r.target) + "</div>").join("") : '<span style="color:#8b8b8b">None</span>') + "</div></div>" +
+                    '<div style="border:1px solid #333;border-radius:4px;padding:8px;background:#1e1e1e"><strong style="color:#fff">1:N Children (' + md.oneToMany.length + ')</strong><div style="margin-top:4px;line-height:1.6">' + (md.oneToMany.length ? md.oneToMany.slice(0, 20).map((r) => '<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(r.target + "." + r.field) + '">' + esc(r.target) + ".<code>" + esc(r.field) + "</code></div>").join("") : '<span style="color:#8b8b8b">None</span>') + "</div></div>" +
+                    '<div style="border:1px solid #333;border-radius:4px;padding:8px;background:#1e1e1e"><strong style="color:#fff">N:N (' + md.manyToMany.length + ") · Keys (" + md.keys.length + ')</strong><div style="margin-top:4px;line-height:1.6">' +
                       md.keys.map((k) => '<div><span class="badge badge-teal">Key</span> ' + esc(k.logicalName) + ": <code>" + esc(k.attributes.join(",")) + "</code></div>").join("") +
-                      md.manyToMany.slice(0, 12).map((r) => '<div><code>' + esc(r.intersect) + "</code></div>").join("") +
+                      md.manyToMany.slice(0, 12).map((r) => '<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><code>' + esc(r.intersect) + "</code></div>").join("") +
+                      (!md.keys.length && !md.manyToMany.length ? '<span style="color:#8b8b8b">None</span>' : "") +
                     "</div></div>" +
                   "</div>") +
             "</div>" +
@@ -720,21 +727,42 @@
     // --- 15. CUSTOM CONNECTORS, AI BUILDER PROMPTS & POWER FX LOW-CODE PLUG-INS ---
     else if (st.ppSubTab === "connectors") {
       const ca = st.connAiData;
+      const activeCat = st.connAiCat || (ca?.connectors?.length ? "connectors" : ca?.aiPrompts?.length ? "prompts" : ca?.powerFxPlugins?.length ? "fx" : "prompts");
+      const q = (st.connAiFilter || "").trim().toLowerCase();
       body =
-        '<div class="pp-card"><div class="pp-card-head"><span>Custom Connectors · AI Builder Custom Prompts (<code>msdyn_aimodels</code>) · Power Fx Plug-ins</span>' +
-        '<button class="tb-btn primary" id="btn-load-connai">Refresh Live Catalog</button></div><div class="pp-card-body">' +
+        '<div class="pp-card card-fill"><div class="pp-card-head"><span>Custom Connectors · AI Builder Custom Prompts (<code>msdyn_aimodels</code>) · Power Fx Plug-ins</span>' +
+        '<button class="tb-btn primary" id="btn-load-connai">Refresh Live Catalog</button></div><div class="pp-card-body card-body-fill">' +
         (!ca
           ? '<div style="color:#8b8b8b">Click <strong>Refresh Live Catalog</strong> to inspect Custom &amp; MCP Connectors, AI Builder Custom Prompts, and Dataverse Power Fx low-code plug-ins.</div>'
-          : '<div class="grid-3">' +
-              '<div><strong style="color:#fff">Custom Connectors (' + ca.connectors.length + ')</strong><div class="tbl-wrap"><table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>Connector</th><th>Ops</th></tr></thead><tbody>' +
-              (ca.connectors.length ? ca.connectors.map((c) => "<tr><td><strong>" + esc(c.displayName) + "</strong><br><code>" + esc(c.name) + "</code></td><td>" + c.operations + "</td></tr>").join("") : '<tr><td colspan="2" style="color:#8b8b8b">None</td></tr>') +
-              "</tbody></table></div></div>" +
-              '<div><strong style="color:#fff">AI Builder Prompts (' + ca.aiPrompts.length + ')</strong><div class="tbl-wrap"><table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>Prompt / Model</th><th>State</th></tr></thead><tbody>' +
-              (ca.aiPrompts.length ? ca.aiPrompts.slice(0, 20).map((a) => "<tr><td>" + esc(a.name) + '</td><td><span class="badge ' + (a.state === "Published" ? "badge-ok" : "") + '">' + esc(a.state) + "</span></td></tr>").join("") : '<tr><td colspan="2" style="color:#8b8b8b">None</td></tr>') +
-              "</tbody></table></div></div>" +
-              '<div><strong style="color:#fff">Power Fx Plug-ins (' + ca.powerFxPlugins.length + ')</strong><div class="tbl-wrap"><table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>Expression</th><th>Table</th></tr></thead><tbody>' +
-              (ca.powerFxPlugins.length ? ca.powerFxPlugins.slice(0, 20).map((f) => "<tr><td><code>" + esc(f.name) + "</code></td><td><code>" + esc(f.entity) + "</code></td></tr>").join("") : '<tr><td colspan="2" style="color:#8b8b8b">None</td></tr>') +
-              "</tbody></table></div></div>" +
+          : '<div class="pp-kpi-grid" style="flex-shrink:0">' +
+              '<button type="button" class="pp-kpi blue" data-ca-cat="connectors" style="text-align:left;cursor:pointer;' + (activeCat === "connectors" ? "background:#2a3441;border-color:#3794ff" : "") + '"><div class="k-val">' + ca.connectors.length + '</div><div class="k-lbl">Custom Connectors</div></button>' +
+              '<button type="button" class="pp-kpi purple" data-ca-cat="prompts" style="text-align:left;cursor:pointer;' + (activeCat === "prompts" ? "background:#312838;border-color:#c586c0" : "") + '"><div class="k-val">' + ca.aiPrompts.length + '</div><div class="k-lbl">AI Builder Prompts</div></button>' +
+              '<button type="button" class="pp-kpi" data-ca-cat="fx" style="text-align:left;cursor:pointer;' + (activeCat === "fx" ? "background:#223432;border-color:#4ec9b0" : "") + '"><div class="k-val">' + ca.powerFxPlugins.length + '</div><div class="k-lbl">Power Fx Plug-ins</div></button>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-shrink:0">' +
+              '<input class="vsc-input" id="ca-filter" style="max-width:320px" value="' + esc(st.connAiFilter || "") + '" placeholder="Filter ' + (activeCat === "connectors" ? "connectors" : activeCat === "prompts" ? "AI Builder prompts" : "Power Fx plug-ins") + '…" />' +
+            '</div>' +
+            '<div class="master-list-scroll">' +
+              (activeCat === "connectors"
+                ? (() => {
+                    const list = ca.connectors.filter((c) => !q || (c.displayName + " " + c.name).toLowerCase().includes(q));
+                    return '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Connector</th><th>Logical Name</th><th>Operations</th></tr></thead><tbody>' +
+                      (list.length ? list.map((c) => "<tr><td><strong>" + esc(c.displayName) + "</strong></td><td><code>" + esc(c.name) + "</code></td><td>" + c.operations + "</td></tr>").join("") : '<tr><td colspan="3" style="color:#8b8b8b;padding:12px">No Custom Connectors found in this UDE.</td></tr>') +
+                      "</tbody></table></div>";
+                  })()
+                : activeCat === "prompts"
+                ? (() => {
+                    const list = ca.aiPrompts.filter((a) => !q || (a.name || "").toLowerCase().includes(q));
+                    return '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>AI Builder Prompt / Model (' + list.length + ')</th><th style="width:110px">State</th></tr></thead><tbody>' +
+                      (list.length ? list.map((a) => "<tr><td><strong>" + esc(a.name) + '</strong></td><td><span class="badge ' + (a.state === "Published" ? "badge-ok" : "") + '">' + esc(a.state) + "</span></td></tr>").join("") : '<tr><td colspan="2" style="color:#8b8b8b;padding:12px">No matching AI Builder Prompts.</td></tr>') +
+                      "</tbody></table></div>";
+                  })()
+                : (() => {
+                    const list = ca.powerFxPlugins.filter((f) => !q || (f.name + " " + f.entity).toLowerCase().includes(q));
+                    return '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Power Fx Plug-in Expression</th><th>Target Table</th></tr></thead><tbody>' +
+                      (list.length ? list.map((f) => "<tr><td><code>" + esc(f.name) + "</code></td><td><code>" + esc(f.entity) + "</code></td></tr>").join("") : '<tr><td colspan="2" style="color:#8b8b8b;padding:12px">No Dataverse Power Fx Plug-ins found in this UDE.</td></tr>') +
+                      "</tbody></table></div>";
+                  })()) +
             '</div>') +
         "</div></div>";
     }
@@ -899,8 +927,14 @@
         "</div></div>";
     }
 
+    // Preserve scroll positions across same-subtab rerenders (e.g. clicking a table in Metadata Browser or an agent)
+    const sameSub = editorEl.dataset.ppSub === st.ppSubTab;
+    const prevListTop = sameSub ? (editorEl.querySelector(".master-list-scroll")?.scrollTop || 0) : 0;
+    const prevPanelTop = sameSub ? (editorEl.querySelector(".panel-scroll")?.scrollTop || 0) : 0;
+
     // Clean single-line VS Code Editor Tab Header (navigation lives in the contextual Power Platform Explorer sidebar!)
-    const isFillSub = st.ppSubTab === "metadata" || st.ppSubTab === "agents";
+    const isFillSub = st.ppSubTab === "metadata" || st.ppSubTab === "agents" || st.ppSubTab === "connectors";
+    editorEl.dataset.ppSub = st.ppSubTab;
     editorEl.innerHTML =
       '<div class="editor-tabbar"><div class="editor-tabs"><div class="ed-tab pp-ed-tab">' + (PP_ICONS[st.ppSubTab] || iconHtml) +
       "<span>Power Platform Studio · " + esc(activeTabMeta.label) + "</span></div></div>" +
@@ -909,6 +943,15 @@
         '<button class="tb-btn" id="btn-pp-ask-chat" style="border-color:#4ec9b0;color:#4ec9b0">Ask Chat</button>' +
       "</div></div>" +
       '<div class="' + (isFillSub ? "panel-fill" : "panel-scroll") + '">' + body + "</div>";
+
+    if (prevListTop > 0) {
+      const ml = editorEl.querySelector(".master-list-scroll");
+      if (ml) ml.scrollTop = prevListTop;
+    }
+    if (prevPanelTop > 0) {
+      const ps = editorEl.querySelector(".panel-scroll");
+      if (ps) ps.scrollTop = prevPanelTop;
+    }
 
     const withBusy = async (btnId, label, fn) => {
       const btn = typeof btnId === "string" ? document.getElementById(btnId) : btnId;
@@ -946,16 +989,20 @@
     }));
 
     // 1. Metadata Browser
-    document.getElementById("pp-meta-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      await withBusy("btn-load-meta", "Loading…", async () => {
-        st.metaFilter = document.getElementById("pp-meta-q").value.trim();
+    const loadMetaTables = async (qVal, btnEl) => {
+      await withBusy(btnEl || "btn-load-meta", "Loading…", async () => {
+        st.metaFilter = qVal;
         setStatus("Loading live Dataverse EntityDefinitions…");
         st.metaTables = await api("/api/pp/metadata/tables?q=" + encodeURIComponent(st.metaFilter));
         rerender();
         setStatus(st.metaTables.ok ? `Loaded ${st.metaTables.total} Dataverse tables` : st.metaTables.error);
       });
+    };
+    document.getElementById("pp-meta-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await loadMetaTables(document.getElementById("pp-meta-q").value.trim(), "btn-load-meta");
     });
+    editorEl.querySelectorAll("[data-meta-chip]").forEach((b) => b.addEventListener("click", () => loadMetaTables(b.dataset.metaChip, b)));
     editorEl.querySelectorAll("[data-meta-tbl]").forEach((tr) => tr.addEventListener("click", async () => {
       const name = tr.dataset.metaTbl;
       setStatus("Loading metadata for " + name + "…");
@@ -1236,9 +1283,19 @@
     document.getElementById("btn-load-connai")?.addEventListener("click", () => withBusy("btn-load-connai", "Loading…", async () => {
       setStatus("Loading Custom Connectors, AI Builder Prompts & Power Fx Plug-ins…");
       st.connAiData = await api("/api/pp/connectors-ai");
+      if (!st.connAiCat) {
+        st.connAiCat = st.connAiData.connectors?.length ? "connectors" : st.connAiData.aiPrompts?.length ? "prompts" : "fx";
+      }
       rerender();
       setStatus("Connectors, AI Prompts & Power Fx Plug-ins loaded.");
     }));
+    editorEl.querySelectorAll("[data-ca-cat]").forEach((b) => b.addEventListener("click", () => { st.connAiCat = b.dataset.caCat; rerender(); }));
+    document.getElementById("ca-filter")?.addEventListener("input", (e) => {
+      st.connAiFilter = e.target.value;
+      rerender();
+      const inp = document.getElementById("ca-filter");
+      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    });
     document.getElementById("btn-load-gov")?.addEventListener("click", () => withBusy("btn-load-gov", "Loading…", async () => {
       setStatus("Running pac pipeline, governance & licensing checks…");
       st.govData = await api("/api/pp/governance");

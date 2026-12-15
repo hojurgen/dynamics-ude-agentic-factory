@@ -411,6 +411,67 @@ export function renderStudioHtml() {
   .pp-card-body { padding: 12px; }
   .pp-hero-sub { font-size: 11.5px; color: #9e9e9e; margin-bottom: 10px; }
 
+  /* Morning Doctor Visual Dashboard & VS Code Native Git Graph */
+  .doc-hero {
+    display: flex; align-items: center; gap: 18px;
+    padding: 14px 16px; border-radius: 6px; margin-bottom: 12px;
+    background: linear-gradient(135deg, #23272e 0%, #1e2329 100%);
+    border: 1px solid #343a44;
+  }
+  .doc-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+    gap: 10px; margin-bottom: 14px;
+  }
+  .doc-card {
+    background: #252526; border: 1px solid #333333; border-radius: 5px;
+    border-top: 2px solid #73c991; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 6px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .doc-card:hover { background: #2a2d2e; }
+  .doc-card.warn { border-top-color: #cca700; }
+  .doc-card.fail { border-top-color: #f14c4c; }
+  .doc-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .doc-card-title { display: flex; align-items: center; gap: 7px; font-weight: 600; color: #ffffff; font-size: 12.2px; }
+  .doc-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .doc-card-detail { font-size: 11.5px; color: #b4b4b4; word-break: break-word; }
+  .doc-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 4px; }
+
+  .gg-wrap { background: #1e1e1e; font-size: 12px; user-select: none; }
+  .gg-outgoing-bar {
+    display: flex; align-items: center; gap: 8px; padding: 5px 10px;
+    background: rgba(55, 148, 255, 0.08); border-bottom: 1px solid #2b2b2b;
+    color: #9cdcfe; font-size: 11.5px;
+  }
+  .gg-row {
+    display: flex; align-items: center; height: 24px; padding-right: 10px;
+    cursor: pointer; border-bottom: 1px solid transparent;
+  }
+  .gg-row:hover { background: #2a2d2e; }
+  .gg-row.selected { background: #04395e; }
+  .gg-svg-col { flex-shrink: 0; display: flex; align-items: center; }
+  .gg-main {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
+    padding-left: 4px; overflow: hidden;
+  }
+  .gg-msg { color: #e2e2e2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gg-row.is-head .gg-msg { font-weight: 600; color: #ffffff; }
+  .gg-author { color: #7f848e; font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+  .gg-refs { display: flex; align-items: center; gap: 4px; margin-left: auto; flex-shrink: 0; }
+  .gg-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 10px;
+    white-space: nowrap;
+  }
+  .gg-pill.head { background: #1f6feb; color: #ffffff; border: 1px solid #58a6ff; }
+  .gg-pill.remote { background: #6f42c1; color: #ffffff; border: 1px solid #b180d7; }
+  .gg-pill.branch { background: #2d4f4a; color: #4ec9b0; border: 1px solid #4ec9b0; }
+  .gg-pill.tag { background: #4a3f1f; color: #cca700; border: 1px solid #cca700; }
+  .gg-detail {
+    background: #252526; border-top: 1px solid #333333; border-bottom: 1px solid #333333;
+    padding: 8px 14px; font-size: 11.5px;
+  }
+
   /* Authentic VS Code Blue Status Bar */
   .vsc-statusbar {
     height: 22px; padding: 0 10px; flex-shrink: 0;

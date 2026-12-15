@@ -99,6 +99,8 @@ export async function runDevDoctor(workspaceRoot) {
         status: localDbRes.ok ? (ldbRunning ? "pass" : "warn") : "warn",
         detail: ldbRunning ? "MSSQLLocalDB is Running" : (localDbRes.ok ? "MSSQLLocalDB is Stopped (auto-starts on build)" : "sqllocaldb not detected"),
         fixHint: ldbRunning ? "" : "Run `sqllocaldb start MSSQLLocalDB`",
+        quickFixId: !ldbRunning && localDbRes.ok ? "start_localdb" : "",
+        quickFixLabel: !ldbRunning && localDbRes.ok ? "Start LocalDB" : "",
     });
 
     // Check 5: GitHub CLI
@@ -172,22 +174,98 @@ export function parseXppDiagnostics(rawOutput = "") {
 }
 
 // =========================================================================
-// 3. WORKFLOW COCKPIT (Mission Control)
+// 3. WORKFLOW COCKPIT + VS CODE-STYLE GIT GRAPH
 // =========================================================================
-export async function getWorkflowCockpit(workspaceRoot) {
-    const [brRes, logRes, statusRes, issuesRes, prsRes] = await Promise.all([
+export async function runDoctorQuickFix(workspaceRoot, { fixId, confirm } = {}) {
+    if (confirm !== true) return { ok: false, error: "Explicit human confirmation required." };
+    if (fixId === "start_localdb") {
+        const res = await runQuick("sqllocaldb", ["start", "MSSQLLocalDB"], workspaceRoot, { timeout: 15000 });
+        return { ok: res.ok, message: res.ok ? (res.stdout || "MSSQLLocalDB started.") : (res.stderr || "Failed to start LocalDB.") };
+    }
+    return { ok: false, error: `Unsupported quick fix: ${fixId}` };
+}
+
+export async function getCommitDetail(workspaceRoot, sha) {
+    const clean = String(sha || "").trim();
+    if (!/^[0-9a-f]{6,40}$/i.test(clean)) return { ok: false, error: "Invalid commit SHA." };
+    const res = await runQuick("git", ["show", "--name-status", "--format=%H%x1f%an%x1f%ad%x1f%s", "--date=short", clean], workspaceRoot, { timeout: 6000 });
+    if (!res.ok) return { ok: false, error: res.stderr || "git show failed." };
+    const lines = res.stdout.split(/\r?\n/);
+    const [hash, author, date, subject] = (lines[0] || "").split("\x1f");
+    const files = lines.slice(1).filter((l) => l.trim()).map((l) => {
+        const [status, ...rest] = l.split(/\t/);
+        return { status: status.trim(), path: rest.join("\t").trim() };
+    });
+    return { ok: true, hash, author, date, subject, files };
+}
+
+export async function getGitGraph(workspaceRoot, limit = 36) {
+    const cap = Math.max(10, Math.min(80, Number(limit) || 36));
+    const [brRes, aheadRes, logRes] = await Promise.all([
         runQuick("git", ["rev-parse", "--abbrev-ref", "HEAD"], workspaceRoot, { timeout: 4000 }),
-        runQuick("git", ["log", "--oneline", "-8"], workspaceRoot, { timeout: 4000 }),
+        runQuick("git", ["rev-list", "--left-right", "--count", "@{upstream}...HEAD"], workspaceRoot, { timeout: 4000 }),
+        runQuick("git", ["log", "--all", "--topo-order", `-n`, String(cap), "--format=%H%x1f%h%x1f%P%x1f%D%x1f%an%x1f%ar%x1f%s"], workspaceRoot, { timeout: 6000 }),
+    ]);
+
+    const branch = brRes.stdout || "main";
+    let behind = 0;
+    let ahead = 0;
+    if (aheadRes.ok && aheadRes.stdout) {
+        const parts = aheadRes.stdout.trim().split(/\s+/);
+        behind = Number(parts[0]) || 0;
+        ahead = Number(parts[1]) || 0;
+    }
+
+    // Collect SHAs ahead of upstream so outgoing commits render in VS Code Blue (#3794ff)
+    const outgoingSet = new Set();
+    if (ahead > 0) {
+        const outRes = await runQuick("git", ["rev-list", "@{upstream}..HEAD"], workspaceRoot, { timeout: 4000 });
+        if (outRes.ok) {
+            for (const h of outRes.stdout.split(/\r?\n/).filter(Boolean)) outgoingSet.add(h.trim());
+        }
+    }
+
+    const commits = [];
+    for (const line of (logRes.stdout || "").split(/\r?\n/).filter(Boolean)) {
+        const [hash, shortHash, parentsRaw, refsRaw, author, relDate, subject] = line.split("\x1f");
+        if (!hash) continue;
+        const parents = (parentsRaw || "").trim() ? parentsRaw.trim().split(/\s+/) : [];
+        const refs = (refsRaw || "")
+            .split(",")
+            .map((r) => r.trim())
+            .filter((r) => Boolean(r) && !r.endsWith("/HEAD"))
+            .map((r) => {
+                if (r.startsWith("HEAD -> ")) return { label: r.slice(8), kind: "head" };
+                if (r.startsWith("tag: ")) return { label: r.slice(5), kind: "tag" };
+                if (r.includes("/")) return { label: r, kind: "remote" };
+                return { label: r, kind: "branch" };
+            });
+        commits.push({
+            hash,
+            shortHash,
+            parents,
+            refs,
+            author: author || "",
+            relDate: relDate || "",
+            subject: subject || "",
+            isMerge: parents.length > 1,
+            isOutgoing: outgoingSet.has(hash),
+        });
+    }
+
+    return { ok: true, branch, ahead, behind, commits };
+}
+
+export async function getWorkflowCockpit(workspaceRoot) {
+    const [graph, statusRes, issuesRes, prsRes] = await Promise.all([
+        getGitGraph(workspaceRoot, 36),
         runQuick("git", ["status", "--short"], workspaceRoot, { timeout: 4000 }),
         runQuick("gh", ["issue", "list", "--state", "open", "--limit", "10", "--json", "number,title,labels"], workspaceRoot, { timeout: 8000 }),
         runQuick("gh", ["pr", "list", "--state", "open", "--limit", "10", "--json", "number,title,headRefName,isDraft"], workspaceRoot, { timeout: 8000 }),
     ]);
 
-    const branch = brRes.stdout || "main";
-    const recentCommits = (logRes.stdout || "").split(/\r?\n/).filter(Boolean).map((l) => {
-        const sp = l.indexOf(" ");
-        return { sha: l.slice(0, sp), message: l.slice(sp + 1) };
-    });
+    const branch = graph.branch || "main";
+    const recentCommits = graph.commits.slice(0, 8).map((c) => ({ sha: c.shortHash, message: c.subject }));
     const modifiedFiles = (statusRes.stdout || "").split(/\r?\n/).filter(Boolean);
 
     let openIssues = [];
@@ -216,6 +294,9 @@ export async function getWorkflowCockpit(workspaceRoot) {
     return {
         ok: true,
         branch,
+        ahead: graph.ahead,
+        behind: graph.behind,
+        gitGraph: graph,
         modifiedFiles,
         recentCommits,
         openIssues: openIssues.map((i) => ({

@@ -14,9 +14,11 @@ const PP_CLIENT_JS_PATH = path.join(EXT_DIR, "pp-client.js");
 import manifest from "./extension.json" with { type: "json" };
 import { XppDebuggerManager } from "./debugger.mjs";
 import {
+    getCommitDetail,
     getWorkflowCockpit,
     parseXppDiagnostics,
     runDevDoctor,
+    runDoctorQuickFix,
     scaffoldFromReference,
 } from "./dx-flow.mjs";
 import {
@@ -636,6 +638,17 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
             if (req.method === "GET" && u.pathname === "/api/dx/cockpit") {
                 const result = await getWorkflowCockpit(entry.workspaceRoot);
                 sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/dx/commit") {
+                const result = await getCommitDetail(entry.workspaceRoot, u.searchParams.get("sha") || "");
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/dx/doctor-fix") {
+                const body = await readJsonBody(req);
+                const result = await runDoctorQuickFix(entry.workspaceRoot, body);
+                sendJson(res, result.ok ? 200 : 400, result);
                 return;
             }
             if (req.method === "POST" && u.pathname === "/api/dx/extend-ref") {

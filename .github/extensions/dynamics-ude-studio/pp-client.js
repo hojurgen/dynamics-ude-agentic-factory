@@ -61,6 +61,9 @@
     // DX Flow: Morning Doctor + Workflow Cockpit
     doctor: null,
     cockpit: null,
+    selectedCommitSha: "",
+    commitDetail: null,
+    doctorFixMsg: "",
   };
 
   function esc(v) {
@@ -1019,57 +1022,286 @@
     }
   }
 
+  const DOC_ICONS = {
+    az: '<svg width="15" height="15" viewBox="0 0 16 16" fill="#3794ff"><path d="M8.7 1.5L3 13.5h3.1l1.2-2.8h4.2l1.1 2.8H15L9.9 1.5H8.7zm-.5 6.8L9.5 4.8l1.3 3.5H8.2z"/></svg>',
+    pac: '<svg width="15" height="15" viewBox="0 0 16 16" fill="#4ec9b0"><path d="M8 1.5L14.5 5v6L8 14.5 1.5 11V5L8 1.5zm0 1.4L3 5.6 8 8.3l5-2.7L8 2.9z"/></svg>',
+    refmeta: '<svg width="15" height="15" viewBox="0 0 16 16" fill="#c586c0"><path d="M2 2.5h12v11H2v-11zm1.3 2.5v2h4V5h-4zm5.2 0v2h4.2V5H8.5zM3.3 8.2v2h4v-2h-4zm5.2 0v2h4.2v-2H8.5z"/></svg>',
+    localdb: '<svg width="15" height="15" viewBox="0 0 16 16" fill="#cca700"><path d="M8 2c3.5 0 6 1.1 6 2.5v7c0 1.4-2.5 2.5-6 2.5s-6-1.1-6-2.5v-7C2 3.1 4.5 2 8 2zm0 1.3c-2.7 0-4.6.7-4.6 1.2S5.3 5.7 8 5.7s4.6-.7 4.6-1.2S10.7 3.3 8 3.3z"/></svg>',
+    gh: '<svg width="15" height="15" viewBox="0 0 16 16" fill="#cccccc"><path d="M8 1.5a6.5 6.5 0 0 0-2 12.7c.3.1.4-.1.4-.3v-1.2c-1.8.4-2.2-.8-2.2-.8-.3-.8-.7-1-.7-1-.6-.4 0-.4 0-.4.7 0 1 .7 1 .7.6 1 1.5.7 1.9.5.1-.4.2-.7.4-.9-1.4-.2-2.9-.7-2.9-3.2 0-.7.2-1.3.7-1.7-.1-.2-.3-.8.1-1.7 0 0 .5-.2 1.8.7a6.3 6.3 0 0 1 3.2 0c1.3-.9 1.8-.7 1.8-.7.4.9.2 1.5.1 1.7.5.4.7 1 .7 1.7 0 2.5-1.5 3-2.9 3.2.2.2.5.6.5 1.2v1.8c0 .2.1.4.4.3A6.5 6.5 0 0 0 8 1.5z"/></svg>',
+    git: '<svg width="15" height="15" viewBox="0 0 16 16" fill="#73c991"><path d="M5 2a2 2 0 1 0 1 3.7v4.6a2 2 0 1 0 1.4 0V8.2c.6.4 1.4.6 2.3.6H11v1.5a2 2 0 1 0 1.4 0V8.2c0-.4-.3-.8-.8-.8H9.7c-1 0-1.9-.5-2.3-1.2V5.7A2 2 0 0 0 5 2z"/></svg>',
+  };
+
+  function renderReadinessGauge(doc) {
+    const total = doc.checks.length || 1;
+    const passed = doc.checks.filter((c) => c.status === "pass").length;
+    const pct = Math.round((passed / total) * 100);
+    const r = 24;
+    const circ = 2 * Math.PI * r;
+    const offset = circ * (1 - passed / total);
+    const stroke = doc.overall === "pass" ? "#73c991" : doc.overall === "warn" ? "#cca700" : "#f14c4c";
+    return `<svg width="62" height="62" viewBox="0 0 62 62" style="flex-shrink:0">
+      <circle cx="31" cy="31" r="${r}" fill="none" stroke="#333842" stroke-width="5.5"/>
+      <circle cx="31" cy="31" r="${r}" fill="none" stroke="${stroke}" stroke-width="5.5" stroke-linecap="round"
+        stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" transform="rotate(-90 31 31)"/>
+      <text x="31" y="34.5" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">${passed}/${total}</text>
+    </svg>`;
+  }
+
+  function renderVsCodeGitGraph(graph) {
+    if (!graph || !graph.commits || !graph.commits.length) {
+      return '<div style="padding:12px;color:#8b8b8b">No Git commit history found.</div>';
+    }
+    const LANE_COLORS = ["#b180d7", "#cca700", "#4ec9b0", "#f48771", "#73c991", "#75beff", "#c586c0"];
+    const laneColor = (laneIdx, isOutgoing) => (laneIdx === 0 && isOutgoing ? "#3794ff" : LANE_COLORS[laneIdx % LANE_COLORS.length]);
+    const LANE_W = 14;
+    const PAD_X = 11;
+    const lx = (i) => PAD_X + i * LANE_W;
+
+    // Precompute lane layout for every commit row
+    let lanes = [];
+    const layoutRows = [];
+    let maxLanes = 2;
+
+    for (const c of graph.commits) {
+      const lanesIn = lanes.slice();
+      let col = lanes.indexOf(c.hash);
+      if (col === -1) {
+        col = lanes.indexOf(null);
+        if (col === -1) { col = lanes.length; lanes.push(c.hash); }
+        else { lanes[col] = c.hash; }
+      }
+      // Find any duplicate incoming lanes converging onto c.hash
+      const converging = [];
+      for (let i = 0; i < lanes.length; i++) {
+        if (i !== col && lanes[i] === c.hash) {
+          converging.push(i);
+          lanes[i] = null;
+        }
+      }
+
+      // Compute outgoing parent lane assignments
+      const parentEdges = [];
+      if (c.parents.length === 0) {
+        lanes[col] = null;
+      } else {
+        // First parent continues in col unless already present in another lane
+        const p0 = c.parents[0];
+        const existingP0 = lanes.indexOf(p0);
+        if (existingP0 !== -1 && existingP0 !== col) {
+          parentEdges.push({ from: col, to: existingP0, color: laneColor(col, c.isOutgoing) });
+          lanes[col] = null;
+        } else {
+          lanes[col] = p0;
+          parentEdges.push({ from: col, to: col, color: laneColor(col, c.isOutgoing) });
+        }
+        // Secondary parents (merges!) fork cleanly to another lane
+        for (let pi = 1; pi < c.parents.length; pi++) {
+          const p = c.parents[pi];
+          let pCol = lanes.indexOf(p);
+          if (pCol === -1) {
+            pCol = lanes.indexOf(null);
+            if (pCol === -1) { pCol = lanes.length; lanes.push(p); }
+            else { lanes[pCol] = p; }
+          }
+          parentEdges.push({ from: col, to: pCol, color: laneColor(pCol, false) });
+        }
+      }
+      // Trim trailing null lanes
+      while (lanes.length && lanes[lanes.length - 1] === null) lanes.pop();
+      const rowMax = Math.max(lanesIn.length, lanes.length, col + 1);
+      if (rowMax > maxLanes) maxLanes = rowMax;
+
+      layoutRows.push({
+        c,
+        col,
+        lanesIn,
+        lanesOut: lanes.slice(),
+        converging,
+        parentEdges,
+      });
+    }
+
+    const svgW = Math.max(32, PAD_X * 2 + (Math.min(maxLanes, 7) - 1) * LANE_W);
+    let html = '<div class="gg-wrap">';
+    if (graph.ahead > 0 || graph.behind > 0) {
+      html += `<div class="gg-outgoing-bar">` +
+        `<svg width="14" height="14" viewBox="0 0 16 16" fill="#3794ff"><circle cx="8" cy="8" r="5" fill="none" stroke="#3794ff" stroke-width="1.6" stroke-dasharray="2.5 2"/></svg>` +
+        `<strong>Outgoing Changes</strong> <code>${esc(graph.branch)}</code>` +
+        (graph.ahead > 0 ? `<span class="badge badge-blue">↑ ${graph.ahead} ahead</span>` : "") +
+        (graph.behind > 0 ? `<span class="badge badge-warn">↓ ${graph.behind} behind</span>` : "") +
+        `</div>`;
+    }
+
+    for (const row of layoutRows) {
+      const { c, col, lanesIn, lanesOut, converging, parentEdges } = row;
+      const isHead = c.refs.some((r) => r.kind === "head");
+      const isSel = st.selectedCommitSha === c.hash;
+      const nodeColor = laneColor(col, c.isOutgoing);
+
+      let svg = `<svg width="${svgW}" height="24" viewBox="0 0 ${svgW} 24">`;
+      // Top pass-through rails
+      for (let i = 0; i < lanesIn.length; i++) {
+        if (!lanesIn[i]) continue;
+        if (converging.includes(i)) {
+          const x1 = lx(i), x2 = lx(col);
+          svg += `<path d="M ${x1} 0 C ${x1} 8, ${x2} 4, ${x2} 12" fill="none" stroke="${laneColor(i, false)}" stroke-width="1.8"/>`;
+        } else if (i === col) {
+          svg += `<line x1="${lx(i)}" y1="0" x2="${lx(i)}" y2="12" stroke="${nodeColor}" stroke-width="1.8"/>`;
+        } else {
+          svg += `<line x1="${lx(i)}" y1="0" x2="${lx(i)}" y2="24" stroke="${laneColor(i, false)}" stroke-width="1.8"/>`;
+        }
+      }
+      // Bottom pass-through rails & merge/fork curves
+      for (const pe of parentEdges) {
+        if (pe.from === pe.to) {
+          svg += `<line x1="${lx(pe.from)}" y1="12" x2="${lx(pe.to)}" y2="24" stroke="${pe.color}" stroke-width="1.8"/>`;
+        } else {
+          const x1 = lx(pe.from), x2 = lx(pe.to);
+          svg += `<path d="M ${x1} 12 C ${x1} 20, ${x2} 16, ${x2} 24" fill="none" stroke="${pe.color}" stroke-width="1.8"/>`;
+        }
+      }
+      // Commit dot (hollow ring for HEAD or Merge, crisp solid dot otherwise)
+      const cx = lx(col);
+      if (isHead) {
+        svg += `<circle cx="${cx}" cy="12" r="4.3" fill="#1e1e1e" stroke="${nodeColor}" stroke-width="2.2"/>`;
+      } else if (c.isMerge) {
+        svg += `<circle cx="${cx}" cy="12" r="3.8" fill="#1e1e1e" stroke="${nodeColor}" stroke-width="2"/>`;
+      } else {
+        svg += `<circle cx="${cx}" cy="12" r="3.4" fill="${nodeColor}"/>`;
+      }
+      svg += "</svg>";
+
+      const pills = c.refs.map((r) => {
+        const prefix = r.kind === "head" ? "◎ " : r.kind === "remote" ? "☁ " : r.kind === "tag" ? "⚑ " : "⎇ ";
+        return `<span class="gg-pill ${r.kind}">${prefix}${esc(r.label)}</span>`;
+      }).join("");
+
+      html += `<div class="gg-row${isHead ? " is-head" : ""}${isSel ? " selected" : ""}" data-gg-sha="${esc(c.hash)}" title="${esc(c.shortHash + " · " + c.author + " · " + c.relDate + "\n" + c.subject)}">` +
+        `<div class="gg-svg-col">${svg}</div>` +
+        `<div class="gg-main">` +
+          `<span class="gg-msg">${esc(c.subject)}</span>` +
+          `<span class="gg-author">${esc(c.author)}</span>` +
+          (pills ? `<span class="gg-refs">${pills}</span>` : "") +
+        `</div></div>`;
+
+      // Inline expanded commit file-diff drawer when selected
+      if (isSel && st.commitDetail && st.commitDetail.ok && st.commitDetail.hash === c.hash) {
+        const d = st.commitDetail;
+        html += `<div class="gg-detail">` +
+          `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">` +
+            `<span><code>${esc(c.shortHash)}</code> · <strong>${esc(d.author)}</strong> · ${esc(d.date)} · ${d.files.length} file(s) changed</span>` +
+            `<button class="tb-btn primary" id="btn-ask-commit">Ask Chat about Commit</button>` +
+          `</div>` +
+          d.files.slice(0, 14).map((f) => {
+            const cls = f.status === "A" ? "badge-ok" : f.status === "D" ? "badge-fail" : "badge-blue";
+            return `<div style="display:flex;gap:6px;align-items:center;margin-bottom:2px"><span class="badge ${cls}" style="width:20px;text-align:center">${esc(f.status)}</span><code>${esc(f.path)}</code></div>`;
+          }).join("") +
+          (d.files.length > 14 ? `<div style="color:#8b8b8b;margin-top:4px">+ ${d.files.length - 14} more file(s)</div>` : "") +
+        `</div>`;
+      }
+    }
+    html += "</div>";
+    return html;
+  }
+
   function renderCockpitTab(ctx) {
     const { editorEl, api, setStatus, askChat } = ctx;
     const rerender = () => renderCockpitTab(ctx);
     const doc = st.doctor;
     const cp = st.cockpit;
 
+    let doctorHtml = '<div style="color:#8b8b8b;padding:10px">Running Morning Doctor preflight…</div>';
+    if (doc) {
+      const statusText = doc.overall === "pass" ? "All Systems Ready for Development" : doc.overall === "warn" ? "Ready with Minor Warnings" : "Environment Needs Attention";
+      const statusColor = doc.overall === "pass" ? "#73c991" : doc.overall === "warn" ? "#cca700" : "#f14c4c";
+      doctorHtml =
+        '<div class="doc-hero">' +
+          renderReadinessGauge(doc) +
+          '<div style="flex:1;min-width:0">' +
+            '<div style="font-size:15px;font-weight:700;color:#ffffff;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+              '<span>' + esc(statusText) + '</span>' +
+              '<span class="badge ' + (doc.overall === "pass" ? "badge-ok" : doc.overall === "warn" ? "badge-warn" : "badge-fail") + '">' + doc.overall.toUpperCase() + '</span>' +
+            '</div>' +
+            '<div style="font-size:12px;color:#9e9e9e;margin-top:3px;display:flex;gap:14px;flex-wrap:wrap">' +
+              '<span>Branch: <code>' + esc(doc.branch) + '</code></span>' +
+              (doc.refVersion ? '<span>F&amp;O Metadata: <code>' + esc(doc.refVersion) + '</code></span>' : "") +
+              (cp && cp.ahead > 0 ? '<span style="color:#75beff">↑ ' + cp.ahead + ' outgoing commit(s)</span>' : "") +
+              (st.doctorFixMsg ? '<span style="color:#73c991">✓ ' + esc(st.doctorFixMsg) + '</span>' : "") +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+            (cp?.recommendedActions || []).map((a, idx) => '<button class="tb-btn' + (a.primary ? " primary" : "") + '" data-cp-act="' + idx + '">' + esc(a.label) + "</button>").join("") +
+          '</div>' +
+        '</div>' +
+        '<div class="doc-grid">' +
+          doc.checks.map((c, idx) => {
+            const dotColor = c.status === "pass" ? "#73c991" : c.status === "warn" ? "#cca700" : "#f14c4c";
+            const badgeCls = c.status === "pass" ? "badge-ok" : c.status === "warn" ? "badge-warn" : "badge-fail";
+            return '<div class="doc-card ' + esc(c.status) + '">' +
+              '<div class="doc-card-top">' +
+                '<div class="doc-card-title">' + (DOC_ICONS[c.id] || "") + '<span>' + esc(c.name) + '</span></div>' +
+                '<span class="badge ' + badgeCls + '" style="display:inline-flex;align-items:center;gap:4px"><span class="doc-dot" style="background:' + dotColor + '"></span>' + c.status.toUpperCase() + '</span>' +
+              '</div>' +
+              '<div class="doc-card-detail">' + esc(c.detail) + '</div>' +
+              '<div class="doc-card-foot">' +
+                (c.fixHint
+                  ? '<span style="font-size:10.5px;color:#8b8b8b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(c.fixHint) + '">' + esc(c.fixHint) + '</span>'
+                  : '<span style="font-size:11px;color:#73c991">✓ Ready</span>') +
+                '<span style="display:flex;gap:4px;flex-shrink:0">' +
+                  (c.quickFixId ? '<button class="tb-btn primary" data-doc-qfix="' + esc(c.quickFixId) + '">' + esc(c.quickFixLabel) + '</button>' : "") +
+                  (c.fixHint ? '<button class="tb-btn" data-doc-fix="' + idx + '">Ask Chat</button>' : "") +
+                '</span>' +
+              '</div></div>';
+          }).join("") +
+        '</div>';
+    }
+
     editorEl.innerHTML =
-      '<div class="editor-tabbar"><div class="editor-tabs"><div class="ed-tab"><span>Workflow Cockpit &amp; Morning Doctor</span></div></div>' +
-      '<div class="editor-toolbar"><button class="tb-btn primary" id="btn-refresh-cockpit">Refresh Cockpit &amp; Doctor</button></div></div>' +
+      '<div class="editor-tabbar"><div class="editor-tabs"><div class="ed-tab"><span>Workflow Cockpit · Morning Doctor &amp; Git Graph</span></div></div>' +
+      '<div class="editor-toolbar"><button class="tb-btn primary" id="btn-refresh-cockpit">↻ Refresh</button></div></div>' +
       '<div class="panel-scroll">' +
-        '<div class="vsc-section"><div class="vsc-sec-head"><span>Morning Doctor (Auto-Heal Environment Preflight)</span>' +
-        (doc ? '<span class="badge ' + (doc.overall === "pass" ? "badge-ok" : doc.overall === "warn" ? "badge-blue" : "badge-fail") + '">' + doc.overall.toUpperCase() + "</span>" : "") +
-        '</div><div class="vsc-sec-body">' +
-        (!doc
-          ? '<div style="color:#8b8b8b">Click <strong>Refresh Cockpit &amp; Doctor</strong> to check Azure CLI, PAC UDE match, Reference Metadata, SQL LocalDB, GitHub CLI, and Git branch.</div>'
-          : '<table class="vsc-tbl"><thead><tr><th>Check</th><th>Status</th><th>Detail</th><th>Fix Action</th></tr></thead><tbody>' +
-            doc.checks.map((c, idx) =>
-              "<tr><td><strong>" + esc(c.name) + '</strong></td><td><span class="badge ' + (c.status === "pass" ? "badge-ok" : c.status === "warn" ? "badge-blue" : "badge-fail") + '">' + c.status.toUpperCase() + "</span></td><td>" + esc(c.detail) + "</td><td>" +
-              (c.fixHint ? '<code>' + esc(c.fixHint) + '</code> <button class="tb-btn" data-doc-fix="' + idx + '">Ask Chat</button>' : '<span style="color:#73c991">Ready</span>') + "</td></tr>"
-            ).join("") + "</tbody></table>") +
-        "</div></div>" +
-        '<div class="vsc-section"><div class="vsc-sec-head"><span>Release &amp; Story Mission Control</span>' +
-        (cp ? '<span class="badge badge-teal">Branch: ' + esc(cp.branch) + "</span>" : "") +
-        '</div><div class="vsc-sec-body">' +
-        (!cp
-          ? '<div style="color:#8b8b8b">Loading Git branch, commits, open issues, and PRs…</div>'
-          : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' +
-              cp.recommendedActions.map((a, idx) => '<button class="tb-btn' + (a.primary ? " primary" : "") + '" data-cp-act="' + idx + '">' + esc(a.label) + "</button>").join("") +
-            "</div>" +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
-              '<div><strong style="color:#fff">Open Issues (' + cp.openIssues.length + ') &amp; PRs (' + cp.openPrs.length + ')</strong>' +
-              '<table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>#</th><th>Title</th><th>Labels / Branch</th></tr></thead><tbody>' +
-              cp.openPrs.map((p) => '<tr><td><span class="badge badge-teal">PR #' + p.number + "</span></td><td>" + esc(p.title) + "</td><td><code>" + esc(p.branch) + "</code></td></tr>").join("") +
-              cp.openIssues.map((i) => '<tr><td><span class="badge badge-blue">#' + i.number + "</span></td><td>" + esc(i.title) + "</td><td>" + i.labels.map((l) => '<span class="badge">' + esc(l) + "</span>").join(" ") + "</td></tr>").join("") +
-              "</tbody></table></div>" +
-              '<div><strong style="color:#fff">Recent Commits · Modified Files (' + cp.modifiedFiles.length + ')</strong>' +
-              '<table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>SHA</th><th>Message</th></tr></thead><tbody>' +
-              cp.recentCommits.map((c) => "<tr><td><code>" + esc(c.sha) + "</code></td><td>" + esc(c.message) + "</td></tr>").join("") +
-              "</tbody></table></div>" +
-            "</div>") +
-        "</div></div>" +
+        doctorHtml +
+        '<div style="display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);gap:12px;align-items:start">' +
+          '<div class="pp-card">' +
+            '<div class="pp-card-head"><span>Git Source Control Graph</span><span style="display:flex;gap:6px;align-items:center">' +
+              (cp?.gitGraph ? '<span class="badge badge-blue">' + esc(cp.gitGraph.branch) + '</span><span style="font-size:11px;color:#8b8b8b">Click any commit for changed files</span>' : "") +
+            '</span></div>' +
+            '<div style="max-height:460px;overflow-y:auto">' + (cp ? renderVsCodeGitGraph(cp.gitGraph) : '<div style="padding:12px;color:#8b8b8b">Loading Git Graph…</div>') + '</div>' +
+          '</div>' +
+          '<div class="pp-card">' +
+            '<div class="pp-card-head"><span>Open Pull Requests &amp; Issues</span>' +
+              (cp ? '<span class="badge badge-teal">' + cp.openPrs.length + ' PRs · ' + cp.openIssues.length + ' Issues</span>' : "") +
+            '</div>' +
+            '<div class="pp-card-body" style="padding:8px 10px">' +
+            (!cp
+              ? '<div style="color:#8b8b8b">Loading GitHub PRs &amp; Issues…</div>'
+              : (cp.openPrs.length === 0 && cp.openIssues.length === 0
+                  ? '<div style="color:#8b8b8b">No open PRs or issues.</div>'
+                  : cp.openPrs.map((p) =>
+                      '<div style="padding:7px 8px;border:1px solid #333;border-left:3px solid #4ec9b0;border-radius:4px;margin-bottom:6px;background:#1e1e1e">' +
+                        '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><span class="badge badge-teal">PR #' + p.number + '</span><button class="tb-btn" data-pr-rev="' + p.number + '">Review</button></div>' +
+                        '<div style="color:#fff;font-size:12px;font-weight:600;margin-top:4px">' + esc(p.title) + '</div>' +
+                        '<div style="margin-top:2px"><code>' + esc(p.branch) + '</code></div>' +
+                      '</div>'
+                    ).join("") +
+                    cp.openIssues.map((i) =>
+                      '<div style="padding:7px 8px;border:1px solid #333;border-left:3px solid #3794ff;border-radius:4px;margin-bottom:6px;background:#1e1e1e">' +
+                        '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center"><span class="badge badge-blue">#' + i.number + '</span><span>' + i.labels.map((l) => '<span class="badge">' + esc(l) + '</span>').join(" ") + '</span></div>' +
+                        '<div style="color:#e2e2e2;font-size:12px;margin-top:4px">' + esc(i.title) + '</div>' +
+                      '</div>'
+                    ).join(""))) +
+            '</div></div>' +
+        '</div>' +
       "</div>";
 
     const loadBoth = async () => {
-      setStatus("Running Morning Doctor & Workflow Cockpit…");
+      setStatus("Running Morning Doctor & Git Graph…");
       const [d, c] = await Promise.all([api("/api/dx/doctor"), api("/api/dx/cockpit")]);
       st.doctor = d;
       st.cockpit = c;
       await refreshDoctorBadge(api);
       rerender();
-      setStatus("Cockpit & Morning Doctor updated.");
+      setStatus("Cockpit, Morning Doctor & Git Graph updated.");
     };
 
     document.getElementById("btn-refresh-cockpit")?.addEventListener("click", loadBoth);
@@ -1077,10 +1309,37 @@
       const a = st.cockpit?.recommendedActions?.[Number(b.dataset.cpAct)];
       if (a) askChat(a.prompt);
     }));
+    editorEl.querySelectorAll("[data-pr-rev]").forEach((b) => b.addEventListener("click", () => {
+      askChat(`/start-review #${b.dataset.prRev}`);
+    }));
+    editorEl.querySelectorAll("[data-doc-qfix]").forEach((b) => b.addEventListener("click", async () => {
+      const fixId = b.dataset.docQfix;
+      if (!window.confirm(`Run local quick-fix "${fixId}" now?`)) return;
+      setStatus(`Running ${fixId}…`);
+      const res = await api("/api/dx/doctor-fix", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fixId, confirm: true }) });
+      st.doctorFixMsg = res.message || res.error || "Done";
+      await loadBoth();
+    }));
     editorEl.querySelectorAll("[data-doc-fix]").forEach((b) => b.addEventListener("click", () => {
       const c = st.doctor?.checks?.[Number(b.dataset.docFix)];
       if (c) askChat(`Morning Doctor flagged '${c.name}' (${c.detail}). Suggested fix: ${c.fixHint}. Please help me resolve this.`);
     }));
+    editorEl.querySelectorAll("[data-gg-sha]").forEach((rowEl) => rowEl.addEventListener("click", async () => {
+      const sha = rowEl.dataset.ggSha;
+      if (st.selectedCommitSha === sha) {
+        st.selectedCommitSha = "";
+        st.commitDetail = null;
+        rerender();
+        return;
+      }
+      st.selectedCommitSha = sha;
+      st.commitDetail = await api("/api/dx/commit?sha=" + encodeURIComponent(sha));
+      rerender();
+    }));
+    document.getElementById("btn-ask-commit")?.addEventListener("click", () => {
+      const d = st.commitDetail;
+      if (d) askChat(`Explain commit ${d.hash.slice(0, 7)} ("${d.subject}") and its ${d.files.length} changed file(s): ${d.files.slice(0, 10).map((f) => f.path).join(", ")}`);
+    });
 
     if (!cp || !doc) loadBoth();
   }

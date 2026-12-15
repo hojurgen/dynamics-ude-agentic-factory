@@ -216,7 +216,9 @@
 
   function syncContextualSidebar() {
     const tab = data?.state?.tab || "aot";
-    if (sidebarCollapsed || tab === "cockpit") {
+    // Shared UDE tabs (cockpit, data, build) use full-width layouts — never duplicate F&O AOT sidebar there!
+    const fullWidthTabs = new Set(["cockpit", "data", "build"]);
+    if (sidebarCollapsed || fullWidthTabs.has(tab)) {
       aotSidebarEl.classList.add("hidden");
       ppSidebarEl?.classList.add("hidden");
       return;

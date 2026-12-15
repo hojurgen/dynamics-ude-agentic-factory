@@ -751,12 +751,40 @@ export async function getCloudFlowRuns(workspaceRoot, { workflowId = "" } = {}) 
             }));
             return { ok: true, flows, selectedFlow: picked, runs, source: "Dataverse flowruns" };
         }
+        // Fallback to `pac power-automate list-flow-runs` & `list-flow-actions` (works even when Dataverse flowruns is disabled!)
+        let adminRunsRaw = "";
+        let adminActionsRaw = "";
+        try {
+            const { stdout: runsOut } = await execFileAsync(
+                pacExe(),
+                ["power-automate", "list-flow-runs", "--flow-id", picked.uniqueId],
+                { cwd: workspaceRoot, timeout: 18000, maxBuffer: 2 * 1024 * 1024, windowsHide: true }
+            );
+            adminRunsRaw = runsOut.trim();
+        } catch (e) {
+            adminRunsRaw = (e.stdout || e.stderr || "").trim();
+        }
+        try {
+            const { stdout: actsOut } = await execFileAsync(
+                pacExe(),
+                ["power-automate", "list-flow-actions", "--flow-id", picked.uniqueId],
+                { cwd: workspaceRoot, timeout: 18000, maxBuffer: 2 * 1024 * 1024, windowsHide: true }
+            );
+            adminActionsRaw = actsOut.trim();
+        } catch (e) {
+            adminActionsRaw = (e.stdout || e.stderr || "").trim();
+        }
         return {
             ok: true,
             flows,
             selectedFlow: picked,
             runs: [],
-            note: `Dataverse 'flowruns' table returned HTTP ${runsRes.status} (enable Dataverse Cloud Flow Run History in PPAC or inspect in Power Automate portal).`,
+            adminRunsRaw,
+            adminActionsRaw,
+            source: "pac power-automate",
+            note: adminRunsRaw
+                ? "Loaded via `pac power-automate` admin fallback (Dataverse `flowruns` table unavailable)."
+                : `Dataverse 'flowruns' returned HTTP ${runsRes.status} and \`pac power-automate\` returned no runs.`,
         };
     } catch (err) {
         return { ok: false, error: err.message };

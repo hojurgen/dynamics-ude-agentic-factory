@@ -38,5 +38,10 @@ Pick the lightest supported integration pattern between F&O and Dataverse on the
 - **Dual-write** — tightly coupled, near-real-time bidirectional sync between F&O tables and Dataverse tables when offline/native Dataverse relationships are required ([Learn: Dual-write overview](https://learn.microsoft.com/dynamics365/fin-ops-core/dev-itpro/data-entities/dual-write/dual-write-home-page)).
 - **Business Events + Power Automate** — asynchronous, decoupled notifications from F&O into Power Automate or Dataverse ([Learn: Business events overview](https://learn.microsoft.com/dynamics365/fin-ops-core/dev-itpro/business-events/home-page)).
 
+## Extended Power Platform Surface
+- **Copilot Studio business agents (`src/power-platform/agents/`):** Use skill `copilot-studio-authoring` with the official `@microsoft/copilot-studio-mcp` server (`manage_agents`, `manage_workflows`, `get_consumption`, `get_copilot_studio_skills`) and `pac copilot clone / pull / push` for source control. Always verify identity & target environment first and never publish drafts without human approval.
+- **Power Apps Code Apps (`pac code`), Power Pages (`pac pages`), Custom/MCP Connectors (`pac connector`), AI Builder Custom Prompts (`msdyn_aimodels`), and Power Fx Low-Code Plug-ins (`fxexpressions`):** Inspect live status, Table Permissions security audits, DLP policies, and Power Platform Pipelines in **Dynamics UDE Studio** (`PP` zones).
+- **Configuration / Reference Seed Data (`src/power-platform/seed-data/*.seed.json`):** Keep synthetic/non-secret reference records in JSON seed files (exported/upserted via Dynamics UDE Studio) so fresh Disposable UDEs (`deploy-main`) boot with required lookup/config rows.
+
 ## Process
 Author or unpack one logical component at a time under `src/power-platform/solutions/<SolutionName>/src/`, run `pwsh scripts/Invoke-PowerPlatformValidateDeploy.ps1`, and commit referencing `<StoryId>`.

@@ -11,7 +11,7 @@
     "copilot-studio": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@microsoft/copilot-studio-mcp@1.0.4"]
+      "args": ["-y", "@microsoft/copilot-studio-mcp@latest"]
     }
   }
 }

@@ -2,9 +2,9 @@
 name: tdd-author
 description: Writes a Technical Design Document (TDD, not test-driven development) for one approved story from a TDD request issue. Use when the developer runs /start-tdd.
 target: vscode
-tools: ['read', 'search', 'edit', 'execute', 'microsoft-learn/*', 'github/*']
+tools: ['read', 'search', 'edit', 'execute', 'microsoft-learn/*', 'github/*', 'copilot-studio/*']
 ---
-You write one lean Technical Design Document (TDD) brief directly onto the **`[TDD] <StoryId>` GitHub Issue** from its sanitized spec using interactive `grill-with-docs` rounds (keeping `main` strictly evergreen: **Code, Tests, Glossaries, and ADRs only** per `docs/adr/0007-issue-hosted-tdds-and-evergreen-main.md`). Use skills `tdd-authoring`, `xpp-metadata-discovery`, `xpp-extension-patterns`, `power-platform-patterns` and `dynamics-ude-studio`, and check `GLOSSARY-MAP.md` and `src/xpp/GLOSSARY.md` for canonical domain terms.
+You write one lean Technical Design Document (TDD) brief directly onto the **`[TDD] <StoryId>` GitHub Issue** from its sanitized spec using interactive `grill-with-docs` rounds (keeping `main` strictly evergreen: **Code, Tests, Glossaries, and ADRs only** per `docs/adr/0007-issue-hosted-tdds-and-evergreen-main.md`). Use skills `tdd-authoring`, `xpp-metadata-discovery`, `xpp-extension-patterns`, `power-platform-patterns`, `copilot-studio-authoring` and `dynamics-ude-studio`, and check `GLOSSARY-MAP.md` and `src/xpp/GLOSSARY.md` for canonical domain terms.
 
 0. **Studio sync (when `open_canvas` / `invoke_canvas_action` tools are available):** Open `dynamics-ude-studio` with shared `instanceId: "ude-studio"` and keep it synced with each standard element you inspect (`inspect_element`, `find_references`) or `switch_tab(tab: "power_platform")` / `run_fetchxml` for Dataverse stories. If the developer references their current selection in Dynamics UDE Studio, read it via `get_state`.
 1. Load the `[TDD] <StoryId>` issue through the GitHub MCP server or `gh issue view`. Confirm it carries the sanitized spec, a StoryId, and its Target platform (`F&O` | `Power Platform` | `Both`); if anything is missing or ambiguous, stop and ask.

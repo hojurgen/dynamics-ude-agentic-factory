@@ -58,6 +58,19 @@
     transFilter: "",
     // 12. PCF / Canvas / GenPage
     procode: null,
+    // 13. Copilot Studio Agents
+    agentsData: null,
+    selectedAgentId: "",
+    pacAgentOp: null,
+    // 14. Power Pages & Code Apps
+    pagesData: null,
+    // 15. Custom Connectors, AI Prompts & Power Fx
+    connAiData: null,
+    // 16. Governance, Pipelines & Seed Data
+    govData: null,
+    seedEntitySet: "accounts",
+    seedSelect: "name,accountnumber",
+    seedMsg: "",
     // DX Flow: Morning Doctor + Workflow Cockpit (independent progressive state)
     doctor: null,
     gitGraph: null,
@@ -177,11 +190,22 @@
     alm: '<svg viewBox="0 0 16 16" fill="#4ec9b0"><path d="M13.4 4.3L6.5 11.2 2.6 7.3 4 5.9l2.5 2.5 5.5-5.5 1.4 1.4z"/></svg>',
     table: '<svg viewBox="0 0 16 16" fill="#c586c0"><path d="M2 2.5h12v11H2v-11zm1.2 2.5v2h4.2V5H3.2zm5.4 0v2h4.2V5H8.6zM3.2 8.2v2h4.2v-2H3.2zm5.4 0v2h4.2v-2H8.6z"/></svg>',
     vtable: '<svg viewBox="0 0 16 16" fill="#4ec9b0"><path d="M2 2.5h12v11H2v-11zm1.2 2.5v2h4.2V5H3.2zm5.4 0v2h4.2V5H8.6zM3.2 8.2v2h4.2v-2H3.2zm5.4 0v2h4.2v-2H8.6z"/></svg>',
+    agents: '<svg viewBox="0 0 16 16" fill="#4ec9b0"><path d="M8 1.5a2 2 0 0 1 2 2v.6h2.5A1.5 1.5 0 0 1 14 5.6v5.9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5V5.6a1.5 1.5 0 0 1 1.5-1.5H6v-.6a2 2 0 0 1 2-2zm-2.3 5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.6 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm-4.1 3.7h3.6v1H6.2v-1z"/></svg>',
+    pages: '<svg viewBox="0 0 16 16" fill="#75beff"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm0 1.2c1.1 0 2.1 2 2.3 4.7H5.7C5.9 4.7 6.9 2.7 8 2.7zM3 8.6h2.7c.1 1.7.6 3.2 1.3 4.2A5.3 5.3 0 0 1 3 8.6zm5 4.7c-1.1 0-2.1-2-2.3-4.7h4.6c-.2 2.7-1.2 4.7-2.3 4.7zm1-0.5c.7-1 1.2-2.5 1.3-4.2H13a5.3 5.3 0 0 1-4 4.2z"/></svg>',
+    connectors: '<svg viewBox="0 0 16 16" fill="#dcdcaa"><path d="M9.5 1.5L4 8.5h4.2L6.5 14.5 12 7.5H7.8l1.7-6z"/></svg>',
+    governance: '<svg viewBox="0 0 16 16" fill="#cca700"><path d="M8 1.5L14 4.5v4c0 3.3-2.5 5.6-6 6.5-3.5-.9-6-3.2-6-6.5v-4L8 1.5zm-.8 8.7l4.1-4.1-1-1-3.1 3.1-1.5-1.5-1 1 2.5 2.5z"/></svg>',
   };
+
+  function getPpGroupForTab(subId) {
+    if (["query", "request", "codegen"].includes(subId)) return "query";
+    if (["explorer", "traces", "layers", "envconns", "security", "flows", "governance", "auth", "alm"].includes(subId)) return "ops";
+    return "design";
+  }
 
   function renderPowerPlatformSidebar(ctx, groups, sols, sol, rerender) {
     const treeEl = document.getElementById("pp-side-tree");
     const filterEl = document.getElementById("pp-side-filter");
+    const titleEl = document.querySelector("#pp-sidebar .side-titlebar span");
     if (!treeEl) return;
     if (filterEl && !filterEl.dataset.bound) {
       filterEl.dataset.bound = "1";
@@ -190,33 +214,41 @@
         renderPowerPlatformSidebar(ctx, groups, sols, sol, rerender);
       });
     }
+    const activeGroupId = getPpGroupForTab(st.ppSubTab);
+    const activeGroup = groups.find((g) => g.id === activeGroupId) || groups[0];
+    if (titleEl) titleEl.textContent = `PP · ${activeGroup.label}`;
+
     const q = (st.ppSideFilter || "").trim().toLowerCase();
     let html = "";
 
-    // Multi-Solution Switcher when >1 unpacked solution exists
-    if (sols.length > 1) {
-      html += '<div style="padding:6px 8px 2px"><select class="vsc-input" id="pp-sol-switch" aria-label="Active Dataverse Solution">' +
-        sols.map((s) => '<option value="' + esc(s.uniqueName) + '"' + (sol && s.uniqueName === sol.uniqueName ? " selected" : "") + ">" + esc(s.uniqueName) + (s.hasCdsProj ? " [.cdsproj]" : "") + "</option>").join("") +
-      "</select></div>";
-    }
-
-    if (sol) {
-      const matchedEnts = (sol.entities || []).filter((e) =>
-        !q || e.displayName.toLowerCase().includes(q) || e.logicalName.toLowerCase().includes(q)
-      );
-      if (matchedEnts.length || !q) {
-        html += `<div class="pp-sec-label">Solution · ${esc(sol.uniqueName)}${sol.hasCdsProj ? " (.cdsproj)" : ""}</div>`;
-        for (const e of matchedEnts) {
-          const isAct = st.ppSubTab === "designer" && (st.ppSelectedEntity || sol.entities[0]?.logicalName) === e.logicalName;
-          html += `<button class="pp-nav-row${isAct ? " active" : ""}" data-pp-side-ent="${esc(e.logicalName)}">` +
-            `<span class="pp-ico">${e.isVirtual ? PP_ICONS.vtable : PP_ICONS.table}</span>` +
-            `<span class="pp-lbl">${esc(e.displayName)}</span>` +
-            `<span class="pp-cnt">${e.isVirtual ? "Virtual" : e.attributes.length + "c"}</span></button>`;
+    // Show Solution Switcher & Solution Tables ONLY inside the Solutions & Design sidebar (not duplicated in Query or Live Ops!)
+    if (activeGroupId === "design") {
+      if (sols.length > 1) {
+        html += '<div style="padding:6px 8px 2px"><select class="vsc-input" id="pp-sol-switch" aria-label="Active Dataverse Solution">' +
+          sols.map((s) => '<option value="' + esc(s.uniqueName) + '"' + (sol && s.uniqueName === sol.uniqueName ? " selected" : "") + ">" + esc(s.uniqueName) + (s.hasCdsProj ? " [.cdsproj]" : "") + "</option>").join("") +
+        "</select></div>";
+      }
+      if (sol) {
+        const matchedEnts = (sol.entities || []).filter((e) =>
+          !q || e.displayName.toLowerCase().includes(q) || e.logicalName.toLowerCase().includes(q)
+        );
+        if (matchedEnts.length || !q) {
+          html += `<div class="pp-sec-label">Solution · ${esc(sol.uniqueName)}${sol.hasCdsProj ? " (.cdsproj)" : ""}</div>`;
+          for (const e of matchedEnts) {
+            const isEntSelected = st.ppSubTab === "designer" && (st.ppSelectedEntity || sol.entities[0]?.logicalName) === e.logicalName;
+            // Subtle dot indicator on selected table — NEVER double-highlight with .active!
+            html += `<button class="pp-nav-row" data-pp-side-ent="${esc(e.logicalName)}" style="${isEntSelected ? "color:#ffffff;background:rgba(255,255,255,0.05)" : ""}">` +
+              `<span class="pp-ico">${e.isVirtual ? PP_ICONS.vtable : PP_ICONS.table}</span>` +
+              `<span class="pp-lbl">${esc(e.displayName)}</span>` +
+              `<span class="pp-cnt">${isEntSelected ? '<span style="color:#4ec9b0">●</span> ' : ""}${e.isVirtual ? "Virtual" : e.attributes.length + "c"}</span></button>`;
+          }
         }
       }
     }
 
-    for (const g of groups) {
+    // Show ONLY the active Activity Bar group's tools (or search across all groups when filtering!)
+    const visibleGroups = q ? groups : [activeGroup];
+    for (const g of visibleGroups) {
       const items = g.tabs.filter((t) => !q || t.label.toLowerCase().includes(q) || g.label.toLowerCase().includes(q));
       if (!items.length) continue;
       html += `<div class="pp-sec-label">${esc(g.label)}</div>`;
@@ -246,7 +278,7 @@
   }
 
   // =========================================================================
-  // POWER PLATFORM STUDIO — ALL 12 STANDALONE TOOLS + ALM/AUTH/EXPLORER
+  // POWER PLATFORM STUDIO — ALL STANDALONE TOOLS + COPILOT STUDIO + GOVERNANCE
   // =========================================================================
   function renderPowerPlatformStudio(ctx) {
     const { editorEl, data, api, setStatus, askChat, reloadAll, iconHtml } = ctx;
@@ -256,16 +288,21 @@
 
     const groups = [
       {
-        label: "Design & Metadata",
+        id: "design",
+        label: "Solutions & Design",
         tabs: [
           { id: "designer", label: "MDA Designer & ERD" },
+          { id: "agents", label: "Copilot Studio Agents" },
           { id: "metadata", label: "Metadata Browser" },
+          { id: "pages", label: "Power Pages & Code Apps" },
+          { id: "connectors", label: "Connectors & AI Prompts" },
           { id: "translations", label: "Translations" },
           { id: "ribbon", label: "Ribbon & Web Resources" },
           { id: "procode", label: "PCF · Canvas · GenPage" },
         ],
       },
       {
+        id: "query",
         label: "Query & Code",
         tabs: [
           { id: "query", label: "FetchXML & SQL Studio" },
@@ -274,6 +311,7 @@
         ],
       },
       {
+        id: "ops",
         label: "Live Ops & Security",
         tabs: [
           { id: "explorer", label: "Live Dataverse Explorer" },
@@ -282,6 +320,7 @@
           { id: "envconns", label: "Env Vars & Connections" },
           { id: "security", label: "Security Role Matrix" },
           { id: "flows", label: "Cloud Flow Runs" },
+          { id: "governance", label: "Governance, Pipelines & Seed" },
           { id: "auth", label: "PAC Auth & Envs" },
           { id: "alm", label: "Solution ALM" },
         ],
@@ -589,7 +628,133 @@
                   "<tr><td>" + esc(rn.startTime) + '</td><td><span class="badge ' + (rn.status === "Succeeded" ? "badge-ok" : "badge-fail") + '">' + esc(rn.status) + "</span></td><td>" + esc(rn.trigger) + "</td><td><code>" + esc(rn.errorMessage || rn.errorCode || "—") + '</code></td><td>' +
                   (rn.status !== "Succeeded" ? '<button class="tb-btn" data-diag-flow="' + idx + '">Ask Chat</button>' : "") + "</td></tr>"
                 ).join("") + "</tbody></table>"
+              : (fd.adminRunsRaw || fd.adminActionsRaw)
+              ? (fd.adminRunsRaw ? '<div style="font-weight:600;color:#fff;margin-bottom:4px">Admin Run History (<code>pac power-automate list-flow-runs</code>)</div><div class="code-scroll" style="max-height:200px;margin-bottom:10px">' + esc(fd.adminRunsRaw) + "</div>" : "") +
+                (fd.adminActionsRaw ? '<div style="font-weight:600;color:#fff;margin-bottom:4px">Flow Actions (<code>pac power-automate list-flow-actions</code>)</div><div class="code-scroll" style="max-height:200px">' + esc(fd.adminActionsRaw) + "</div>" : "")
               : '<div style="color:#8b8b8b">No run rows returned for this flow.</div>')) +
+        "</div></div>";
+    }
+
+    // --- 13. COPILOT STUDIO AGENTS (Live Dataverse bots + MCP Chat Actions + pac copilot) ---
+    else if (st.ppSubTab === "agents") {
+      const ad = st.agentsData;
+      const sel = ad?.agents?.find((a) => a.id === st.selectedAgentId) || ad?.agents?.[0];
+      body =
+        '<div class="pp-card"><div class="pp-card-head"><span>Copilot Studio Agents (Live Dataverse <code>bots</code> + Copilot Studio MCP Lifecycle)</span>' +
+        '<span style="display:flex;gap:6px"><button class="tb-btn primary" id="btn-load-agents">Refresh Live Agents</button>' +
+        '<button class="tb-btn" id="btn-mcp-credits" style="border-color:#4ec9b0;color:#4ec9b0">Check Credits via MCP</button></span></div><div class="pp-card-body">' +
+        (!ad
+          ? '<div style="color:#8b8b8b">Click <strong>Refresh Live Agents</strong> to inspect Copilot Studio agents (<code>bots</code> &amp; <code>botcomponents</code>: Topics, Knowledge, MCP/REST Tools, Triggers), clone/pull via <code>pac copilot</code>, or drive authoring/evaluations/credits via the official <strong>Copilot Studio MCP</strong> server.</div>'
+          : !ad.ok
+          ? '<div style="color:#f14c4c">' + esc(ad.error) + "</div>"
+          : '<div class="pp-kpi-grid">' +
+              '<div class="pp-kpi"><div class="k-val">' + ad.agents.length + '</div><div class="k-lbl">Live Agents</div></div>' +
+              '<div class="pp-kpi purple"><div class="k-val">' + ad.agents.filter((a) => !a.managed).length + '</div><div class="k-lbl">Unmanaged Custom</div></div>' +
+              '<div class="pp-kpi blue"><div class="k-val">' + ad.localWorkspaces.length + '</div><div class="k-lbl">Local Workspaces</div></div>' +
+            '</div>' +
+            '<div style="display:grid;grid-template-columns:300px 1fr;gap:12px">' +
+              '<div style="max-height:420px;overflow:auto;border:1px solid #333"><table class="vsc-tbl"><thead><tr><th>Agent</th><th>State</th></tr></thead><tbody>' +
+              ad.agents.map((a) =>
+                '<tr style="cursor:pointer' + (sel?.id === a.id ? ";background:#04395e" : "") + '" data-pick-agent="' + esc(a.id) + '"><td><strong>' + esc(a.name) + '</strong><br><code>' + esc(a.schemaName) + '</code></td><td><span class="badge ' + (a.state === "Active" ? "badge-ok" : "") + '">' + esc(a.state) + "</span></td></tr>"
+              ).join("") + "</tbody></table></div>" +
+              '<div>' +
+                (sel
+                  ? '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">' +
+                      '<div><strong style="color:#fff;font-size:14px">' + esc(sel.name) + '</strong> <code>' + esc(sel.schemaName) + '</code></div>' +
+                      '<div style="display:flex;gap:5px;flex-wrap:wrap">' +
+                        '<button class="tb-btn primary" id="btn-mcp-edit-agent">Edit Draft via MCP</button>' +
+                        '<button class="tb-btn" id="btn-mcp-eval-agent">Run Evals via MCP</button>' +
+                        '<button class="tb-btn" style="border-color:#4ec9b0" data-pac-bot="clone">pac copilot clone</button>' +
+                        '<button class="tb-btn" data-pac-bot="pull">pull</button>' +
+                      '</div></div>' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' +
+                      '<span class="badge badge-teal">Topics: ' + sel.topicCount + '</span>' +
+                      '<span class="badge badge-blue">Tools / Actions: ' + sel.toolCount + '</span>' +
+                      '<span class="badge badge-purple">Knowledge: ' + sel.knowledgeCount + '</span>' +
+                      '<span class="badge badge-warn">Triggers: ' + sel.triggerCount + '</span>' +
+                      (sel.publishedOn ? '<span class="badge">Published: ' + esc(sel.publishedOn.slice(0, 10)) + '</span>' : '<span class="badge">Draft Only</span>') +
+                    '</div>' +
+                    (st.pacAgentOp ? '<div class="code-scroll" style="max-height:110px;margin-bottom:8px;border:1px solid #333">' + esc(st.pacAgentOp.output || st.pacAgentOp.error || "") + "</div>" : "") +
+                    '<div style="max-height:280px;overflow:auto;border:1px solid #333"><table class="vsc-tbl"><thead><tr><th>Component Name</th><th>Type</th><th>Schema</th></tr></thead><tbody>' +
+                    sel.components.map((c) => "<tr><td>" + esc(c.name) + '</td><td><span class="badge">' + esc(c.typeLabel) + "</span></td><td><code>" + esc(c.schemaName) + "</code></td></tr>").join("") +
+                    "</tbody></table></div>"
+                  : '<div style="color:#8b8b8b">Select an agent to inspect its components.</div>') +
+              '</div></div>') +
+        "</div></div>";
+    }
+
+    // --- 14. POWER PAGES (Sites + Table Permissions Audit) & POWER APPS CODE APPS ---
+    else if (st.ppSubTab === "pages") {
+      const pd = st.pagesData;
+      body =
+        '<div class="pp-card"><div class="pp-card-head"><span>Power Pages (Sites &amp; Table Permissions Security Audit) · Power Apps Code Apps (<code>pac code</code>)</span>' +
+        '<button class="tb-btn primary" id="btn-load-pages">Scan Pages &amp; Code Apps</button></div><div class="pp-card-body">' +
+        (!pd
+          ? '<div style="color:#8b8b8b">Click <strong>Scan Pages &amp; Code Apps</strong> to inspect live Power Pages websites, Web Roles, risky Global Write/Delete Table Permissions, and Power Apps Code Apps (<code>pac code list</code>).</div>'
+          : '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+              '<div><div style="font-weight:600;color:#fff;margin-bottom:6px">Power Pages Websites (' + pd.sites.length + ') · Risky Global Perms: <span class="badge ' + (pd.riskyPermissionsCount ? "badge-fail" : "badge-ok") + '">' + pd.riskyPermissionsCount + '</span></div>' +
+              (pd.sites.length
+                ? '<table class="vsc-tbl" style="margin-bottom:10px"><thead><tr><th>Website</th><th>Domain</th><th>State</th></tr></thead><tbody>' +
+                  pd.sites.map((s) => "<tr><td><strong>" + esc(s.name) + "</strong></td><td><code>" + esc(s.domain) + "</code></td><td>" + esc(s.state) + "</td></tr>").join("") + "</tbody></table>"
+                : '<div style="color:#8b8b8b;margin-bottom:10px">No Power Pages sites provisioned in this UDE.</div>') +
+              (pd.tablePermissions.length
+                ? '<div style="font-weight:600;color:#fff;margin-bottom:4px">Table Permissions Audit (' + pd.tablePermissions.length + ')</div><table class="vsc-tbl"><thead><tr><th>Table</th><th>Scope</th><th>CRUD</th></tr></thead><tbody>' +
+                  pd.tablePermissions.slice(0, 25).map((p) => "<tr><td><code>" + esc(p.entity) + '</code>' + (p.risky ? ' <span class="badge badge-fail">RISK</span>' : "") + "</td><td>" + esc(p.scope) + "</td><td>" + [p.create ? "C" : "", p.read ? "R" : "", p.write ? "W" : "", p.del ? "D" : ""].filter(Boolean).join("/") + "</td></tr>").join("") + "</tbody></table>"
+                : "") +
+              '</div>' +
+              '<div><div style="font-weight:600;color:#fff;margin-bottom:6px">Power Apps Code Apps (<code>pac code list</code>)</div>' +
+              '<div class="code-scroll" style="max-height:280px;border:1px solid #333">' + esc(pd.codeAppsRaw) + "</div></div>" +
+            '</div>') +
+        "</div></div>";
+    }
+
+    // --- 15. CUSTOM CONNECTORS, AI BUILDER PROMPTS & POWER FX LOW-CODE PLUG-INS ---
+    else if (st.ppSubTab === "connectors") {
+      const ca = st.connAiData;
+      body =
+        '<div class="pp-card"><div class="pp-card-head"><span>Custom Connectors · AI Builder Custom Prompts (<code>msdyn_aimodels</code>) · Power Fx Plug-ins</span>' +
+        '<button class="tb-btn primary" id="btn-load-connai">Refresh Live Catalog</button></div><div class="pp-card-body">' +
+        (!ca
+          ? '<div style="color:#8b8b8b">Click <strong>Refresh Live Catalog</strong> to inspect Custom &amp; MCP Connectors, AI Builder Custom Prompts, and Dataverse Power Fx low-code plug-ins.</div>'
+          : '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">' +
+              '<div><strong style="color:#fff">Custom Connectors (' + ca.connectors.length + ')</strong><table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>Connector</th><th>Ops</th></tr></thead><tbody>' +
+              (ca.connectors.length ? ca.connectors.map((c) => "<tr><td><strong>" + esc(c.displayName) + "</strong><br><code>" + esc(c.name) + "</code></td><td>" + c.operations + "</td></tr>").join("") : '<tr><td colspan="2" style="color:#8b8b8b">None</td></tr>') +
+              "</tbody></table></div>" +
+              '<div><strong style="color:#fff">AI Builder Prompts (' + ca.aiPrompts.length + ')</strong><table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>Prompt / Model</th><th>State</th></tr></thead><tbody>' +
+              (ca.aiPrompts.length ? ca.aiPrompts.slice(0, 20).map((a) => "<tr><td>" + esc(a.name) + '</td><td><span class="badge ' + (a.state === "Published" ? "badge-ok" : "") + '">' + esc(a.state) + "</span></td></tr>").join("") : '<tr><td colspan="2" style="color:#8b8b8b">None</td></tr>') +
+              "</tbody></table></div>" +
+              '<div><strong style="color:#fff">Power Fx Plug-ins (' + ca.powerFxPlugins.length + ')</strong><table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>Expression</th><th>Table</th></tr></thead><tbody>' +
+              (ca.powerFxPlugins.length ? ca.powerFxPlugins.slice(0, 20).map((f) => "<tr><td><code>" + esc(f.name) + "</code></td><td><code>" + esc(f.entity) + "</code></td></tr>").join("") : '<tr><td colspan="2" style="color:#8b8b8b">None</td></tr>') +
+              "</tbody></table></div>" +
+            '</div>') +
+        "</div></div>";
+    }
+
+    // --- 16. GOVERNANCE (DLP), PIPELINES, CAPACITY & REFERENCE SEED DATA ALM ---
+    else if (st.ppSubTab === "governance") {
+      const gv = st.govData;
+      body =
+        '<div class="pp-card"><div class="pp-card-head"><span>Power Platform Pipelines · DLP Policies · Storage Warnings (<code>pac</code>)</span>' +
+        '<button class="tb-btn primary" id="btn-load-gov">Refresh Governance &amp; Pipelines</button></div><div class="pp-card-body">' +
+        (!gv
+          ? '<div style="color:#8b8b8b">Click <strong>Refresh Governance &amp; Pipelines</strong> to query <code>pac pipeline list</code>, <code>pac governance list-rule-based-policies</code>, and <code>pac licensing list-storage-warnings</code>.</div>'
+          : '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
+              '<div><strong style="color:#fff">Power Platform Pipelines</strong><div class="code-scroll" style="max-height:170px;margin-top:4px;border:1px solid #333">' + esc(gv.pipelines?.raw || "") + "</div></div>" +
+              '<div><strong style="color:#fff">DLP Rule-Based Policies</strong><div class="code-scroll" style="max-height:170px;margin-top:4px;border:1px solid #333">' + esc(gv.dlpPolicies?.raw || "") + "</div></div>" +
+            '</div>' +
+            '<div style="margin-top:10px"><strong style="color:#fff">Storage &amp; Capacity Warnings</strong><div class="code-scroll" style="max-height:120px;margin-top:4px;border:1px solid #333">' + esc(gv.storageWarnings?.raw || "") + "</div></div>") +
+        '</div></div>' +
+        '<div class="pp-card"><div class="pp-card-head"><span>Configuration / Reference Seed Data ALM (<code>src/power-platform/seed-data/</code>)</span><span class="badge badge-teal">Human-Confirmed</span></div><div class="pp-card-body">' +
+          (st.seedMsg ? '<div class="badge badge-ok" style="margin-bottom:8px">' + esc(st.seedMsg) + "</div>" : "") +
+          '<form id="pp-seed-export" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' +
+            '<input class="vsc-input" id="seed-set" style="max-width:220px" value="' + esc(st.seedEntitySet) + '" placeholder="EntitySet (e.g. accounts)" />' +
+            '<input class="vsc-input" id="seed-sel" style="max-width:260px" value="' + esc(st.seedSelect) + '" placeholder="$select columns (optional)" />' +
+            '<button class="tb-btn primary" type="submit">Export Seed JSON</button>' +
+          "</form>" +
+          (gv?.seedFiles?.length
+            ? '<table class="vsc-tbl"><thead><tr><th>Seed File</th><th>Entity Set</th><th>Records</th><th></th></tr></thead><tbody>' +
+              gv.seedFiles.map((sf) => "<tr><td><code>" + esc(sf.relativePath) + "</code></td><td><code>" + esc(sf.entitySet) + "</code></td><td>" + sf.recordCount + '</td><td><button class="tb-btn" data-upsert-seed="' + esc(sf.fileName) + '">Upsert to UDE</button></td></tr>').join("") + "</tbody></table>"
+            : '<div style="color:#8b8b8b">No <code>*.seed.json</code> files under <code>src/power-platform/seed-data/</code> yet.</div>') +
         "</div></div>";
     }
 
@@ -986,6 +1151,69 @@
       st.procode = await api("/api/pp/procode");
       rerender();
     });
+
+    // 13-16. Copilot Studio Agents, Power Pages & Code Apps, Connectors & AI Prompts, Governance & Seed Data
+    document.getElementById("btn-load-agents")?.addEventListener("click", async () => {
+      setStatus("Loading live Copilot Studio agents (bots & botcomponents)…");
+      st.agentsData = await api("/api/pp/copilot-agents");
+      rerender();
+      setStatus(st.agentsData.ok ? `Loaded ${st.agentsData.agents.length} Copilot Studio agent(s)` : st.agentsData.error);
+    });
+    editorEl.querySelectorAll("[data-pick-agent]").forEach((tr) => tr.addEventListener("click", () => { st.selectedAgentId = tr.dataset.pickAgent; rerender(); }));
+    document.getElementById("btn-mcp-credits")?.addEventListener("click", () => {
+      askChat("Use the Copilot Studio MCP server (`get_consumption`: `environment_capacity` and `agents_and_workflows_usage`) to report current Copilot Credit capacity and usage for this environment. Don't change anything.");
+    });
+    document.getElementById("btn-mcp-edit-agent")?.addEventListener("click", () => {
+      const sel = st.agentsData?.agents?.find((a) => a.id === st.selectedAgentId) || st.agentsData?.agents?.[0];
+      if (sel) askChat(`Use the Copilot Studio MCP server (read \`get_copilot_studio_skills(name="agent-authoring")\` first, then \`manage_agents\`) to inspect agent "${sel.name}" (${sel.schemaName}) and summarize its instructions, tools, and knowledge sources. Do not publish.`);
+    });
+    document.getElementById("btn-mcp-eval-agent")?.addEventListener("click", () => {
+      const sel = st.agentsData?.agents?.find((a) => a.id === st.selectedAgentId) || st.agentsData?.agents?.[0];
+      if (sel) askChat(`Use the Copilot Studio MCP server (\`manage_agents\` evaluation actions + \`testing-and-credits\` skill) to list and summarize evaluation suites and recent evaluation runs for agent "${sel.name}" (${sel.schemaName}).`);
+    });
+    editorEl.querySelectorAll("[data-pac-bot]").forEach((b) => b.addEventListener("click", async () => {
+      const sel = st.agentsData?.agents?.find((a) => a.id === st.selectedAgentId) || st.agentsData?.agents?.[0];
+      const op = b.dataset.pacBot;
+      if (!sel || !window.confirm(`Confirm \`pac copilot ${op}\` for "${sel.schemaName}" into src/power-platform/agents/${sel.schemaName}?`)) return;
+      setStatus(`Running pac copilot ${op}…`);
+      st.pacAgentOp = await api("/api/pp/copilot-agents/pac", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operation: op, schemaName: sel.schemaName, confirm: true }) });
+      rerender();
+    }));
+    document.getElementById("btn-load-pages")?.addEventListener("click", async () => {
+      setStatus("Scanning Power Pages sites, Table Permissions & Power Apps Code Apps…");
+      st.pagesData = await api("/api/pp/pages-codeapps");
+      rerender();
+      setStatus("Power Pages & Code Apps loaded.");
+    });
+    document.getElementById("btn-load-connai")?.addEventListener("click", async () => {
+      setStatus("Loading Custom Connectors, AI Builder Prompts & Power Fx Plug-ins…");
+      st.connAiData = await api("/api/pp/connectors-ai");
+      rerender();
+      setStatus("Connectors, AI Prompts & Power Fx Plug-ins loaded.");
+    });
+    document.getElementById("btn-load-gov")?.addEventListener("click", async () => {
+      setStatus("Running pac pipeline, governance & licensing checks…");
+      st.govData = await api("/api/pp/governance");
+      rerender();
+      setStatus("Governance, Pipelines & Seed Data loaded.");
+    });
+    document.getElementById("pp-seed-export")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      st.seedEntitySet = document.getElementById("seed-set").value.trim();
+      st.seedSelect = document.getElementById("seed-sel").value.trim();
+      if (!window.confirm(`Export synthetic/config seed data from '${st.seedEntitySet}' into src/power-platform/seed-data/${st.seedEntitySet}.seed.json?`)) return;
+      const res = await api("/api/pp/seed-data/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ entitySet: st.seedEntitySet, select: st.seedSelect, confirm: true }) });
+      st.seedMsg = res.ok ? `Exported ${res.count} rows to ${res.relativePath}` : res.error;
+      st.govData = await api("/api/pp/governance");
+      rerender();
+    });
+    editorEl.querySelectorAll("[data-upsert-seed]").forEach((b) => b.addEventListener("click", async () => {
+      const file = b.dataset.upsertSeed;
+      if (!window.confirm(`Confirm inserting seed records from '${file}' into your active UDE?`)) return;
+      const res = await api("/api/pp/seed-data/upsert", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileName: file, confirm: true }) });
+      st.seedMsg = res.ok ? `Inserted ${res.succeeded}/${res.attempted} rows into ${res.entitySet}` : (res.errors?.join("; ") || res.error);
+      rerender();
+    }));
 
     // Live Explorer, Auth, ALM
     document.getElementById("btn-load-pp-explorer")?.addEventListener("click", async () => {
@@ -1395,9 +1623,7 @@
   }
 
   function syncPpActivitySelection() {
-    const queryIds = new Set(["query", "request", "codegen"]);
-    const opsIds = new Set(["explorer", "traces", "layers", "envconns", "security", "flows", "auth", "alm"]);
-    const activeGroup = queryIds.has(st.ppSubTab) ? "query" : opsIds.has(st.ppSubTab) ? "ops" : "design";
+    const activeGroup = getPpGroupForTab(st.ppSubTab);
     document.querySelectorAll('.act-btn[data-tab="power_platform"]').forEach((b) => {
       b.setAttribute("aria-selected", b.dataset.ppGroup === activeGroup ? "true" : "false");
     });

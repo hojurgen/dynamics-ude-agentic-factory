@@ -213,6 +213,22 @@
           }
         },
         {
+          "name": "inspect_copilot_agents",
+          "description": "Read-only summary of live Copilot Studio agents (bots & botcomponents: Topics, Knowledge, Tools, Triggers) in Dataverse plus local agent workspaces.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        {
+          "name": "inspect_power_platform_governance",
+          "description": "Read-only inspection of Power Platform Pipelines, DLP Policies, storage warnings, Custom Connectors, AI Builder Prompts, and Power Fx low-code plug-ins.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        {
           "name": "get_state",
           "description": "Return the current Dynamics UDE Studio state, active tab, selected element, AOT summary, Power Platform summary, and latest validation results."
         }

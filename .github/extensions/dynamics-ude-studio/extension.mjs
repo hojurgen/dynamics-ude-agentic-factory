@@ -67,6 +67,16 @@ import {
     transpileSqlToFetchXml,
     updateEnvVarValue,
 } from "./pp-tools.mjs";
+import {
+    exportSeedData,
+    getCodeAppsAndPages,
+    getConnectorsAndAiPrompts,
+    getCopilotStudioAgents,
+    getGovernanceAndPipelines,
+    listSeedDataFiles,
+    runPacCopilotOp,
+    upsertSeedData,
+} from "./pp-platform-ext.mjs";
 import { loadWorkspaceState, saveWorkspaceState } from "./storage.mjs";
 import { renderStudioHtml } from "./ui.mjs";
 
@@ -636,6 +646,47 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                 sendJson(res, 200, result);
                 return;
             }
+            if (req.method === "GET" && u.pathname === "/api/pp/copilot-agents") {
+                const result = await getCopilotStudioAgents(entry.workspaceRoot);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/pp/copilot-agents/pac") {
+                const body = await readJsonBody(req);
+                const result = await runPacCopilotOp(entry.workspaceRoot, body);
+                sendJson(res, result.ok ? 200 : 400, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/pages-codeapps") {
+                const result = await getCodeAppsAndPages(entry.workspaceRoot);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/connectors-ai") {
+                const result = await getConnectorsAndAiPrompts(entry.workspaceRoot);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/governance") {
+                const [gov, seeds] = await Promise.all([
+                    getGovernanceAndPipelines(entry.workspaceRoot),
+                    listSeedDataFiles(entry.workspaceRoot),
+                ]);
+                sendJson(res, 200, { ...gov, seedFiles: seeds.files });
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/pp/seed-data/export") {
+                const body = await readJsonBody(req);
+                const result = await exportSeedData(entry.workspaceRoot, body);
+                sendJson(res, result.ok ? 200 : 400, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/pp/seed-data/upsert") {
+                const body = await readJsonBody(req);
+                const result = await upsertSeedData(entry.workspaceRoot, body);
+                sendJson(res, result.ok ? 200 : 400, result);
+                return;
+            }
 
             // === Dev-Flow DX Smoothness Endpoints ===
             if (req.method === "GET" && u.pathname === "/api/dx/doctor") {
@@ -1011,6 +1062,42 @@ const actionHandlers = {
     run_dev_doctor: async (ctx) => {
         const entry = requireEntry(ctx.instanceId);
         return await runDevDoctor(entry.workspaceRoot);
+    },
+
+    inspect_copilot_agents: async (ctx) => {
+        const entry = requireEntry(ctx.instanceId);
+        const res = await getCopilotStudioAgents(entry.workspaceRoot);
+        if (!res.ok) throw new CanvasError("COPILOT_AGENTS_FAILED", res.error || "Failed to list Copilot Studio agents.");
+        return {
+            agentCount: res.agents.length,
+            agents: res.agents.slice(0, 20).map((a) => ({
+                name: a.name,
+                schemaName: a.schemaName,
+                state: a.state,
+                topics: a.topicCount,
+                tools: a.toolCount,
+                knowledge: a.knowledgeCount,
+                triggers: a.triggerCount,
+                publishedOn: a.publishedOn,
+            })),
+            localWorkspaces: res.localWorkspaces,
+        };
+    },
+
+    inspect_power_platform_governance: async (ctx) => {
+        const entry = requireEntry(ctx.instanceId);
+        const [gov, connAi] = await Promise.all([
+            getGovernanceAndPipelines(entry.workspaceRoot),
+            getConnectorsAndAiPrompts(entry.workspaceRoot),
+        ]);
+        return {
+            pipelinesOk: gov.pipelines.ok,
+            dlpOk: gov.dlpPolicies.ok,
+            storageOk: gov.storageWarnings.ok,
+            customConnectors: connAi.connectors.length,
+            aiPrompts: connAi.aiPrompts.length,
+            powerFxPlugins: connAi.powerFxPlugins.length,
+        };
     },
 
     get_state: async (ctx) => {

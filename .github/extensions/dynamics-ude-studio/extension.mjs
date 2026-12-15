@@ -71,6 +71,7 @@ import {
     exportSeedData,
     getCodeAppsAndPages,
     getConnectorsAndAiPrompts,
+    getCopilotAgentComponents,
     getCopilotStudioAgents,
     getGovernanceAndPipelines,
     listSeedDataFiles,
@@ -665,6 +666,11 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
             }
             if (req.method === "GET" && u.pathname === "/api/pp/copilot-agents") {
                 const result = await getCopilotStudioAgents(entry.workspaceRoot);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "GET" && u.pathname === "/api/pp/copilot-agents/components") {
+                const result = await getCopilotAgentComponents(entry.workspaceRoot, u.searchParams.get("botId") || "");
                 sendJson(res, 200, result);
                 return;
             }

@@ -35,7 +35,12 @@ export function renderStudioHtml() {
     --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #464646 #1e1e1e; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: #1e1e1e; }
+  ::-webkit-scrollbar-thumb { background: #424242; border: 2px solid #1e1e1e; border-radius: 6px; }
+  ::-webkit-scrollbar-thumb:hover { background: #5c5c5c; }
+  ::-webkit-scrollbar-corner { background: #1e1e1e; }
   html, body {
     margin: 0; padding: 0; height: 100%;
     background: var(--vsc-bg); color: var(--vsc-text);
@@ -328,6 +333,7 @@ export function renderStudioHtml() {
     flex: 1; overflow: auto; background: #1e1e1e; padding: 10px 14px;
     display: flex; align-items: flex-start; justify-content: center;
   }
+  .erd-wrap svg { max-width: 100%; height: auto; }
   .code-line { display: flex; align-items: flex-start; line-height: 1.5; }
   .code-line:hover { background: rgba(255,255,255,0.035); }
   .bp-gutter {
@@ -352,6 +358,40 @@ export function renderStudioHtml() {
     flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
     padding: 12px 14px; contain: layout style;
   }
+  .panel-fill {
+    flex: 1; min-height: 0; overflow: hidden;
+    padding: 12px 14px; display: flex; flex-direction: column;
+  }
+  .card-fill {
+    flex: 1; min-height: 0; margin-bottom: 0 !important;
+    display: flex; flex-direction: column;
+  }
+  .card-body-fill {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .grid-master-fill {
+    flex: 1; min-height: 220px; overflow: hidden;
+    display: grid; grid-template-columns: minmax(220px, 290px) minmax(0, 1fr); gap: 12px;
+  }
+  .grid-master-fill > * { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .master-list-scroll {
+    flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+    border: 1px solid #3c3c3c; background: #1e1e1e; border-radius: 3px;
+  }
+  .master-detail-scroll {
+    flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+    padding-right: 4px;
+  }
+  table.list-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+  table.list-tbl th, table.list-tbl td {
+    text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--vsc-border-subtle);
+    vertical-align: middle; overflow: hidden;
+  }
+  table.list-tbl th { color: #9e9e9e; font-weight: 600; background: #252526; font-size: 11.2px; position: sticky; top: 0; z-index: 1; }
+  table.list-tbl tr:hover td { background: var(--vsc-hover); }
+  table.list-tbl tr.selected td { background: var(--vsc-sel-bg); }
+  .list-title { display: block; font-weight: 600; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list-sub { display: block; font-family: var(--mono); font-size: 10.8px; color: #9cdcfe; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
   .vsc-section {
     border: 1px solid var(--vsc-border); background: var(--vsc-side);
     margin-bottom: 12px; min-width: 0;
@@ -386,6 +426,11 @@ export function renderStudioHtml() {
   @container editor (max-width: 720px) {
     .grid-2 { grid-template-columns: minmax(0, 1fr); }
     .grid-master { grid-template-columns: minmax(0, 1fr); }
+    .panel-fill { overflow-y: auto; }
+    .card-body-fill { overflow: visible; }
+    .grid-master-fill { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+    .master-list-scroll { max-height: 240px; }
+    .master-detail-scroll { overflow: visible; }
   }
   @container editor (max-width: 600px) {
     .grid-3 { grid-template-columns: minmax(0, 1fr); }

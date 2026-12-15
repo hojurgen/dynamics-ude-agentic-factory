@@ -390,36 +390,36 @@
     else if (st.ppSubTab === "metadata") {
       const md = st.metaDetail;
       body =
-        '<div class="vsc-section"><div class="vsc-sec-head"><span>Live Dataverse Metadata Browser (EntityDefinitions · Choices · Relationships · Polymorphic Lookups · Keys)</span></div><div class="vsc-sec-body">' +
-          '<form id="pp-meta-form" style="display:flex;gap:8px;margin-bottom:10px">' +
-            '<input class="vsc-input" id="pp-meta-q" style="max-width:340px" value="' + esc(st.metaFilter) + '" placeholder="Search tables (e.g. account, mserp_, myf_)…" />' +
-            '<button class="tb-btn primary" type="submit">Load Live Tables</button>' +
+        '<div class="vsc-section card-fill"><div class="vsc-sec-head"><span>Live Dataverse Metadata Browser (EntityDefinitions · Choices · Relationships · Polymorphic Lookups · Keys)</span></div><div class="vsc-sec-body card-body-fill">' +
+          '<form id="pp-meta-form" style="display:flex;gap:8px;margin-bottom:10px;flex-shrink:0;flex-wrap:wrap">' +
+            '<input class="vsc-input" id="pp-meta-q" style="flex:1;min-width:180px;max-width:360px" value="' + esc(st.metaFilter) + '" placeholder="Search tables (e.g. account, mserp_, myf_)…" />' +
+            '<button class="tb-btn primary" id="btn-load-meta" type="submit">Load Live Tables</button>' +
           "</form>" +
-          '<div class="grid-master">' +
-            '<div class="fill-scroll" style="border:1px solid #3c3c3c">' +
+          '<div class="grid-master-fill">' +
+            '<div class="master-list-scroll">' +
               (!st.metaTables
-                ? '<div style="padding:10px;color:#8b8b8b">Click <strong>Load Live Tables</strong> to browse live Dataverse EntityDefinitions.</div>'
+                ? '<div style="padding:12px;color:#8b8b8b">Click <strong>Load Live Tables</strong> to browse live Dataverse EntityDefinitions.</div>'
                 : !st.metaTables.ok
-                ? '<div style="padding:10px;color:#f14c4c">' + esc(st.metaTables.error) + "</div>"
-                : '<table class="vsc-tbl"><thead><tr><th>Table (' + st.metaTables.total + ')</th></tr></thead><tbody>' +
+                ? '<div style="padding:12px;color:#f14c4c">' + esc(st.metaTables.error) + "</div>"
+                : '<table class="list-tbl"><thead><tr><th>Table (' + st.metaTables.total + ')</th><th style="width:62px;text-align:right">Kind</th></tr></thead><tbody>' +
                   st.metaTables.tables.map((t) =>
-                    '<tr style="cursor:pointer" data-meta-tbl="' + esc(t.logicalName) + '"><td><strong>' + esc(t.displayName) + '</strong> ' +
-                    (t.isVirtual ? '<span class="badge badge-teal">Virtual</span>' : t.isCustom ? '<span class="badge badge-blue">Custom</span>' : "") +
-                    '<br><code>' + esc(t.logicalName) + "</code></td></tr>"
+                    '<tr style="cursor:pointer" class="' + (md?.entity?.logicalName === t.logicalName ? "selected" : "") + '" data-meta-tbl="' + esc(t.logicalName) + '" title="' + esc(t.displayName + " (" + t.logicalName + ")") + '">' +
+                    '<td><span class="list-title">' + esc(t.displayName) + '</span><span class="list-sub">' + esc(t.logicalName) + '</span></td>' +
+                    '<td style="text-align:right">' + (t.isVirtual ? '<span class="badge badge-teal">Virtual</span>' : t.isCustom ? '<span class="badge badge-blue">Custom</span>' : '<span class="badge">Std</span>') + '</td></tr>'
                   ).join("") + "</tbody></table>") +
             "</div>" +
-            '<div>' +
+            '<div class="master-detail-scroll">' +
               (!md
-                ? '<div style="color:#8b8b8b;padding:10px">Select any table on the left to inspect all Columns, Choices (OptionSets), 1:N / N:1 / N:N Relationships, Polymorphic Lookups, and Alternate Keys.</div>'
+                ? '<div style="color:#8b8b8b;padding:12px">Select any table on the left to inspect all Columns, Choices (OptionSets), 1:N / N:1 / N:N Relationships, Polymorphic Lookups, and Alternate Keys.</div>'
                 : !md.ok
-                ? '<div style="color:#f14c4c">' + esc(md.error) + "</div>"
-                : '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+                ? '<div style="color:#f14c4c;padding:10px">' + esc(md.error) + "</div>"
+                : '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">' +
                     '<div><strong style="color:#fff;font-size:14px">' + esc(md.entity.displayName) + '</strong> <code>' + esc(md.entity.logicalName) + '</code> · Set: <code>' + esc(md.entity.entitySetName) + '</code></div>' +
                     '<div style="display:flex;gap:6px"><button class="tb-btn primary" id="btn-meta-to-sql">Query in SQL</button><button class="tb-btn" id="btn-meta-to-ts">Gen TS Types</button></div>' +
                   '</div>' +
                   '<div style="font-size:11.5px;color:#9e9e9e;margin-bottom:8px">PK: <code>' + esc(md.entity.primaryId) + '</code> · Primary Name: <code>' + esc(md.entity.primaryName) + '</code> · Ownership: ' + esc(md.entity.ownership) + ' · Audit: ' + (md.entity.auditEnabled ? "On" : "Off") + ' · ChangeTracking: ' + (md.entity.changeTracking ? "On" : "Off") + "</div>" +
                   '<div style="font-weight:600;color:#fff;margin-bottom:4px">Attributes (' + md.attributes.length + ')</div>' +
-                  '<div class="tbl-wrap" style="max-height:clamp(220px,36vh,460px);overflow-y:auto;border:1px solid #3c3c3c;margin-bottom:10px"><table class="vsc-tbl"><thead><tr><th>Logical Name</th><th>Display Name</th><th>Type</th><th>Choices / Lookups</th></tr></thead><tbody>' +
+                  '<div class="tbl-wrap" style="max-height:clamp(220px,38vh,480px);overflow-y:auto;border:1px solid #3c3c3c;margin-bottom:10px"><table class="vsc-tbl"><thead><tr><th>Logical Name</th><th>Display Name</th><th>Type</th><th>Choices / Lookups</th></tr></thead><tbody>' +
                   md.attributes.slice(0, 120).map((a) =>
                     "<tr><td><code>" + esc(a.logicalName) + "</code>" + (a.isCustom ? ' <span class="badge badge-blue">C</span>' : "") + "</td><td>" + esc(a.displayName) + "</td><td>" + esc(a.type) + (a.required === "ApplicationRequired" ? " *" : "") + "</td><td>" +
                     (a.choices ? a.choices.options.slice(0, 5).map((o) => '<span class="badge">' + o.value + "=" + esc(o.label) + "</span>").join(" ") : "") +
@@ -428,9 +428,9 @@
                     "</td></tr>"
                   ).join("") + "</tbody></table></div>" +
                   '<div class="grid-3" style="font-size:11.5px">' +
-                    '<div><strong style="color:#fff">N:1 Lookups (' + md.manyToOne.length + ')</strong><div style="max-height:110px;overflow:auto">' + md.manyToOne.slice(0, 20).map((r) => '<div><code>' + esc(r.field) + "</code> → " + esc(r.target) + "</div>").join("") + "</div></div>" +
-                    '<div><strong style="color:#fff">1:N Children (' + md.oneToMany.length + ')</strong><div style="max-height:110px;overflow:auto">' + md.oneToMany.slice(0, 20).map((r) => '<div>' + esc(r.target) + ".<code>" + esc(r.field) + "</code></div>").join("") + "</div></div>" +
-                    '<div><strong style="color:#fff">N:N (' + md.manyToMany.length + ") · Keys (" + md.keys.length + ')</strong><div style="max-height:110px;overflow:auto">' +
+                    '<div><strong style="color:#fff">N:1 Lookups (' + md.manyToOne.length + ')</strong><div style="max-height:140px;overflow:auto">' + md.manyToOne.slice(0, 20).map((r) => '<div><code>' + esc(r.field) + "</code> → " + esc(r.target) + "</div>").join("") + "</div></div>" +
+                    '<div><strong style="color:#fff">1:N Children (' + md.oneToMany.length + ')</strong><div style="max-height:140px;overflow:auto">' + md.oneToMany.slice(0, 20).map((r) => '<div>' + esc(r.target) + ".<code>" + esc(r.field) + "</code></div>").join("") + "</div></div>" +
+                    '<div><strong style="color:#fff">N:N (' + md.manyToMany.length + ") · Keys (" + md.keys.length + ')</strong><div style="max-height:140px;overflow:auto">' +
                       md.keys.map((k) => '<div><span class="badge badge-teal">Key</span> ' + esc(k.logicalName) + ": <code>" + esc(k.attributes.join(",")) + "</code></div>").join("") +
                       md.manyToMany.slice(0, 12).map((r) => '<div><code>' + esc(r.intersect) + "</code></div>").join("") +
                     "</div></div>" +
@@ -474,8 +474,10 @@
       const ly = st.layers;
       body =
         '<div class="vsc-section"><div class="vsc-sec-head"><span>Solution Layers (msdyn_componentlayers) &amp; Dependency Analyzer</span>' +
-        '<div style="display:flex;gap:6px;align-items:center">' +
-          '<input class="vsc-input" id="pp-ly-sol" style="width:200px" value="' + esc(st.layersSolution) + '" placeholder="Solution name (optional)" />' +
+        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+          (ly?.solutions?.length
+            ? '<select class="vsc-input" id="pp-ly-sol" style="width:230px">' + ly.solutions.map((s) => '<option value="' + esc(s.uniqueName) + '"' + (ly.selectedSolution?.uniqueName === s.uniqueName ? " selected" : "") + ">" + esc(s.friendlyName) + (s.managed ? "" : " (Unmanaged)") + "</option>").join("") + "</select>"
+            : '<input class="vsc-input" id="pp-ly-sol" style="width:200px" value="' + esc(st.layersSolution) + '" placeholder="Solution name (optional)" />') +
           '<button class="tb-btn primary" id="btn-load-layers">Inspect Layers</button>' +
         '</div></div><div class="vsc-sec-body">' +
         (st.layerMsg ? '<div class="badge badge-teal" style="margin-bottom:8px">' + esc(st.layerMsg) + "</div>" : "") +
@@ -643,27 +645,29 @@
       const ad = st.agentsData;
       const sel = ad?.agents?.find((a) => a.id === st.selectedAgentId) || ad?.agents?.[0];
       body =
-        '<div class="pp-card"><div class="pp-card-head"><span>Copilot Studio Agents (Live Dataverse <code>bots</code> + Copilot Studio MCP Lifecycle)</span>' +
-        '<span style="display:flex;gap:6px"><button class="tb-btn primary" id="btn-load-agents">Refresh Live Agents</button>' +
-        '<button class="tb-btn" id="btn-mcp-credits" style="border-color:#4ec9b0;color:#4ec9b0">Check Credits via MCP</button></span></div><div class="pp-card-body">' +
+        '<div class="pp-card card-fill"><div class="pp-card-head"><span>Copilot Studio Agents (Live Dataverse <code>bots</code> + Copilot Studio MCP Lifecycle)</span>' +
+        '<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="tb-btn primary" id="btn-load-agents">Refresh Live Agents</button>' +
+        '<button class="tb-btn" id="btn-mcp-credits" style="border-color:#4ec9b0;color:#4ec9b0">Check Credits via MCP</button></span></div><div class="pp-card-body card-body-fill">' +
         (!ad
           ? '<div style="color:#8b8b8b">Click <strong>Refresh Live Agents</strong> to inspect Copilot Studio agents (<code>bots</code> &amp; <code>botcomponents</code>: Topics, Knowledge, MCP/REST Tools, Triggers), clone/pull via <code>pac copilot</code>, or drive authoring/evaluations/credits via the official <strong>Copilot Studio MCP</strong> server.</div>'
           : !ad.ok
           ? '<div style="color:#f14c4c">' + esc(ad.error) + "</div>"
-          : '<div class="pp-kpi-grid">' +
+          : '<div class="pp-kpi-grid" style="flex-shrink:0">' +
               '<div class="pp-kpi"><div class="k-val">' + ad.agents.length + '</div><div class="k-lbl">Live Agents</div></div>' +
               '<div class="pp-kpi purple"><div class="k-val">' + ad.agents.filter((a) => !a.managed).length + '</div><div class="k-lbl">Unmanaged Custom</div></div>' +
               '<div class="pp-kpi blue"><div class="k-val">' + ad.localWorkspaces.length + '</div><div class="k-lbl">Local Workspaces</div></div>' +
             '</div>' +
-            '<div class="grid-master">' +
-              '<div class="fill-scroll" style="border:1px solid #333"><table class="vsc-tbl"><thead><tr><th>Agent</th><th>State</th></tr></thead><tbody>' +
+            '<div class="grid-master-fill">' +
+              '<div class="master-list-scroll"><table class="list-tbl"><thead><tr><th>Agent</th><th style="width:62px;text-align:right">State</th></tr></thead><tbody>' +
               ad.agents.map((a) =>
-                '<tr style="cursor:pointer' + (sel?.id === a.id ? ";background:#04395e" : "") + '" data-pick-agent="' + esc(a.id) + '"><td><strong>' + esc(a.name) + '</strong><br><code>' + esc(a.schemaName) + '</code></td><td><span class="badge ' + (a.state === "Active" ? "badge-ok" : "") + '">' + esc(a.state) + "</span></td></tr>"
+                '<tr style="cursor:pointer" class="' + (sel?.id === a.id ? "selected" : "") + '" data-pick-agent="' + esc(a.id) + '" title="' + esc(a.name + " (" + a.schemaName + ")") + '">' +
+                '<td><span class="list-title">' + esc(a.name) + '</span><span class="list-sub">' + esc(a.schemaName) + '</span></td>' +
+                '<td style="text-align:right"><span class="badge ' + (a.state === "Active" ? "badge-ok" : "") + '">' + esc(a.state) + "</span></td></tr>"
               ).join("") + "</tbody></table></div>" +
-              '<div>' +
+              '<div class="master-detail-scroll">' +
                 (sel
                   ? '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">' +
-                      '<div><strong style="color:#fff;font-size:14px">' + esc(sel.name) + '</strong> <code>' + esc(sel.schemaName) + '</code></div>' +
+                      '<div style="min-width:0"><strong style="color:#fff;font-size:14px">' + esc(sel.name) + '</strong> <code style="word-break:break-all">' + esc(sel.schemaName) + '</code></div>' +
                       '<div style="display:flex;gap:5px;flex-wrap:wrap">' +
                         '<button class="tb-btn primary" id="btn-mcp-edit-agent">Edit Draft via MCP</button>' +
                         '<button class="tb-btn" id="btn-mcp-eval-agent">Run Evals via MCP</button>' +
@@ -678,8 +682,10 @@
                       (sel.publishedOn ? '<span class="badge">Published: ' + esc(sel.publishedOn.slice(0, 10)) + '</span>' : '<span class="badge">Draft Only</span>') +
                     '</div>' +
                     (st.pacAgentOp ? '<div class="code-scroll" style="max-height:110px;margin-bottom:8px;border:1px solid #333">' + esc(st.pacAgentOp.output || st.pacAgentOp.error || "") + "</div>" : "") +
-                    '<div style="max-height:280px;overflow:auto;border:1px solid #333"><table class="vsc-tbl"><thead><tr><th>Component Name</th><th>Type</th><th>Schema</th></tr></thead><tbody>' +
-                    sel.components.map((c) => "<tr><td>" + esc(c.name) + '</td><td><span class="badge">' + esc(c.typeLabel) + "</span></td><td><code>" + esc(c.schemaName) + "</code></td></tr>").join("") +
+                    '<div class="tbl-wrap" style="border:1px solid #333"><table class="vsc-tbl"><thead><tr><th>Component Name</th><th>Type</th><th>Schema</th></tr></thead><tbody>' +
+                    (sel.components.length
+                      ? sel.components.map((c) => "<tr><td>" + esc(c.name) + '</td><td><span class="badge">' + esc(c.typeLabel) + "</span></td><td><code>" + esc(c.schemaName) + "</code></td></tr>").join("")
+                      : '<tr><td colspan="3" style="color:#8b8b8b;padding:10px">No <code>botcomponents</code> rows returned for this agent in this UDE.</td></tr>') +
                     "</tbody></table></div>"
                   : '<div style="color:#8b8b8b">Select an agent to inspect its components.</div>') +
               '</div></div>') +
@@ -894,6 +900,7 @@
     }
 
     // Clean single-line VS Code Editor Tab Header (navigation lives in the contextual Power Platform Explorer sidebar!)
+    const isFillSub = st.ppSubTab === "metadata" || st.ppSubTab === "agents";
     editorEl.innerHTML =
       '<div class="editor-tabbar"><div class="editor-tabs"><div class="ed-tab pp-ed-tab">' + (PP_ICONS[st.ppSubTab] || iconHtml) +
       "<span>Power Platform Studio · " + esc(activeTabMeta.label) + "</span></div></div>" +
@@ -901,7 +908,20 @@
         (sol ? '<span class="badge badge-teal" style="margin-right:4px">' + esc(sol.uniqueName) + " v" + esc(sol.version) + "</span>" : "") +
         '<button class="tb-btn" id="btn-pp-ask-chat" style="border-color:#4ec9b0;color:#4ec9b0">Ask Chat</button>' +
       "</div></div>" +
-      '<div class="panel-scroll">' + body + "</div>";
+      '<div class="' + (isFillSub ? "panel-fill" : "panel-scroll") + '">' + body + "</div>";
+
+    const withBusy = async (btnId, label, fn) => {
+      const btn = typeof btnId === "string" ? document.getElementById(btnId) : btnId;
+      const orig = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = label || "Loading…"; }
+      try {
+        await fn();
+      } catch (err) {
+        setStatus("Error: " + (err?.message || String(err)));
+      } finally {
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = orig; }
+      }
+    };
 
     document.getElementById("btn-pp-ask-chat")?.addEventListener("click", () => {
       askChat(`I am currently in Dynamics UDE Studio → Power Platform Studio → "${activeTabMeta.label}" (solution: ${sol?.uniqueName || "none"}). Please assist with this Power Platform view.`);
@@ -928,11 +948,13 @@
     // 1. Metadata Browser
     document.getElementById("pp-meta-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      st.metaFilter = document.getElementById("pp-meta-q").value.trim();
-      setStatus("Loading live Dataverse EntityDefinitions…");
-      st.metaTables = await api("/api/pp/metadata/tables?q=" + encodeURIComponent(st.metaFilter));
-      rerender();
-      setStatus(st.metaTables.ok ? `Loaded ${st.metaTables.total} Dataverse tables` : st.metaTables.error);
+      await withBusy("btn-load-meta", "Loading…", async () => {
+        st.metaFilter = document.getElementById("pp-meta-q").value.trim();
+        setStatus("Loading live Dataverse EntityDefinitions…");
+        st.metaTables = await api("/api/pp/metadata/tables?q=" + encodeURIComponent(st.metaFilter));
+        rerender();
+        setStatus(st.metaTables.ok ? `Loaded ${st.metaTables.total} Dataverse tables` : st.metaTables.error);
+      });
     });
     editorEl.querySelectorAll("[data-meta-tbl]").forEach((tr) => tr.addEventListener("click", async () => {
       const name = tr.dataset.metaTbl;
@@ -959,14 +981,14 @@
     });
 
     // 2. Plug-in Trace Logs
-    document.getElementById("btn-load-traces")?.addEventListener("click", async () => {
+    document.getElementById("btn-load-traces")?.addEventListener("click", () => withBusy("btn-load-traces", "Loading…", async () => {
       st.traceFilter = document.getElementById("pp-tr-q").value.trim();
       st.traceErrorsOnly = document.getElementById("pp-tr-err").checked;
       setStatus("Querying live plugintracelogs…");
       st.traces = await api(`/api/pp/plugin-traces?q=${encodeURIComponent(st.traceFilter)}&errorsOnly=${st.traceErrorsOnly ? "1" : "0"}`);
       rerender();
       setStatus(st.traces.ok ? `Loaded ${st.traces.count} plug-in trace log(s)` : st.traces.error);
-    });
+    }));
     editorEl.querySelectorAll("[data-tr-id]").forEach((r) => r.addEventListener("click", () => { st.selectedTraceId = r.dataset.trId; rerender(); }));
     document.getElementById("btn-ask-trace")?.addEventListener("click", () => {
       const sel = st.traces?.logs?.find((l) => l.id === st.selectedTraceId) || st.traces?.logs?.[0];
@@ -975,13 +997,13 @@
     });
 
     // 3. Solution Layers
-    document.getElementById("btn-load-layers")?.addEventListener("click", async () => {
+    document.getElementById("btn-load-layers")?.addEventListener("click", () => withBusy("btn-load-layers", "Inspecting…", async () => {
       st.layersSolution = document.getElementById("pp-ly-sol").value.trim();
       setStatus("Inspecting live msdyn_componentlayers & dependencies…");
       st.layers = await api("/api/pp/layers?solution=" + encodeURIComponent(st.layersSolution));
       rerender();
       setStatus(st.layers.ok ? `Inspected ${st.layers.components.length} components (${st.layers.activeLayerWarnings.length} Active layer warning(s))` : st.layers.error);
-    });
+    }));
     editorEl.querySelectorAll("[data-rm-layer]").forEach((b) => b.addEventListener("click", async () => {
       if (!window.confirm(`Remove Active unmanaged solution layer from ${b.dataset.rmType} (${b.dataset.rmLayer})?`)) return;
       const res = await api("/api/pp/layers/remove-active", {
@@ -995,12 +1017,12 @@
     }));
 
     // 4. Env Vars & Conns
-    document.getElementById("btn-load-envconns")?.addEventListener("click", async () => {
+    document.getElementById("btn-load-envconns")?.addEventListener("click", () => withBusy("btn-load-envconns", "Loading…", async () => {
       setStatus("Loading live Environment Variables & Connection References…");
       st.envConns = await api("/api/pp/envvars-conns");
       rerender();
       setStatus(st.envConns.ok ? `Loaded ${st.envConns.envVars.length} EnvVars, ${st.envConns.connectionReferences.length} Connection References` : st.envConns.error);
-    });
+    }));
     editorEl.querySelectorAll("[data-save-ev]").forEach((b) => b.addEventListener("click", async () => {
       const idx = Number(b.dataset.saveEv);
       const v = st.envConns?.envVars?.[idx];
@@ -1073,13 +1095,13 @@
     });
 
     // 7. Security Matrix
-    document.getElementById("btn-load-sec")?.addEventListener("click", async () => {
+    document.getElementById("btn-load-sec")?.addEventListener("click", () => withBusy("btn-load-sec", "Loading…", async () => {
       setStatus("Loading Dataverse Security Roles & Privilege Matrix…");
       st.secData = await api("/api/pp/security/roles?roleId=" + encodeURIComponent(st.secRoleId));
       if (st.secData?.users?.[0] && !st.secAccess.userId) st.secAccess.userId = st.secData.users[0].id;
       rerender();
-      setStatus(st.secData.ok ? `Loaded ${st.secData.roles.length} roles` : st.secData.error);
-    });
+      setStatus(st.secData.ok ? `Loaded ${st.secData.roles.length} roles (${st.secData.matrix.length} table privilege rows)` : st.secData.error);
+    }));
     document.getElementById("sec-role-sel")?.addEventListener("change", async (e) => {
       st.secRoleId = e.target.value;
       st.secData = await api("/api/pp/security/roles?roleId=" + encodeURIComponent(st.secRoleId));
@@ -1095,12 +1117,12 @@
     });
 
     // 8. Flow Runs
-    document.getElementById("btn-load-flows")?.addEventListener("click", async () => {
+    document.getElementById("btn-load-flows")?.addEventListener("click", () => withBusy("btn-load-flows", "Loading…", async () => {
       setStatus("Loading live Cloud Flows & run history…");
       st.flowData = await api("/api/pp/flow-runs?workflowId=" + encodeURIComponent(st.flowId));
       rerender();
       setStatus(st.flowData.ok ? `Loaded ${st.flowData.flows.length} Cloud Flow(s)` : st.flowData.error);
-    });
+    }));
     document.getElementById("pp-flow-sel")?.addEventListener("change", async (e) => {
       st.flowId = e.target.value;
       st.flowData = await api("/api/pp/flow-runs?workflowId=" + encodeURIComponent(st.flowId));
@@ -1112,12 +1134,12 @@
     }));
 
     // 9. Ribbon & WebRes
-    document.getElementById("btn-load-ribbon")?.addEventListener("click", async () => {
+    document.getElementById("btn-load-ribbon")?.addEventListener("click", () => withBusy("btn-load-ribbon", "Scanning…", async () => {
       setStatus("Scanning unpacked RibbonDiff.xml & live Web Resources…");
       st.ribbonWeb = await api("/api/pp/ribbon-webres");
       rerender();
       setStatus("Ribbon & Web Resources loaded.");
-    });
+    }));
 
     // 10. Codegen
     document.getElementById("pp-cg-form")?.addEventListener("submit", async (e) => {
@@ -1156,13 +1178,36 @@
     });
 
     // 13-16. Copilot Studio Agents, Power Pages & Code Apps, Connectors & AI Prompts, Governance & Seed Data
-    document.getElementById("btn-load-agents")?.addEventListener("click", async () => {
+    document.getElementById("btn-load-agents")?.addEventListener("click", () => withBusy("btn-load-agents", "Loading…", async () => {
       setStatus("Loading live Copilot Studio agents (bots & botcomponents)…");
       st.agentsData = await api("/api/pp/copilot-agents");
+      if (st.agentsData?.agents?.length && !st.agentsData.agents.some((a) => a.id === st.selectedAgentId)) {
+        st.selectedAgentId = st.agentsData.agents[0].id;
+      }
       rerender();
       setStatus(st.agentsData.ok ? `Loaded ${st.agentsData.agents.length} Copilot Studio agent(s)` : st.agentsData.error);
-    });
-    editorEl.querySelectorAll("[data-pick-agent]").forEach((tr) => tr.addEventListener("click", () => { st.selectedAgentId = tr.dataset.pickAgent; rerender(); }));
+    }));
+    editorEl.querySelectorAll("[data-pick-agent]").forEach((tr) => tr.addEventListener("click", async () => {
+      const botId = tr.dataset.pickAgent;
+      st.selectedAgentId = botId;
+      const agent = st.agentsData?.agents?.find((a) => a.id === botId);
+      rerender();
+      if (agent && !agent._loadedDetail && agent.components.length === 0) {
+        setStatus(`Loading components for ${agent.name}…`);
+        const detail = await api("/api/pp/copilot-agents/components?botId=" + encodeURIComponent(botId));
+        agent._loadedDetail = true;
+        if (detail.ok) {
+          agent.components = detail.components;
+          agent.componentCount = detail.componentCount;
+          agent.topicCount = detail.topicCount;
+          agent.toolCount = detail.toolCount;
+          agent.knowledgeCount = detail.knowledgeCount;
+          agent.triggerCount = detail.triggerCount;
+          rerender();
+          setStatus(`Loaded ${detail.componentCount} component(s) for ${agent.name}`);
+        }
+      }
+    }));
     document.getElementById("btn-mcp-credits")?.addEventListener("click", () => {
       askChat("Use the Copilot Studio MCP server (`get_consumption`: `environment_capacity` and `agents_and_workflows_usage`) to report current Copilot Credit capacity and usage for this environment. Don't change anything.");
     });
@@ -1182,24 +1227,24 @@
       st.pacAgentOp = await api("/api/pp/copilot-agents/pac", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operation: op, schemaName: sel.schemaName, confirm: true }) });
       rerender();
     }));
-    document.getElementById("btn-load-pages")?.addEventListener("click", async () => {
+    document.getElementById("btn-load-pages")?.addEventListener("click", () => withBusy("btn-load-pages", "Scanning…", async () => {
       setStatus("Scanning Power Pages sites, Table Permissions & Power Apps Code Apps…");
       st.pagesData = await api("/api/pp/pages-codeapps");
       rerender();
       setStatus("Power Pages & Code Apps loaded.");
-    });
-    document.getElementById("btn-load-connai")?.addEventListener("click", async () => {
+    }));
+    document.getElementById("btn-load-connai")?.addEventListener("click", () => withBusy("btn-load-connai", "Loading…", async () => {
       setStatus("Loading Custom Connectors, AI Builder Prompts & Power Fx Plug-ins…");
       st.connAiData = await api("/api/pp/connectors-ai");
       rerender();
       setStatus("Connectors, AI Prompts & Power Fx Plug-ins loaded.");
-    });
-    document.getElementById("btn-load-gov")?.addEventListener("click", async () => {
+    }));
+    document.getElementById("btn-load-gov")?.addEventListener("click", () => withBusy("btn-load-gov", "Loading…", async () => {
       setStatus("Running pac pipeline, governance & licensing checks…");
       st.govData = await api("/api/pp/governance");
       rerender();
       setStatus("Governance, Pipelines & Seed Data loaded.");
-    });
+    }));
     document.getElementById("pp-seed-export")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       st.seedEntitySet = document.getElementById("seed-set").value.trim();
@@ -1219,16 +1264,18 @@
     }));
 
     // Live Explorer, Auth, ALM
-    document.getElementById("btn-load-pp-explorer")?.addEventListener("click", async () => {
+    document.getElementById("btn-load-pp-explorer")?.addEventListener("click", () => withBusy("btn-load-pp-explorer", "Loading…", async () => {
       setStatus("Loading live Power Platform Explorer…");
       st.explorer = await api("/api/pp/explorer");
       rerender();
-    });
-    document.getElementById("btn-load-pp-auth")?.addEventListener("click", async () => {
+      setStatus(st.explorer.ok ? `Loaded ${st.explorer.solutions.length} solutions & ${st.explorer.virtualEntities.length} Virtual Entities` : st.explorer.error);
+    }));
+    document.getElementById("btn-load-pp-auth")?.addEventListener("click", () => withBusy("btn-load-pp-auth", "Loading…", async () => {
       setStatus("Running pac auth list & pac env list…");
       st.authEnvs = await api("/api/pp/auth-envs");
       rerender();
-    });
+      setStatus("PAC Auth & Environments loaded.");
+    }));
     editorEl.querySelectorAll("[data-pp-alm]").forEach((b) => b.addEventListener("click", async () => {
       const op = b.dataset.ppAlm;
       const solName = sol?.uniqueName || "MyFactoryCore";

@@ -103,8 +103,8 @@ const BOT_COMP_TYPES = {
 export async function getCopilotStudioAgents(workspaceRoot) {
     try {
         const [botsRes, compsRes] = await Promise.all([
-            dvFetch(workspaceRoot, "/bots?$select=botid,name,schemaname,language,statecode,statuscode,authenticationmode,modifiedon,publishedon,ismanaged&$orderby=modifiedon desc&$top=40"),
-            dvFetch(workspaceRoot, "/botcomponents?$select=botcomponentid,name,schemaname,componenttype,_parentbotid_value,statecode,modifiedon&$top=250"),
+            dvFetch(workspaceRoot, "/bots?$select=botid,name,schemaname,language,statecode,statuscode,authenticationmode,modifiedon,publishedon,ismanaged&$orderby=ismanaged asc,modifiedon desc&$top=60"),
+            dvFetch(workspaceRoot, "/botcomponents?$select=botcomponentid,name,schemaname,componenttype,_parentbotid_value,statecode,modifiedon&$orderby=modifiedon desc&$top=500"),
         ]);
 
         const compsByBot = new Map();
@@ -141,8 +141,12 @@ export async function getCopilotStudioAgents(workspaceRoot) {
                 toolCount,
                 knowledgeCount,
                 triggerCount,
-                components: comps.slice(0, 40),
+                components: comps.slice(0, 60),
             };
+        }).sort((a, b) => {
+            if ((b.componentCount > 0) !== (a.componentCount > 0)) return b.componentCount > 0 ? 1 : -1;
+            if (a.managed !== b.managed) return a.managed ? 1 : -1;
+            return b.componentCount - a.componentCount;
         });
 
         // Scan local agent specs under copilot-studio/ and src/power-platform/agents/
@@ -168,6 +172,38 @@ export async function getCopilotStudioAgents(workspaceRoot) {
         };
     } catch (err) {
         return { ok: false, error: err.message, agents: [], localWorkspaces: [] };
+    }
+}
+
+export async function getCopilotAgentComponents(workspaceRoot, botId) {
+    const clean = String(botId || "").trim();
+    if (!/^[0-9a-f-]{36}$/i.test(clean)) return { ok: false, error: "Invalid bot GUID.", components: [] };
+    try {
+        const res = await dvFetch(
+            workspaceRoot,
+            `/botcomponents?$select=botcomponentid,name,schemaname,componenttype,statecode,modifiedon&$filter=_parentbotid_value eq ${clean}&$orderby=componenttype asc,name asc&$top=120`
+        );
+        if (!res.ok) return { ok: false, error: `HTTP ${res.status}: ${res.text.slice(0, 240)}`, components: [] };
+        const components = (res.json?.value || []).map((c) => ({
+            id: c.botcomponentid,
+            name: c.name || c.schemaname,
+            schemaName: c.schemaname || "",
+            typeCode: c.componenttype,
+            typeLabel: BOT_COMP_TYPES[c.componenttype] || `Component (${c.componenttype})`,
+            active: c.statecode === 0,
+        }));
+        return {
+            ok: true,
+            botId: clean,
+            componentCount: components.length,
+            topicCount: components.filter((c) => c.typeCode === 9 || c.typeCode === 0).length,
+            toolCount: components.filter((c) => c.typeCode === 10 || c.typeCode === 1).length,
+            knowledgeCount: components.filter((c) => [2, 13, 14, 16].includes(c.typeCode)).length,
+            triggerCount: components.filter((c) => c.typeCode === 17).length,
+            components,
+        };
+    } catch (err) {
+        return { ok: false, error: err.message, components: [] };
     }
 }
 

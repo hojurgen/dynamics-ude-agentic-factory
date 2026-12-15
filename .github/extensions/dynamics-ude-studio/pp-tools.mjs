@@ -105,7 +105,7 @@ export async function listDataverseTables(workspaceRoot, filter = "") {
     try {
         const res = await dvFetch(
             workspaceRoot,
-            "/EntityDefinitions?$select=LogicalName,SchemaName,EntitySetName,DisplayName,PrimaryIdAttribute,PrimaryNameAttribute,IsCustomEntity,IsVirtual,IsActivity,OwnershipType"
+            "/EntityDefinitions?$select=LogicalName,SchemaName,EntitySetName,DisplayName,PrimaryIdAttribute,PrimaryNameAttribute,IsCustomEntity,DataProviderId,IsActivity,OwnershipType"
         );
         if (!res.ok) return { ok: false, error: `HTTP ${res.status}: ${res.text.slice(0, 300)}`, tables: [] };
         const q = String(filter || "").trim().toLowerCase();
@@ -117,7 +117,7 @@ export async function listDataverseTables(workspaceRoot, filter = "") {
             primaryId: e.PrimaryIdAttribute || "",
             primaryName: e.PrimaryNameAttribute || "",
             isCustom: Boolean(e.IsCustomEntity),
-            isVirtual: Boolean(e.IsVirtual) || String(e.LogicalName || "").startsWith("mserp_"),
+            isVirtual: Boolean(e.DataProviderId) || String(e.LogicalName || "").startsWith("mserp_"),
             ownership: e.OwnershipType || "",
         }));
         if (q) {
@@ -297,9 +297,18 @@ export async function getSolutionLayers(workspaceRoot, { solutionName = "" } = {
         );
         if (!solRes.ok) return { ok: false, error: `HTTP ${solRes.status}: ${solRes.text.slice(0, 260)}` };
         const solutions = solRes.json?.value || [];
+        let preferredLocal = process.env.PP_SOLUTION || "";
+        if (!preferredLocal) {
+            const solRoot = path.join(workspaceRoot, "src", "power-platform", "solutions");
+            if (existsSync(solRoot)) {
+                const dirs = (await readdir(solRoot, { withFileTypes: true })).filter((d) => d.isDirectory());
+                if (dirs.length) preferredLocal = dirs[0].name;
+            }
+        }
         const picked = (solutionName
             ? solutions.find((s) => s.uniquename.toLowerCase() === solutionName.toLowerCase())
-            : solutions.find((s) => !s.ismanaged && s.uniquename !== "Default")) || solutions[0];
+            : (preferredLocal && solutions.find((s) => s.uniquename.toLowerCase() === preferredLocal.toLowerCase())) ||
+              solutions.find((s) => !s.ismanaged && s.uniquename !== "Default")) || solutions[0];
 
         if (!picked) return { ok: true, solutions: [], selectedSolution: null, components: [], activeLayerWarnings: [] };
 
@@ -647,7 +656,7 @@ const PRIV_PREFIXES = [
 export async function getSecurityRoleMatrix(workspaceRoot, { roleId = "" } = {}) {
     try {
         const [rolesRes, usersRes] = await Promise.all([
-            dvFetch(workspaceRoot, "/roles?$select=roleid,name,ismanaged&$orderby=ismanaged asc,name asc&$top=60"),
+            dvFetch(workspaceRoot, "/roles?$select=roleid,name,ismanaged&$filter=_parentroleid_value eq null&$orderby=ismanaged asc,name asc&$top=80"),
             dvFetch(workspaceRoot, "/systemusers?$select=systemuserid,fullname,internalemailaddress&$filter=isdisabled eq false&$top=30"),
         ]);
         if (!rolesRes.ok) return { ok: false, error: `HTTP ${rolesRes.status}: ${rolesRes.text.slice(0, 260)}` };
@@ -659,7 +668,9 @@ export async function getSecurityRoleMatrix(workspaceRoot, { roleId = "" } = {})
         }));
         const picked = (roleId
             ? roles.find((r) => r.id === roleId)
-            : roles.find((r) => !r.managed && !r.name.startsWith("(")) || roles.find((r) => !r.managed)) || roles[0];
+            : roles.find((r) => !r.managed && !r.name.startsWith("(") && !/^Basic /i.test(r.name)) ||
+              roles.find((r) => /^System Administrator$/i.test(r.name)) ||
+              roles.find((r) => !r.managed)) || roles[0];
         if (!picked) return { ok: true, roles, users, selectedRole: null, matrix: [] };
 
         const privRes = await dvFetch(

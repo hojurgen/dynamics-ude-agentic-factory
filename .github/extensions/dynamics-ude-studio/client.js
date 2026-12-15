@@ -192,7 +192,7 @@
     source: "fno",
     entity: "CustomersV3",
     company: "usmf",
-    select: "CustomerAccount,OrganizationName,CustomerGroupId,MYFSampleTier",
+    select: "CustomerAccount,OrganizationName,CustomerGroupId,MYFCustomTier",
     filter: "",
     top: 25,
     result: null,
@@ -203,8 +203,8 @@
   let ppLiveExplorer = null;
   let ppAuthEnvs = null;
   let ppFetchXmlState = {
-    entitySet: "myf_sampleitems",
-    fetchXml: "<fetch top='25'><entity name='account'><attribute name='myf_name'/><attribute name='myf_customeraccount'/><attribute name='myf_observedtier'/><attribute name='myf_visitdate'/></entity></fetch>",
+    entitySet: "myf_samplevisits",
+    fetchXml: "<fetch top='25'><entity name='myf_samplevisit'><attribute name='myf_name'/><attribute name='myf_customeraccount'/><attribute name='myf_observedtier'/><attribute name='myf_visitdate'/></entity></fetch>",
     result: null,
   };
   let ppLastAlmOp = null;
@@ -1636,7 +1636,7 @@
       '<div class="editor-toolbar">' + quick.map((n) => '<button class="tb-btn" data-quick="' + n + '">' + n + "</button>").join("") + "</div></div>" +
       '<div class="panel-scroll">' +
         '<div class="vsc-section"><div class="vsc-sec-head"><span>Get-XppMetadataView.ps1 Inspector</span><span class="badge badge-teal">Read-Only</span></div><div class="vsc-sec-body">' +
-          '<form id="ref-form" style="display:grid;grid-template-columns:2fr 1.2fr 1.1fr 1.5fr auto;gap:6px;align-items:end">' +
+          '<form id="ref-form" class="form-grid">' +
             '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:2px">Element</div><input class="vsc-input" id="rf-el" value="' + esc(q.element) + '" required /></div>' +
             '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:2px">Type</div><select class="vsc-input" id="rf-type">' +
               ["", "AxTable", "AxForm", "AxClass", "AxDataEntityView", "AxEnum", "AxEdt"].map((t) => '<option value="' + t + '"' + (q.type === t ? " selected" : "") + ">" + (t || "Auto") + "</option>").join("") +
@@ -1654,12 +1654,12 @@
         "</div></div>" +
         (findRefsResult ? renderFindRefsSection(findRefsResult) : "") +
         (refResult
-          ? '<div class="vsc-section"><div class="vsc-sec-head"><span>' + esc(refResult.element) + " · " + esc(refResult.mode) + '</span><span class="badge ' + (refResult.ok ? "badge-ok" : "badge-fail") + '">' + (refResult.ok ? "OK" : "ERROR") + '</span></div><div class="code-scroll" style="max-height:420px">' + esc(refResult.ok ? refResult.output : refResult.error) + "</div></div>"
+          ? '<div class="vsc-section"><div class="vsc-sec-head"><span>' + esc(refResult.element) + " · " + esc(refResult.mode) + '</span><span class="badge ' + (refResult.ok ? "badge-ok" : "badge-fail") + '">' + (refResult.ok ? "OK" : "ERROR") + '</span></div><div class="code-scroll fill-scroll">' + esc(refResult.ok ? refResult.output : refResult.error) + "</div></div>"
           : "") +
         (refSearchResults?.ok
-          ? '<div class="vsc-section"><div class="vsc-sec-head"><span>Search Matches (' + refSearchResults.results.length + ')</span></div><table class="vsc-tbl"><thead><tr><th>Element</th><th>Type</th><th>Package / Model</th><th></th></tr></thead><tbody>' +
+          ? '<div class="vsc-section"><div class="vsc-sec-head"><span>Search Matches (' + refSearchResults.results.length + ')</span></div><div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Element</th><th>Type</th><th>Package / Model</th><th></th></tr></thead><tbody>' +
             refSearchResults.results.map((r) => "<tr><td><code>" + esc(r.name) + "</code></td><td>" + esc(r.axType) + "</td><td>" + esc(r.packageName + "/" + r.modelName) + '</td><td><button class="tb-btn" data-ref-pick="' + esc(r.name) + '" data-ref-type="' + esc(r.axType) + '">Outline</button></td></tr>').join("") +
-            "</tbody></table></div>"
+            "</tbody></table></div></div>"
           : "") +
       "</div>";
 
@@ -1702,13 +1702,13 @@
       !list.length
         ? ""
         : '<div style="margin-bottom:8px"><div style="font-size:11px;font-weight:700;color:#9e9e9e;margin-bottom:4px">' + esc(title) + " (" + list.length + ')</div>' +
-          '<table class="vsc-tbl"><thead><tr><th>Scope</th><th>Element</th><th>Model</th><th>Line</th><th>Snippet</th></tr></thead><tbody>' +
+          '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Scope</th><th>Element</th><th>Model</th><th>Line</th><th>Snippet</th></tr></thead><tbody>' +
           list.map((h) =>
             '<tr><td><span class="badge ' + (h.source === "Custom" ? "badge-teal" : "") + '">' + esc(h.source) + "</span></td>" +
             '<td><a href="#" class="prop-label-tok" data-open-hit="' + esc(`${h.source}|${h.packageName}|${h.modelName}|${h.axType}|${h.element}`) + '">' + esc(h.element) + "</a></td>" +
             "<td>" + esc(h.modelName) + "</td><td>" + h.line + '</td><td><code style="font-size:10.8px">' + esc(h.snippet) + "</code></td></tr>"
           ).join("") +
-          "</tbody></table></div>";
+          "</tbody></table></div></div>";
     return (
       '<div class="vsc-section"><div class="vsc-sec-head"><span>Where-Used &amp; CoC References: <code>' + esc(fr.symbol) + '</code></span>' +
       '<span class="badge badge-blue">' + fr.counts.coc + " CoC · " + fr.counts.extensions + " Ext · " + fr.counts.references + ' Refs</span></div>' +
@@ -1729,7 +1729,7 @@
       '<div class="editor-toolbar"><input class="vsc-input" style="width:220px" id="lbl-filter" type="search" placeholder="Filter labels…" value="' + esc(data.state.labelFilter || "") + '" /></div></div>' +
       '<div class="panel-scroll">' +
         '<div class="vsc-section"><div class="vsc-sec-head"><span>Add or Update Label (Atomic Save)</span><span class="badge badge-teal">Human UI</span></div><div class="vsc-sec-body">' +
-          '<form id="lbl-edit-form" style="display:grid;grid-template-columns:1.2fr 2fr 1.6fr auto;gap:6px;align-items:end">' +
+          '<form id="lbl-edit-form" class="form-grid">' +
             '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:2px">Label Key</div><input class="vsc-input" id="le-key" placeholder="e.g. HandlingLevelLabel" required /></div>' +
             '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:2px">Text (en-US)</div><input class="vsc-input" id="le-text" placeholder="Special handling level" required /></div>' +
             '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:2px">Comment</div><input class="vsc-input" id="le-comment" placeholder="Optional description" /></div>' +
@@ -1737,13 +1737,13 @@
           "</form>" +
         "</div></div>" +
         '<div class="vsc-section"><div class="vsc-sec-head"><span>Labels (' + rows.length + " / " + data.aot.labels.length + ')</span><span style="font-size:11px;color:#8b8b8b">Click a row to edit</span></div>' +
-        '<table class="vsc-tbl"><thead><tr><th>Label ID</th><th>Text</th><th>Comment</th><th>Used In</th></tr></thead><tbody>' +
+        '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Label ID</th><th>Text</th><th>Comment</th><th>Used In</th></tr></thead><tbody>' +
         rows.map((l) =>
           '<tr data-edit-lbl="' + esc(l.key) + '" data-edit-txt="' + esc(l.text) + '" data-edit-cmt="' + esc(l.comment || "") + '" style="cursor:pointer"><td><code>' + esc(l.token) + "</code></td><td>" + esc(l.text) + '</td><td style="color:#8b8b8b">' + esc(l.comment || "—") + "</td><td>" +
           (l.usages.length ? l.usages.map((u) => '<a href="#" class="prop-label-tok" data-jump="' + esc(u.id) + '">' + esc(u.name) + "</a>").join(", ") : '<span style="color:#8b8b8b">unused</span>') +
           "</td></tr>"
         ).join("") +
-        "</tbody></table></div></div>";
+        "</tbody></table></div></div></div>";
 
     document.getElementById("lbl-edit-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1805,11 +1805,11 @@
   function renderDataTab() {
     const q = dataQueryState;
     const presets = [
-      { label: "F&O CustomersV3", source: "fno", entity: "CustomersV3", company: "usmf", select: "CustomerAccount,OrganizationName,CustomerGroupId,MYFSampleTier", filter: "" },
+      { label: "F&O CustomersV3", source: "fno", entity: "CustomersV3", company: "usmf", select: "CustomerAccount,OrganizationName,CustomerGroupId,MYFCustomTier", filter: "" },
       { label: "F&O CustGroups", source: "fno", entity: "CustomerGroups", company: "usmf", select: "CustomerGroupId,Description,PaymentTermId", filter: "" },
-      { label: "DV Virtual Customers", source: "dataverse", entity: "mserp_custcustomerv3entities", company: "", select: "mserp_customeraccount,mserp_organizationname,mserp_dataareaid,mserp_customergroupid", filter: "mserp_dataareaid eq 'usmf'" },
-      { label: "DV Accounts", source: "dataverse", entity: "myf_sampleitems", company: "", select: "myf_name,myf_customeraccount,myf_observedtier,myf_visitdate", filter: "" },
-      { label: "DV Solutions", source: "dataverse", entity: "myf_sampleaudits", company: "", select: "myf_name,myf_customeraccount,myf_evidencestatus,myf_auditoutcome,myf_certificationexpiry", filter: "" },
+      { label: "DV Virtual Customers", source: "dataverse", entity: "mserp_custcustomerv3entities", company: "", select: "mserp_customeraccount,mserp_organizationname,mserp_dataareaid,mserp_myfcustomtier", filter: "mserp_dataareaid eq 'usmf'" },
+      { label: "DV Custom Visits", source: "dataverse", entity: "myf_samplevisits", company: "", select: "myf_name,myf_customeraccount,myf_observedtier,myf_visitdate", filter: "" },
+      { label: "DV Custom Audits", source: "dataverse", entity: "myf_sampleaudits", company: "", select: "myf_name,myf_customeraccount,myf_evidencestatus,myf_auditoutcome,myf_certificationexpiry", filter: "" },
     ];
     const r = q.result;
     let resHtml = "";
@@ -1832,7 +1832,7 @@
       '<div class="editor-toolbar">' + presets.map((p, i) => '<button class="tb-btn" data-preset="' + i + '">' + esc(p.label) + "</button>").join("") + "</div></div>" +
       '<div class="panel-scroll">' +
         '<div class="vsc-section"><div class="vsc-sec-head"><span>Query Live UDE via Entra ID (az login)</span><span class="badge badge-teal">Read-Only</span></div><div class="vsc-sec-body">' +
-          '<form id="data-form" style="display:grid;grid-template-columns:1fr 1.6fr 0.7fr 1.8fr 1.5fr 0.6fr auto;gap:6px;align-items:end">' +
+          '<form id="data-form" class="form-grid">' +
             '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:2px">Source</div><select class="vsc-input" id="dq-src"><option value="fno"' + (q.source === "fno" ? " selected" : "") + '>F&amp;O OData</option><option value="dataverse"' + (q.source === "dataverse" ? " selected" : "") + '>Dataverse</option></select></div>' +
             '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:2px">Entity Set</div><input class="vsc-input" id="dq-ent" value="' + esc(q.entity) + '" required /></div>' +
             '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:2px">Company</div><input class="vsc-input" id="dq-cmp" value="' + esc(q.company) + '" placeholder="usmf" /></div>' +
@@ -1892,7 +1892,7 @@
       "</div></div>" +
       '<div class="panel-scroll">' +
         '<div class="vsc-section"><div class="vsc-sec-head"><span>UDE Remote Debugger Setup (Zero Third-Party X++ Extension)</span><span class="badge ' + (pre.ok ? "badge-ok" : "badge-fail") + '">' + esc(pre.hint || "") + '</span></div><div class="vsc-sec-body">' +
-          '<div style="display:grid;grid-template-columns:2.4fr 0.7fr;gap:8px;align-items:end">' +
+          '<div class="form-grid">' +
             '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:2px">Included X++ Symbol Modules (configured in .vscode/launch.json)</div><input class="vsc-input" id="dbg-mods" value="' + esc(modsVal) + '" /></div>' +
             '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:2px">AOS Target</div><input class="vsc-input" id="dbg-aos" value="' + esc(dbg.aos || "aos1") + '" /></div>' +
           "</div>" +
@@ -2125,11 +2125,13 @@
   document.getElementById("btn-vm-classic").addEventListener("click", () => patchState({ viewMode: "classic" }));
   document.getElementById("btn-vm-project")?.addEventListener("click", () => patchState({ viewMode: "project" }));
   document.getElementById("btn-refresh").addEventListener("click", () => loadAll(false, true));
+  let aotRenderTimer = null;
   aotFilterEl.addEventListener("input", (e) => {
     const val = e.target.value;
     data.state.aotFilter = val;
     const clean = val.trim().toLowerCase();
     clearTimeout(refFilterTimer);
+    clearTimeout(aotRenderTimer);
     if (clean.length >= 2 && data.aot.env.D365_REF_METADATA) {
       refFilterTimer = setTimeout(async () => {
         try {
@@ -2144,7 +2146,7 @@
     } else {
       refFilterHits = null;
     }
-    renderAotSidebar();
+    aotRenderTimer = setTimeout(() => renderAotSidebar(), 55);
   });
 
   const es = new EventSource("/events");

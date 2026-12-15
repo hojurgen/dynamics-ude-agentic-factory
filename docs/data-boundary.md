@@ -9,7 +9,7 @@
 
 Rules:
 
-- Specs are sanitized before they reach GitHub (see `copilot-studio/spec-flow/sanitization-rules.md`). The PII check is a warning only. A human decides.
+- Specs are sanitized before they reach GitHub (enforced by `spec-sanitization-and-quality-bar` in `copilot-studio/intake-agent/skills/`). A human Product Owner reviews every `spec-in-review` issue before approving it to `tdd-request`.
 - Tenant ID, SharePoint host, admin account, `DATAVERSE_URL`, `BASE_ENVIRONMENT_ID`, environment URLs and Playwright workspace URL live only in git-ignored `.env.local` or protected GitHub Actions Environment settings — never in committed files, `.mcp.json`, `.vscode/mcp.json`, or unpacked `src/power-platform/` solution files.
 - Disposable UDE workflows (`provision-release-ude.yml`, `teardown-release-ude.yml`) use secretless GitHub OIDC + Entra FIC tokens ([Learn](https://learn.microsoft.com/power-platform/alm/tutorials/github-actions-oidc-fic)) and never store long-lived client secrets.
 - The **Base environment** used for Transactionless `FullCopy` into Disposable UDEs must hold strictly synthetic or sanitized demo data so every copied Disposable UDE stays within the synthetic data boundary.

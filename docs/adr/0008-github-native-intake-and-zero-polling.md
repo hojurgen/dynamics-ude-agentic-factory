@@ -22,4 +22,4 @@ The Copilot Studio **`Story Intake`** agent writes sanitized Functional Specs **
 
 - `StoryId` derives directly from the GitHub issue number (`US-` + 4-digit zero-padded issue number, e.g. `#42` → `US-0042`), removing the two-step SharePoint item-ID write-back race.
 - `label-tdd-request.yml` skips auto-applying `tdd-request` when an issue is opened with `spec-in-review` so human Product Owner approval is never bypassed.
-- Legacy `copilot-studio/story-list/`, `spec-flow/`, and `status-sync/` blueprints remain in git history / reference folders for organizations preferring an optional SharePoint or Dataverse mirror, but are disabled and no longer part of the default setup.
+- Legacy SharePoint `story-list`, `spec-flow`, and `status-sync` blueprints remain available in git history for organizations preferring an optional SharePoint or Dataverse mirror, but have been removed from the active tree and disabled live.

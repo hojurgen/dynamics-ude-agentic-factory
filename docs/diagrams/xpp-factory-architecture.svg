@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-labelledby="diagramTitle diagramDesc">
   <title id="diagramTitle">Cross-Platform Agentic Software Factory — Dynamics 365 Finance &amp; Operations + Microsoft Power Platform (Same UDE)</title>
-  <desc id="diagramDesc">Four-zone human-gated, extension-only cross-platform agentic software factory spanning M365 Copilot Studio intake, Hybrid Local VS Code and GitHub Cloud Coding Agents, Disposable Sandbox UDE lifecycle with Same-UDE F&amp;O X++ and Dataverse Virtual Tables bridge, Azure App Testing Playwright Workspaces verification, Human Approval Gates, and six optional enterprise plug-ins E1 to E6.</desc>
+  <desc id="diagramDesc">Four-zone human-gated, extension-only cross-platform agentic software factory spanning GitHub-native M365 Copilot Studio intake (6 InlineAgentSkills, zero SharePoint, zero polling), Hybrid Local VS Code with built-in Dynamics UDE Studio and opt-in read-only Work IQ MCP plus GitHub Cloud Coding Agents, Disposable Sandbox UDE lifecycle with Same-UDE F&amp;O X++ (including AxSkills Business Skills and AI Descriptions) and Dataverse Virtual Tables bridge, Azure App Testing Playwright Workspaces verification, Human Approval Gates, and six optional enterprise plug-ins E1 to E6.</desc>
   <defs>
     <style>
       text { font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; }
@@ -490,7 +490,7 @@
   <rect x="0" y="0" width="1920" height="84" fill="url(#headerBg)" />
   <rect x="0" y="81" width="1920" height="3" fill="#38BDF8" />
   <text x="28" y="35" font-size="22.5" font-weight="800" fill="#FFFFFF" letter-spacing="-0.3">Cross-Platform Agentic Software Factory — Dynamics 365 F&amp;O + Microsoft Power Platform</text>
-  <text x="28" y="60" font-size="13" font-weight="400" fill="#CBD5E1">Same Unified Developer Environment (UDE)  ·  Human-Gated  ·  Extension-Only  ·  End-to-End Flow</text>
+  <text x="28" y="60" font-size="13" font-weight="400" fill="#CBD5E1">Same UDE  ·  GitHub-Native Intake (Zero Polling)  ·  Issue-Hosted TDDs  ·  Dynamics UDE Studio  ·  Human-Gated</text>
 
   <!-- Header Legend -->
   <g transform="translate(1152, 19)">
@@ -519,8 +519,8 @@
     <rect x="28" y="124" width="412" height="16" fill="#0F766E" />
     <text x="44" y="124" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 1  ·  Intake &amp; Backlog</text>
     <g><rect x="318.0" y="109.0" width="108.0" height="19.0" rx="9.5" fill="#CCFBF1" /><text x="372.0" y="121.9" text-anchor="middle" font-size="9.4" font-weight="700" fill="#115E59">M365 + GITHUB</text></g>
-    <!-- Inner PII Boundary wrapping M365 Copilot Studio & SharePoint -->
-    <rect x="36" y="147" width="396" height="332" rx="12" fill="#FFF1F2" fill-opacity="0.22" stroke="#F43F5E" stroke-width="1.4" stroke-dasharray="6 4" />
+    <!-- Inner PII Boundary wrapping M365 Copilot Studio Conversation Only (ADR 0008: Zero SharePoint) -->
+    <rect x="36" y="147" width="396" height="164" rx="12" fill="#FFF1F2" fill-opacity="0.22" stroke="#F43F5E" stroke-width="1.4" stroke-dasharray="6 4" />
     <g><rect x="248.0" y="139.0" width="124.0" height="16.0" rx="8.0" fill="#FFE4E6" stroke="#FDA4AF" stroke-width="1" /><text x="310.0" y="149.9" text-anchor="middle" font-size="8.8" font-weight="700" fill="#9F1239">M365 PII BOUNDARY</text></g>
   </g>
 
@@ -560,35 +560,35 @@
   <rect x="56" y="171" width="36" height="36" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
   <use href="#ico-copilot-studio" x="59" y="174" width="30" height="30" />
   <text x="103" y="187" font-size="13" font-weight="700" fill="#0F172A">M365 Copilot — Story Intake</text>
-  <text x="103" y="202" font-size="10.4" font-weight="500" fill="#475569">Teams &amp; M365 Copilot · Business Prompts</text>
-  <g><rect x="342.9" y="170.0" width="67.1" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="376.4" y="182.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">PUBLISHED</text></g>
+  <text x="103" y="202" font-size="10.4" font-weight="500" fill="#475569">Teams &amp; M365 Copilot · 6 InlineAgentSkills</text>
+  <g><rect x="342.9" y="170.0" width="67.1" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="376.4" y="182.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">6 SKILLS</text></g>
   <line x1="58" y1="214" x2="412" y2="214" stroke="#F1F5F9" stroke-width="1" />
   <circle cx="63" cy="227.5" r="2.1" fill="#0F766E" />
-  <text x="72" y="231" font-size="10.6" fill="#334155">Target platform: F&amp;O · Power Platform · Both</text>
+  <text x="72" y="231" font-size="10.6" fill="#334155">F&amp;O · Power Platform · CE · Pages · Copilot Studio</text>
   <circle cx="63" cy="245.0" r="2.1" fill="#0F766E" />
-  <text x="72" y="248.5" font-size="10.6" fill="#334155">Microsoft Learn Standard-Fit + Preview check</text>
+  <text x="72" y="248.5" font-size="10.6" fill="#334155">Learn MCP fit + guardrails (no F&amp;O UDFs, no polling)</text>
   <circle cx="63" cy="262.5" r="2.1" fill="#0F766E" />
-  <text x="72" y="266.0" font-size="10.6" fill="#334155">SharePoint duplicate &amp; overlap detection</text>
+  <text x="72" y="266.0" font-size="10.6" fill="#334155">Sanitizes PII/names/URLs in chat · GitHub dup check</text>
   <g><circle cx="421.0" cy="163.0" r="10.5" fill="#0F766E" stroke="#FFFFFF" stroke-width="2" /><text x="421.0" y="166.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">1</text></g>
 </g>
 <g filter="url(#cardShadow)">
-  <rect x="44" y="324" width="380" height="146" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
-  <rect x="44" y="324" width="5" height="146" rx="2.5" fill="#0D9488" />
-  <rect x="56" y="335" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-sharepoint" x="59" y="338" width="24" height="24" />
-  <rect x="86" y="335" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-power-automate" x="89" y="338" width="24" height="24" />
-  <text x="127" y="351" font-size="13" font-weight="700" fill="#0F172A">SharePoint Stories &amp; Workflows</text>
-  <text x="127" y="366" font-size="10.4" font-weight="500" fill="#475569">Stories List + Copilot Studio Workflows</text>
-  <g><rect x="348.8" y="334.0" width="61.2" height="18.0" rx="9.0" fill="#CCFBF1" /><text x="379.4" y="346.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#115E59">15m SYNC</text></g>
-  <line x1="58" y1="378" x2="412" y2="378" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="63" cy="391.5" r="2.1" fill="#0D9488" />
-  <text x="72" y="395" font-size="10.6" fill="#334155">TargetPlatform · SanitizedSpec · SpecWarnings</text>
-  <circle cx="63" cy="409.0" r="2.1" fill="#0D9488" />
-  <text x="72" y="412.5" font-size="10.6" fill="#334155">Spec flow: strips PII → IssueUrl on approval</text>
-  <circle cx="63" cy="426.5" r="2.1" fill="#0D9488" />
-  <text x="72" y="430.0" font-size="10.6" fill="#334155">Status sync (15m): mirrors GitHub back to SP</text>
-  <g><circle cx="421.0" cy="327.0" r="10.5" fill="#0D9488" stroke="#FFFFFF" stroke-width="2" /><text x="421.0" y="330.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">2</text></g>
+  <rect x="44" y="330" width="380" height="140" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+  <rect x="44" y="330" width="5" height="140" rx="2.5" fill="#0D9488" />
+  <rect x="56" y="341" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-github" x="59" y="344" width="24" height="24" />
+  <rect x="86" y="341" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+  <use href="#ico-copilot-studio" x="89" y="344" width="24" height="24" />
+  <text x="127" y="357" font-size="13" font-weight="700" fill="#0F172A">GitHub-Native Spec Gate</text>
+  <text x="127" y="372" font-size="10.4" font-weight="500" fill="#475569">Zero SharePoint · Zero Polling (ADR 0008)</text>
+  <g><rect x="338.0" y="340.0" width="72.0" height="18.0" rx="9.0" fill="#CCFBF1" /><text x="374.0" y="352.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#115E59">0 POLLING</text></g>
+  <line x1="58" y1="384" x2="412" y2="384" stroke="#F1F5F9" stroke-width="1" />
+  <circle cx="63" cy="397.5" r="2.1" fill="#0D9488" />
+  <text x="72" y="401" font-size="10.6" fill="#334155">shared_github opens [TDD] with label spec-in-review</text>
+  <circle cx="63" cy="415.0" r="2.1" fill="#0D9488" />
+  <text x="72" y="418.5" font-size="10.6" fill="#334155">Zero idle credit burn · single GitHub source of truth</text>
+  <circle cx="63" cy="432.5" r="2.1" fill="#0D9488" />
+  <text x="72" y="436.0" font-size="10.6" fill="#334155">Human PO reviews spec → swaps to tdd-request</text>
+  <g><circle cx="421.0" cy="333.0" r="10.5" fill="#0D9488" stroke="#FFFFFF" stroke-width="2" /><text x="421.0" y="336.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">2</text></g>
 </g>
 <g filter="url(#cardShadow)">
   <rect x="44" y="516" width="380" height="146" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
@@ -597,16 +597,16 @@
   <use href="#ico-github" x="59" y="530" width="24" height="24" />
   <rect x="86" y="527" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
   <use href="#ico-github-actions" x="89" y="530" width="24" height="24" />
-  <text x="127" y="543" font-size="13" font-weight="700" fill="#0F172A">GitHub Issues ([TDD] &amp; [RELEASE])</text>
-  <text x="127" y="558" font-size="10.4" font-weight="500" fill="#475569">Sanitized Backlog · label-tdd-request.yml</text>
-  <g><rect x="348.8" y="526.0" width="61.2" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="379.4" y="538.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">ZERO PII</text></g>
+  <text x="127" y="543" font-size="13" font-weight="700" fill="#0F172A">GitHub Issues &amp; Evergreen main</text>
+  <text x="127" y="558" font-size="10.4" font-weight="500" fill="#475569">Issue-Hosted TDDs (ADR 0007) · Releases</text>
+  <g><rect x="338.0" y="526.0" width="72.0" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="374.0" y="538.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">EVERGREEN</text></g>
   <line x1="58" y1="570" x2="412" y2="570" stroke="#F1F5F9" stroke-width="1" />
   <circle cx="63" cy="583.5" r="2.1" fill="#334155" />
-  <text x="72" y="587" font-size="10.6" fill="#334155">[TDD] US-xxxx: sanitized spec &amp; target platform</text>
+  <text x="72" y="587" font-size="10.6" fill="#334155">[TDD] hosts Spec + TDD (tdd-in-review → tdd-approved)</text>
   <circle cx="63" cy="601.0" r="2.1" fill="#334155" />
-  <text x="72" y="604.5" font-size="10.6" fill="#334155">[RELEASE] bundles approved stories → release/*</text>
+  <text x="72" y="604.5" font-size="10.6" fill="#334155">main = Code, Tests, Glossaries &amp; ADRs only</text>
   <circle cx="63" cy="618.5" r="2.1" fill="#334155" />
-  <text x="72" y="622.0" font-size="10.6" fill="#334155">Auto-labeled via label-tdd-request.yml action</text>
+  <text x="72" y="622.0" font-size="10.6" fill="#334155">[RELEASE] bundles approved TDDs → release/* branch</text>
   <g><circle cx="421.0" cy="519.0" r="10.5" fill="#334155" stroke="#FFFFFF" stroke-width="2" /><text x="421.0" y="522.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">3</text></g>
 </g>
 
@@ -620,18 +620,18 @@
   <use href="#ico-vscode" x="509" y="170" width="24" height="24" />
   <rect x="536" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
   <use href="#ico-github-copilot" x="539" y="170" width="24" height="24" />
-  <text x="577" y="183" font-size="13" font-weight="700" fill="#0F172A">Local Coding Agents (VS Code)</text>
-  <text x="577" y="198" font-size="10.4" font-weight="500" fill="#475569">tdd-author · xpp-implementer · Parallel Git Worktrees</text>
+  <text x="577" y="183" font-size="13" font-weight="700" fill="#0F172A">Local Agents &amp; Dynamics UDE Studio</text>
+  <text x="577" y="198" font-size="10.4" font-weight="500" fill="#475569">tdd-author · xpp-implementer · Built-in Visual Canvas</text>
   <g><rect x="829.4" y="166.0" width="96.6" height="18.0" rx="9.0" fill="#E0F2FE" /><text x="877.7" y="178.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#075985">target: vscode</text></g>
   <line x1="508" y1="210" x2="928" y2="210" stroke="#F1F5F9" stroke-width="1" />
   <circle cx="513" cy="223.5" r="2.1" fill="#0369A1" />
-  <text x="522" y="227" font-size="10.6" fill="#334155">tdd-author: interactive grill-with-docs · GLOSSARY-MAP.md</text>
+  <text x="522" y="227" font-size="10.6" fill="#334155">tdd-author: grill-with-docs + opt-in Work IQ (Teams/Mail)</text>
   <circle cx="513" cy="241.0" r="2.1" fill="#0369A1" />
-  <text x="522" y="244.5" font-size="10.6" fill="#334155">Bounded discovery: Get-XppMetadataView.ps1 + 2-tier rg</text>
+  <text x="522" y="244.5" font-size="10.6" fill="#334155">Dynamics UDE Studio: Doctor, Git Graph, AOT, 16+ PP tools</text>
   <circle cx="513" cy="258.5" r="2.1" fill="#0369A1" />
-  <text x="522" y="262.0" font-size="10.6" fill="#334155">F&amp;O Studio (LabelC / xppc / xppbp) · zero extra MCP/index</text>
+  <text x="522" y="262.0" font-size="10.6" fill="#334155">Bounded discovery: Get-XppMetadataView.ps1 + 2-tier rg</text>
   <circle cx="513" cy="276.0" r="2.1" fill="#0369A1" />
-  <text x="522" y="279.5" font-size="10.6" fill="#334155">Parallel git worktrees (release/*, tdd/*) · atomic commits</text>
+  <text x="522" y="279.5" font-size="10.6" fill="#334155">xppc / xppbp / LabelC + Multi-Model DAG (zero 3rd-party)</text>
   <g><circle cx="937.0" cy="159.0" r="10.5" fill="#0369A1" stroke="#FFFFFF" stroke-width="2" /><text x="937.0" y="162.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">4</text></g>
 </g>
 <g filter="url(#cardShadow)">
@@ -662,16 +662,16 @@
   <use href="#ico-power-platform" x="509" y="534" width="24" height="24" />
   <rect x="536" y="531" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
   <use href="#ico-dataverse" x="539" y="534" width="24" height="24" />
-  <text x="577" y="547" font-size="13" font-weight="700" fill="#0F172A">MCP Servers &amp; Official Plugins</text>
-  <text x="577" y="562" font-size="10.4" font-weight="500" fill="#475569">Curated MCPs · Upstream Plugins (Not Vendored)</text>
+  <text x="577" y="547" font-size="13" font-weight="700" fill="#0F172A">Official Microsoft MCPs &amp; Plugins</text>
+  <text x="577" y="562" font-size="10.4" font-weight="500" fill="#475569">Zero 3rd-Party MCPs · Upstream Plugins</text>
   <g><rect x="835.3" y="530.0" width="90.7" height="18.0" rx="9.0" fill="#CCFBF1" /><text x="880.6" y="542.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#115E59">OFFICIAL ONLY</text></g>
   <line x1="508" y1="574" x2="928" y2="574" stroke="#F1F5F9" stroke-width="1" />
   <circle cx="513" cy="587.5" r="2.1" fill="#0F766E" />
-  <text x="522" y="591" font-size="10.6" fill="#334155">MCPs: microsoft-learn · github · copilot-studio</text>
+  <text x="522" y="591" font-size="10.6" fill="#334155">Repo MCPs: microsoft-learn · github · copilot-studio</text>
   <circle cx="513" cy="605.0" r="2.1" fill="#0F766E" />
-  <text x="522" y="608.5" font-size="10.6" fill="#334155">Local dataverse MCP registered via dv-connect</text>
+  <text x="522" y="608.5" font-size="10.6" fill="#334155">Local MCPs: dataverse (dv-connect) · ERP MCP · Work IQ</text>
   <circle cx="513" cy="622.5" r="2.1" fill="#0F766E" />
-  <text x="522" y="626.0" font-size="10.6" fill="#334155">Plugins: microsoft/power-platform-skills &amp; Dataverse-skills</text>
+  <text x="522" y="626.0" font-size="10.6" fill="#334155">Plugins: power-platform-skills · Dataverse-skills · work-iq</text>
   <g><circle cx="937.0" cy="523.0" r="10.5" fill="#0F766E" stroke="#FFFFFF" stroke-width="2" /><text x="937.0" y="526.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">6</text></g>
 </g>
 
@@ -714,13 +714,13 @@
     <rect x="1024" y="384" width="4.5" height="96" rx="2" fill="#1E40AF" />
     <rect x="1036" y="393" width="32" height="32" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.9" />
     <use href="#ico-d365-fno" x="1039" y="396" width="26" height="26" />
-    <text x="1077" y="407" font-size="12.2" font-weight="700" fill="#0F172A">Dynamics 365 F&amp;O — X++ Models</text>
-    <text x="1077" y="422" font-size="10.0" font-weight="500" fill="#475569">Extension-Only · Custom App &amp; SysTest Models</text>
+    <text x="1077" y="407" font-size="12.2" font-weight="700" fill="#0F172A">Dynamics 365 F&amp;O — X++ &amp; AI Skills</text>
+    <text x="1077" y="422" font-size="10.0" font-weight="500" fill="#475569">Extension-Only · SysTest · AxSkills &amp; AI Descriptions</text>
     <g><rect x="1384.0" y="393.0" width="60.0" height="17.0" rx="8.5" fill="#DBEAFE" /><text x="1414.0" y="404.6" text-anchor="middle" font-size="9.0" font-weight="700" fill="#1E40AF">src/xpp/</text></g>
     <circle cx="1040" cy="443" r="2" fill="#1E40AF" />
-    <text x="1048" y="446.5" font-size="10.2" fill="#334155">Chain of Command, Table/Form Extensions &amp; SysTest</text>
+    <text x="1048" y="446.5" font-size="10.2" fill="#334155">CoC, Table/Form/Entity Extensions, SysTest &amp; AxSkills</text>
     <circle cx="1040" cy="462" r="2" fill="#1E40AF" />
-    <text x="1048" y="465.5" font-size="10.2" fill="#334155">pac package compile / deploy (--package-type erp) + db-sync</text>
+    <text x="1048" y="465.5" font-size="10.2" fill="#334155">McpAiDescriptionProvider · pac package deploy + db-sync</text>
 
     <!-- Bidirectional Cross-Platform Bridge Banner -->
     <rect x="1024" y="492" width="430" height="54" rx="10" fill="url(#bridgeBg)" stroke="#0D9488" stroke-width="1.5" />
@@ -735,12 +735,12 @@
     <rect x="1070" y="567" width="30" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.9" />
     <use href="#ico-dataverse" x="1073" y="570" width="24" height="24" />
     <text x="1108" y="581" font-size="12.2" font-weight="700" fill="#0F172A">Power Platform — Core Solution</text>
-    <text x="1108" y="596" font-size="10.0" font-weight="500" fill="#475569">Unpacked Dataverse Solution · Custom Publisher</text>
+    <text x="1108" y="596" font-size="10.0" font-weight="500" fill="#475569">Unpacked Multi-Solution / .cdsproj · CE &amp; Agents</text>
     <g><rect x="1372.0" y="567.0" width="72.0" height="17.0" rx="8.5" fill="#EDE9FE" /><text x="1408.0" y="578.6" text-anchor="middle" font-size="8.7" font-weight="700" fill="#5B21B6">UNPACKED</text></g>
     <circle cx="1040" cy="616" r="2" fill="#7C3AED" />
-    <text x="1048" y="619.5" font-size="10.2" fill="#334155">Model-Driven Apps, custom tables, Env Vars &amp; Conn Refs</text>
+    <text x="1048" y="619.5" font-size="10.2" fill="#334155">MDA, GenPages, Canvas, PCF, Power Pages &amp; Agents</text>
     <circle cx="1040" cy="635" r="2" fill="#7C3AED" />
-    <text x="1048" y="638.5" font-size="10.2" fill="#334155">Least-privilege Security Roles · pac solution pack / check</text>
+    <text x="1048" y="638.5" font-size="10.2" fill="#334155">Env Vars, Conn Refs, Security Roles · pac solution check</text>
   </g>
 
   <!-- ========================================================= -->
@@ -804,7 +804,7 @@
       <rect x="1552" y="573" width="26" height="22" rx="5" fill="#D97706" />
       <text x="1565" y="587.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G1</text>
       <text x="1584" y="582.5" font-size="10.2" font-weight="700" fill="#78350F">Spec Approval</text>
-      <text x="1584" y="595.5" font-size="9.0" font-weight="500" fill="#92400E">SharePoint gate</text>
+      <text x="1584" y="595.5" font-size="9.0" font-weight="500" fill="#92400E">GitHub label gate</text>
     </g>
     <g>
       <rect x="1712" y="566" width="156" height="36" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
@@ -812,7 +812,7 @@
       <rect x="1718" y="573" width="26" height="22" rx="5" fill="#D97706" />
       <text x="1731" y="587.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G2</text>
       <text x="1750" y="582.5" font-size="10.2" font-weight="700" fill="#78350F">TDD Approval</text>
-      <text x="1750" y="595.5" font-size="9.0" font-weight="500" fill="#92400E">grill-with-docs</text>
+      <text x="1750" y="595.5" font-size="9.0" font-weight="500" fill="#92400E">Issue TDD + Delta</text>
     </g>
     <g>
       <rect x="1546" y="610" width="156" height="36" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
@@ -828,7 +828,7 @@
       <rect x="1718" y="617" width="26" height="22" rx="5" fill="#D97706" />
       <text x="1731" y="631.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G4</text>
       <text x="1750" y="626.5" font-size="10.2" font-weight="700" fill="#78350F">PR Review/Merge</text>
-      <text x="1750" y="639.5" font-size="9.0" font-weight="500" fill="#92400E">Triggers teardown</text>
+      <text x="1750" y="639.5" font-size="9.0" font-weight="500" fill="#92400E">Closes TDD · UDE</text>
     </g>
   </g>
 
@@ -836,17 +836,13 @@
   <!-- ANIMATED PRIMARY FLOW CONNECTORS (CSS + SMIL)             -->
   <!-- ========================================================= -->
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Zone 1 vertical: 1 -> 2 -->
-    <path id="p-intake-1" d="M 234 302 L 234 321" stroke="#0F766E" stroke-width="2.8" opacity="0.28" />
-    <path d="M 234 302 L 234 321" stroke="#0F766E" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowTeal)" />
+    <!-- Zone 1 vertical: 1 -> 2 across M365 PII Boundary (sanitized in chat -> CreateIssue) -->
+    <path id="p-intake-1" d="M 234 302 L 234 327" stroke="#0F766E" stroke-width="2.8" opacity="0.28" />
+    <path d="M 234 302 L 234 327" stroke="#0F766E" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowTeal)" />
 
-    <!-- Zone 1 vertical: 2 -> 3 across M365 PII Boundary (Human Gate 1 alongside track) -->
-    <path id="p-intake-2" d="M 78 470 L 78 513" stroke="#0F766E" stroke-width="2.8" opacity="0.28" />
-    <path d="M 78 470 L 78 513" stroke="#0F766E" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowTeal)" />
-
-    <!-- Zone 1 feedback loop: 3 -> 2 (Status sync, 15m recurrence alongside pill) -->
-    <path id="p-status-sync" d="M 394 516 L 394 473" stroke="#0284C7" stroke-width="2.6" opacity="0.28" />
-    <path d="M 394 516 L 394 473" stroke="#0284C7" stroke-width="2.0" class="flow-fwd" marker-end="url(#arrowBlue)" />
+    <!-- Zone 1 vertical: 2 -> 3 (Human PO Label Gate: spec-in-review -> tdd-request) -->
+    <path id="p-intake-2" d="M 104 470 L 104 513" stroke="#0F766E" stroke-width="2.8" opacity="0.28" />
+    <path d="M 104 470 L 104 513" stroke="#0F766E" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowTeal)" />
 
     <!-- Channel 1->2: GitHub Issues -> Local VS Code (Card 4) & GitHub Cloud (Card 5) -->
     <path id="p-gh-to-local" d="M 424 574 L 451 574 Q 459 574 459 566 L 459 244 Q 459 236 467 236 L 490 236" stroke="#0369A1" stroke-width="2.8" opacity="0.28" />
@@ -904,7 +900,7 @@
   <!-- Drawn BEFORE pill labels so packets glide cleanly under!  -->
   <!-- ========================================================= -->
   <g>
-    <!-- 1. Intake & Spec Flow + Status Sync -->
+    <!-- 1. GitHub-Native Intake & PO Label Gate (Zero Polling) -->
     <circle r="3.5" fill="#14B8A6" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
       <animateMotion dur="2.6s" begin="-0.9s" repeatCount="indefinite" rotate="auto">
         <mpath href="#p-intake-1" />
@@ -913,11 +909,6 @@
     <circle r="3.6" fill="#0F766E" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
       <animateMotion dur="3.0s" begin="-1.4s" repeatCount="indefinite" rotate="auto">
         <mpath href="#p-intake-2" />
-      </animateMotion>
-    </circle>
-    <circle r="3.4" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="3.6s" begin="-1.8s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-status-sync" />
       </animateMotion>
     </circle>
 
@@ -1019,12 +1010,12 @@
   <!-- CONNECTOR PILL LABELS (TOP LAYER — ZERO PACKET COLLISION) -->
   <!-- ========================================================= -->
   <g>
-    <!-- Zone 1 HG1 & Status sync pills (cleanly beside arrows) -->
-    <rect x="92" y="481" width="128" height="21" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2" />
-    <rect x="90.5" y="479.5" width="131" height="24" rx="11" fill="none" stroke="#F59E0B" class="gate-ring" />
-    <text x="156" y="495" text-anchor="middle" font-size="9.3" font-weight="700" fill="#92400E">HG1 · Spec Approval</text>
-    <rect x="272" y="482" width="108" height="19" rx="9" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1" />
-    <text x="326" y="494.8" text-anchor="middle" font-size="9.1" font-weight="700" fill="#0369A1">15m Status sync</text>
+    <!-- Zone 1 HG1 & Zero-Polling Label Gate pills (cleanly beside arrow) -->
+    <rect x="118" y="481" width="144" height="21" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2" />
+    <rect x="116.5" y="479.5" width="147" height="24" rx="11" fill="none" stroke="#F59E0B" class="gate-ring" />
+    <text x="190" y="495" text-anchor="middle" font-size="9.2" font-weight="700" fill="#92400E">HG1 · spec → tdd-request</text>
+    <rect x="276" y="482" width="132" height="19" rx="9" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1" />
+    <text x="342" y="494.8" text-anchor="middle" font-size="9.0" font-weight="700" fill="#0F766E">Zero Polling · 1 SoT</text>
 
     <!-- Channel 1->2 pill -->
     <rect x="429" y="478" width="60" height="30" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1" />

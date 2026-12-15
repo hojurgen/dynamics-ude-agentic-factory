@@ -33,8 +33,7 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: |
-            tests/playwright/package-lock.json
+          cache-dependency-path: tests/playwright/package-lock.json
 
       - name: Install Playwright test package dependencies
         working-directory: tests/playwright

@@ -31,7 +31,7 @@
 4. Copy `.env.example` to `.env.local` and fill it in (including `DATAVERSE_URL` and Power Platform settings). Never commit `.env.local`.
 5. Install the upstream Microsoft Power Platform & Dataverse Copilot plugins and register the local Dataverse MCP server with `dv-connect` (see [Power Platform & Dataverse plugin setup](#power-platform--dataverse-plugin-setup) below).
 6. Verify your local X++ build with `pwsh -NoProfile -File scripts\Invoke-XppBuildValidate.ps1` (or from the **Dynamics UDE Studio** *Build & Gates* tab) and deploy/sync to your UDE with `pac package compile`, `pac package deploy`, and `pac package db-sync`. `.rnrproj` and `.sln` files are not required for this workflow; if you optionally open the models in Visual Studio, let the IDE create them and never hand-write them.
-7. Provision the intake site and story list: create a dedicated SharePoint site for intake (the test tenant used Graph `POST /sites`, see [security-review.md](security-review.md)), put its URL into `.env.local` (`SHAREPOINT_SITE_URL`), then run `copilot-studio\story-list\provision.ps1 -SiteUrl <url> -AccessToken <token>` (needs a token with permission to create lists).
+7. Set up the GitHub-native Copilot Studio **Story Intake** agent (`/create-intake-agent` from `copilot-studio/intake-agent/` using `Microsoft Learn Docs MCP` + `shared_github`; zero SharePoint and zero polling flows per [ADR 0008](adr/0008-github-native-intake-and-zero-polling.md)).
 8. Configure GitHub OIDC/FIC for automated Disposable UDE provisioning and teardown on `release/*` branches (see [Disposable UDE & GitHub OIDC/FIC setup](#disposable-ude--github-oidcfic-setup) below).
 9. Configure Azure App Testing Playwright Workspaces for developer-triggered regression testing (see [Playwright Workspaces setup](#playwright-workspaces-setup) below).
 
@@ -140,27 +140,13 @@ Run its synthetic Pester test suite (`scripts\tests\Get-XppMetadataView.Tests.ps
 pwsh -NoProfile -Command '$result = Invoke-Pester -Script .\scripts\tests\Get-XppMetadataView.Tests.ps1 -PassThru; if ($result.FailedCount -gt 0) { exit 1 }'
 ```
 
-## Intake agent
+## Intake agent (GitHub-native, zero polling — ADR 0008)
 
-Use `create-intake-agent`, `sync-intake-agent` and `run-intake-evals`. Authoring goes through the `copilot-studio` MCP server (`manage_agents`, `manage_workflows`). Drafts are never published without a human.
+Use `/create-intake-agent`, `/sync-intake-agent`, and `/run-intake-evals`. Authoring goes through the official `copilot-studio` MCP server (`manage_agents`). Drafts are never published without explicit human approval.
 
-Connections are created with the MCP server's connection setup where it supports them (Microsoft Learn Docs MCP Server, GitHub, Work IQ SharePoint, agent node) ([Learn](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/copilot-studio-mcp#use-connector-connections)). The agent and both flows read and write the `Stories` list through Work IQ SharePoint, so no classic SharePoint connector connection is needed. A `use_platform_setup` result does not mean a connection was created; do not automate the portal or collect credentials to bypass it.
-
-After any change to the agent, check the list state independently (for example with a Graph read): a preview turn can report a final answer that is only interim narration.
-
-## Flows
-
-Two cloud flows run beside the agent: the [spec flow](../copilot-studio/spec-flow/flow-design.md) and the [status sync](../copilot-studio/status-sync/flow-design.md). Their definitions are `definition.template.json` in each folder.
-
-To rebuild a flow:
-
-1. Copy the template and fill the placeholders in its `Config` action: `<SITE_ID>` (the Graph site id of the intake site), `<LIST_ID>` (the `Stories` list id), `<GITHUB_OWNER>`, `<GITHUB_REPO>`. Optionally add names to the spec flow's `nameBlocklist`. Keep the filled copy out of the repository.
-2. Create the draft with the `copilot-studio` MCP server (`manage_workflows`). Bind these connection keys: `shared_workiqsharepoint` and `shared_github` (both flows) and `shared_agentnode` (spec flow). Bind the agent node through a connection reference (`connectionReferenceLogicalName`); an embedded connection failed to publish. Later changes use `update` with the current revision.
-3. Test on a copy with a Manual trigger and a synthetic story (`US-9xxx`). Spec flow: `Submitted` → `Spec ready`; set `Spec approved` → `[TDD]` issue with the `tdd-request` label and `TDD requested`; a second run must not create a second issue. Status sync: open and merge `tdd/<StoryId>` and `impl/<StoryId>` pull requests against a temporary base branch, never `main`, and check each status.
-4. Delete the copy, the synthetic list item, issue and branches. Pull requests cannot be deleted; that is why they target a temporary branch.
-5. Publish or enable only with the developer's approval. Both run every 15 minutes, and the spec flow's agent node consumes Copilot Credits for each `Submitted` story ([Learn](https://learn.microsoft.com/microsoft-copilot-studio/workflows-experience/agent-node-workflow)).
-
-The flows run with the connection owner's credentials. A run fails, instead of skipping items, when the list read returns a next-page cursor.
+- **Connections:** Only `shared_microsoftlearndocsmcpserver` (Microsoft Learn Docs MCP) and `shared_github` (`GetIssues`, `CreateIssue`, `UpdateIssueNum`) are required — zero SharePoint site, zero polling flows.
+- **Six built-in `InlineAgentSkill`s** (`copilot-studio/intake-agent/skills/*.md`) enforce full-stack routing (`F&O`, `Power Platform`, `Both`), CE/Power Apps UX selection, ERP AI Readiness, anti-polling/no-F&O-UDF guardrails, and zero-leak sanitization before calling `CreateIssue` with label `spec-in-review`.
+- **Human Product Owner gate:** A Product Owner reviews the sanitized GitHub issue and swaps `spec-in-review` → `tdd-request`. (If Product Owners prefer Teams approvals, attach a single on-demand callable Teams flow — never a Recurrence polling timer.)
 
 ## Troubleshooting
 

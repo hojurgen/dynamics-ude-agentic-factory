@@ -35,7 +35,7 @@
     reqCodeLang: "js",
     // 6. FetchXML & SQL Studio
     queryMode: "fetchxml", // fetchxml | sql
-    fetchEntitySet: "myf_sampleitems",
+    fetchEntitySet: "myf_samplevisits",
     fetchXml: "<fetch top='25'><entity name='mserp_custcustomerv3entity'><attribute name='mserp_customeraccount'/><attribute name='mserp_organizationname'/><attribute name='mserp_dataareaid'/><filter><condition attribute='mserp_dataareaid' operator='eq' value='usmf'/></filter></entity></fetch>",
     sqlText: "SELECT TOP 10 mserp_customeraccount, mserp_organizationname, mserp_dataareaid FROM mserp_custcustomerv3entity WHERE mserp_dataareaid = 'usmf' ORDER BY mserp_customeraccount ASC",
     queryResult: null,
@@ -360,18 +360,18 @@
           sol.entities.map((e) => '<button class="tb-btn' + (activeEnt && e.logicalName === activeEnt.logicalName ? " active" : "") + '" data-pp-ent="' + esc(e.logicalName) + '">' + esc(e.displayName) + (e.isVirtual ? " (Virtual)" : "") + "</button>").join("") +
           '</span></div><div class="pp-card-body">' +
           (activeEnt
-            ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div>' +
+            ? '<div class="grid-2"><div>' +
                 '<div style="font-weight:600;color:#fff;margin-bottom:6px">Columns (' + (activeEnt.isVirtual ? activeEnt.virtualColumns.length + " projected" : activeEnt.attributes.length + " custom") + ')</div>' +
                 (activeEnt.isVirtual
                   ? '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">' + activeEnt.virtualColumns.map((c) => '<span class="badge badge-teal">' + esc(c) + "</span>").join("") + "</div>"
-                  : '<table class="vsc-tbl" style="margin-bottom:10px"><thead><tr><th>Logical Name</th><th>Display Name</th><th>Type</th></tr></thead><tbody>' +
-                    activeEnt.attributes.map((a) => "<tr><td><code>" + esc(a.logicalName) + "</code></td><td>" + esc(a.displayName) + "</td><td>" + esc(a.type) + (a.required ? " *" : "") + "</td></tr>").join("") + "</tbody></table>") +
+                  : '<div class="tbl-wrap" style="margin-bottom:10px"><table class="vsc-tbl"><thead><tr><th>Logical Name</th><th>Display Name</th><th>Type</th></tr></thead><tbody>' +
+                    activeEnt.attributes.map((a) => "<tr><td><code>" + esc(a.logicalName) + "</code></td><td>" + esc(a.displayName) + "</td><td>" + esc(a.type) + (a.required ? " *" : "") + "</td></tr>").join("") + "</tbody></table></div>") +
                 '<div style="font-weight:600;color:#fff;margin-bottom:6px">Saved Views (' + (activeEnt.views || []).length + ')</div>' +
-                '<table class="vsc-tbl"><thead><tr><th>View Name</th><th>Columns</th><th></th></tr></thead><tbody>' +
+                '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>View Name</th><th>Columns</th><th></th></tr></thead><tbody>' +
                 (activeEnt.views || []).map((v, idx) =>
                   "<tr><td><strong>" + esc(v.name) + "</strong>" + (v.isDefault ? ' <span class="badge badge-blue">Default</span>' : "") + "</td><td><code>" + esc(v.columns.slice(0, 5).join(", ")) + '</code></td><td>' +
                   (v.fetchXml ? '<button class="tb-btn primary" data-run-view="' + idx + '">Run FetchXML</button>' : "") + "</td></tr>"
-                ).join("") + "</tbody></table></div>" +
+                ).join("") + "</tbody></table></div></div>" +
                 '<div style="border:1px solid #3c3c3c;border-radius:3px;overflow:hidden;background:#ffffff;color:#201f1e">' +
                   '<div style="background:#002050;color:#fff;padding:6px 12px;font-size:12px;font-weight:600;display:flex;justify-content:space-between"><span>Dynamics 365 · ' + esc(sol.apps[0]?.displayName || "Model-Driven App") + '</span><span style="opacity:0.8">UCI Form Preview</span></div>' +
                   '<div style="background:#f3f2f1;border-bottom:1px solid #e1dfdd;padding:5px 12px;font-size:11.5px;color:#323130;display:flex;gap:14px"><strong>+ New</strong><span>Save</span><span>Refresh</span><span>Delete</span></div>' +
@@ -395,8 +395,8 @@
             '<input class="vsc-input" id="pp-meta-q" style="max-width:340px" value="' + esc(st.metaFilter) + '" placeholder="Search tables (e.g. account, mserp_, myf_)…" />' +
             '<button class="tb-btn primary" type="submit">Load Live Tables</button>' +
           "</form>" +
-          '<div style="display:grid;grid-template-columns:280px 1fr;gap:12px">' +
-            '<div style="max-height:460px;overflow-y:auto;border:1px solid #3c3c3c">' +
+          '<div class="grid-master">' +
+            '<div class="fill-scroll" style="border:1px solid #3c3c3c">' +
               (!st.metaTables
                 ? '<div style="padding:10px;color:#8b8b8b">Click <strong>Load Live Tables</strong> to browse live Dataverse EntityDefinitions.</div>'
                 : !st.metaTables.ok
@@ -419,7 +419,7 @@
                   '</div>' +
                   '<div style="font-size:11.5px;color:#9e9e9e;margin-bottom:8px">PK: <code>' + esc(md.entity.primaryId) + '</code> · Primary Name: <code>' + esc(md.entity.primaryName) + '</code> · Ownership: ' + esc(md.entity.ownership) + ' · Audit: ' + (md.entity.auditEnabled ? "On" : "Off") + ' · ChangeTracking: ' + (md.entity.changeTracking ? "On" : "Off") + "</div>" +
                   '<div style="font-weight:600;color:#fff;margin-bottom:4px">Attributes (' + md.attributes.length + ')</div>' +
-                  '<div style="max-height:240px;overflow-y:auto;border:1px solid #3c3c3c;margin-bottom:10px"><table class="vsc-tbl"><thead><tr><th>Logical Name</th><th>Display Name</th><th>Type</th><th>Choices / Lookups</th></tr></thead><tbody>' +
+                  '<div class="tbl-wrap" style="max-height:clamp(220px,36vh,460px);overflow-y:auto;border:1px solid #3c3c3c;margin-bottom:10px"><table class="vsc-tbl"><thead><tr><th>Logical Name</th><th>Display Name</th><th>Type</th><th>Choices / Lookups</th></tr></thead><tbody>' +
                   md.attributes.slice(0, 120).map((a) =>
                     "<tr><td><code>" + esc(a.logicalName) + "</code>" + (a.isCustom ? ' <span class="badge badge-blue">C</span>' : "") + "</td><td>" + esc(a.displayName) + "</td><td>" + esc(a.type) + (a.required === "ApplicationRequired" ? " *" : "") + "</td><td>" +
                     (a.choices ? a.choices.options.slice(0, 5).map((o) => '<span class="badge">' + o.value + "=" + esc(o.label) + "</span>").join(" ") : "") +
@@ -427,7 +427,7 @@
                     (a.lookupTargets.length ? "→ <code>" + esc(a.lookupTargets.slice(0, 4).join(", ")) + "</code>" : "") +
                     "</td></tr>"
                   ).join("") + "</tbody></table></div>" +
-                  '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:11.5px">' +
+                  '<div class="grid-3" style="font-size:11.5px">' +
                     '<div><strong style="color:#fff">N:1 Lookups (' + md.manyToOne.length + ')</strong><div style="max-height:110px;overflow:auto">' + md.manyToOne.slice(0, 20).map((r) => '<div><code>' + esc(r.field) + "</code> → " + esc(r.target) + "</div>").join("") + "</div></div>" +
                     '<div><strong style="color:#fff">1:N Children (' + md.oneToMany.length + ')</strong><div style="max-height:110px;overflow:auto">' + md.oneToMany.slice(0, 20).map((r) => '<div>' + esc(r.target) + ".<code>" + esc(r.field) + "</code></div>").join("") + "</div></div>" +
                     '<div><strong style="color:#fff">N:N (' + md.manyToMany.length + ") · Keys (" + md.keys.length + ')</strong><div style="max-height:110px;overflow:auto">' +
@@ -456,10 +456,10 @@
           ? '<div style="color:#f14c4c">' + esc(tr.error) + "</div>"
           : tr.logs.length === 0
           ? '<div style="color:#8b8b8b">0 plug-in trace log rows returned. (Tip: Enable Plug-in Trace Log = Exception or All in PPAC Settings → Auditing/Administration if needed.)</div>'
-          : '<table class="vsc-tbl" style="margin-bottom:10px"><thead><tr><th>Time</th><th>Plug-in Type</th><th>Message / Entity</th><th>Mode</th><th>Depth</th><th>ms</th><th>Status</th></tr></thead><tbody>' +
+          : '<div class="tbl-wrap" style="margin-bottom:10px"><table class="vsc-tbl"><thead><tr><th>Time</th><th>Plug-in Type</th><th>Message / Entity</th><th>Mode</th><th>Depth</th><th>ms</th><th>Status</th></tr></thead><tbody>' +
             tr.logs.map((l) =>
               '<tr style="cursor:pointer" data-tr-id="' + esc(l.id) + '"><td>' + esc(l.createdOn.slice(0, 19).replace("T", " ")) + "</td><td><code>" + esc(l.typeName.slice(0, 48)) + "</code></td><td>" + esc(l.messageName) + " · <code>" + esc(l.entity) + "</code></td><td>" + esc(l.mode) + "</td><td>" + l.depth + "</td><td>" + l.durationMs + '</td><td><span class="badge ' + (l.hasError ? "badge-fail" : "badge-ok") + '">' + (l.hasError ? "ERROR" : "OK") + "</span></td></tr>"
-            ).join("") + "</tbody></table>" +
+            ).join("") + "</tbody></table></div>" +
             (sel
               ? '<div class="vsc-section" style="margin-bottom:0"><div class="vsc-sec-head"><span>Selected Trace: <code>' + esc(sel.typeName) + '</code> (Correlation: ' + esc(sel.correlationId) + ')</span>' +
                 '<button class="tb-btn primary" id="btn-ask-trace">Ask Chat to Debug</button></div><div class="vsc-sec-body">' +
@@ -484,14 +484,14 @@
           : !ly.ok
           ? '<div style="color:#f14c4c">' + esc(ly.error) + "</div>"
           : '<div style="margin-bottom:8px">Solution: <strong>' + esc(ly.selectedSolution?.friendlyName) + "</strong> (<code>" + esc(ly.selectedSolution?.uniqueName) + "</code> · " + (ly.selectedSolution?.totalComponents || 0) + ' total components) · Active Layer Warnings: <span class="badge ' + (ly.activeLayerWarnings.length ? "badge-fail" : "badge-ok") + '">' + ly.activeLayerWarnings.length + "</span></div>" +
-            '<table class="vsc-tbl"><thead><tr><th>Component</th><th>Type</th><th>Solution Layers (bottom → top)</th><th>Deps</th><th></th></tr></thead><tbody>' +
+            '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Component</th><th>Type</th><th>Solution Layers (bottom → top)</th><th>Deps</th><th></th></tr></thead><tbody>' +
             ly.components.map((c) =>
               "<tr><td><code>" + esc(c.name) + "</code></td><td>" + esc(c.typeLabel) + "</td><td>" +
               (c.layers.length ? c.layers.map((l) => '<span class="badge ' + (l.solution.toLowerCase() === "active" ? "badge-fail" : "badge-blue") + '">' + l.order + ": " + esc(l.solution) + "</span>").join(" → ") : '<span style="color:#8b8b8b">—</span>') +
               "</td><td>" + c.dependencyCount + "</td><td>" +
               (c.hasActiveLayer ? '<button class="tb-btn" style="border-color:#f14c4c" data-rm-layer="' + esc(c.objectId) + '" data-rm-type="' + esc(c.layerComponentName) + '">Remove Active Layer</button>' : "") +
               "</td></tr>"
-            ).join("") + "</tbody></table>") +
+            ).join("") + "</tbody></table></div>") +
         "</div></div>";
     }
 
@@ -507,15 +507,15 @@
           : !ec.ok
           ? '<div style="color:#f14c4c">' + esc(ec.error) + "</div>"
           : '<div style="font-weight:600;color:#fff;margin-bottom:6px">Environment Variables (' + ec.envVars.length + ')</div>' +
-            '<table class="vsc-tbl" style="margin-bottom:14px"><thead><tr><th>Schema Name</th><th>Type</th><th>Default</th><th>Live Current Value</th><th></th></tr></thead><tbody>' +
+            '<div class="tbl-wrap" style="margin-bottom:14px"><table class="vsc-tbl"><thead><tr><th>Schema Name</th><th>Type</th><th>Default</th><th>Live Current Value</th><th></th></tr></thead><tbody>' +
             ec.envVars.slice(0, 25).map((v, i) =>
               "<tr><td><code>" + esc(v.schemaName) + "</code>" + (v.managed ? "" : ' <span class="badge badge-teal">Unmanaged</span>') + "</td><td>" + esc(v.type) + "</td><td><code>" + esc(v.defaultValue) + '</code></td><td><input class="vsc-input" id="ev-val-' + i + '" value="' + esc(v.currentValue) + '" placeholder="(inherits default)" /></td><td><button class="tb-btn" data-save-ev="' + i + '">Save Live</button></td></tr>'
-            ).join("") + "</tbody></table>" +
+            ).join("") + "</tbody></table></div>" +
             '<div style="font-weight:600;color:#fff;margin-bottom:6px">Connection References (' + ec.connectionReferences.length + ')</div>' +
-            '<table class="vsc-tbl"><thead><tr><th>Logical Name</th><th>Connector</th><th>Status</th><th>Connection ID</th></tr></thead><tbody>' +
+            '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Logical Name</th><th>Connector</th><th>Status</th><th>Connection ID</th></tr></thead><tbody>' +
             ec.connectionReferences.slice(0, 30).map((c) =>
               "<tr><td><strong>" + esc(c.displayName) + "</strong><br><code>" + esc(c.logicalName) + "</code></td><td><code>" + esc(c.connector) + '</code></td><td><span class="badge ' + (c.connectionId ? "badge-ok" : "badge-fail") + '">' + esc(c.status) + "</span></td><td><code>" + esc(c.connectionId || "—") + "</code></td></tr>"
-            ).join("") + "</tbody></table>") +
+            ).join("") + "</tbody></table></div>") +
         "</div></div>";
     }
 
@@ -544,12 +544,12 @@
               ? '<textarea class="xpp-textarea" id="req-body" style="height:85px;border:1px solid #3c3c3c;margin-bottom:8px" spellcheck="false">' + esc(st.reqBody) + "</textarea>"
               : "") +
           "</form>" +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">' +
+          '<div class="grid-2" style="margin-top:8px">' +
             '<div><div style="font-weight:600;color:#fff;margin-bottom:4px">Live Response ' + (r ? '<span class="badge ' + (r.ok ? "badge-ok" : "badge-fail") + '">' + (r.status || "ERR") + " · " + (r.durationMs || 0) + "ms</span>" : "") + '</div>' +
-            '<div class="code-scroll" style="max-height:260px;border:1px solid #3c3c3c">' + esc(r ? (r.error ? r.error : typeof r.data === "string" ? r.data : JSON.stringify(r.data, null, 2)) : "Click Send Request to call the live UDE Dataverse Web API.") + "</div></div>" +
-            '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><strong style="color:#fff">Generated Client Code</strong><span style="display:flex;gap:4px">' +
+            '<div class="code-scroll split-code" style="border:1px solid #3c3c3c">' + esc(r ? (r.error ? r.error : typeof r.data === "string" ? r.data : JSON.stringify(r.data, null, 2)) : "Click Send Request to call the live UDE Dataverse Web API.") + "</div></div>" +
+            '<div><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:4px"><strong style="color:#fff">Generated Client Code</strong><span style="display:flex;gap:4px">' +
               [["js", "JS"], ["cs", "C#"], ["ps", "PowerShell"], ["curl", "curl"]].map(([k, lbl]) => '<button class="tb-btn' + (st.reqCodeLang === k ? " active" : "") + '" data-req-lang="' + k + '">' + lbl + "</button>").join("") +
-            '</span></div><div class="code-scroll" style="max-height:260px;border:1px solid #3c3c3c">' + esc(snippet) + "</div></div>" +
+            '</span></div><div class="code-scroll split-code" style="border:1px solid #3c3c3c">' + esc(snippet) + "</div></div>" +
           "</div>" +
         "</div></div>";
     }
@@ -655,8 +655,8 @@
               '<div class="pp-kpi purple"><div class="k-val">' + ad.agents.filter((a) => !a.managed).length + '</div><div class="k-lbl">Unmanaged Custom</div></div>' +
               '<div class="pp-kpi blue"><div class="k-val">' + ad.localWorkspaces.length + '</div><div class="k-lbl">Local Workspaces</div></div>' +
             '</div>' +
-            '<div style="display:grid;grid-template-columns:300px 1fr;gap:12px">' +
-              '<div style="max-height:420px;overflow:auto;border:1px solid #333"><table class="vsc-tbl"><thead><tr><th>Agent</th><th>State</th></tr></thead><tbody>' +
+            '<div class="grid-master">' +
+              '<div class="fill-scroll" style="border:1px solid #333"><table class="vsc-tbl"><thead><tr><th>Agent</th><th>State</th></tr></thead><tbody>' +
               ad.agents.map((a) =>
                 '<tr style="cursor:pointer' + (sel?.id === a.id ? ";background:#04395e" : "") + '" data-pick-agent="' + esc(a.id) + '"><td><strong>' + esc(a.name) + '</strong><br><code>' + esc(a.schemaName) + '</code></td><td><span class="badge ' + (a.state === "Active" ? "badge-ok" : "") + '">' + esc(a.state) + "</span></td></tr>"
               ).join("") + "</tbody></table></div>" +
@@ -694,19 +694,19 @@
         '<button class="tb-btn primary" id="btn-load-pages">Scan Pages &amp; Code Apps</button></div><div class="pp-card-body">' +
         (!pd
           ? '<div style="color:#8b8b8b">Click <strong>Scan Pages &amp; Code Apps</strong> to inspect live Power Pages websites, Web Roles, risky Global Write/Delete Table Permissions, and Power Apps Code Apps (<code>pac code list</code>).</div>'
-          : '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+          : '<div class="grid-2">' +
               '<div><div style="font-weight:600;color:#fff;margin-bottom:6px">Power Pages Websites (' + pd.sites.length + ') · Risky Global Perms: <span class="badge ' + (pd.riskyPermissionsCount ? "badge-fail" : "badge-ok") + '">' + pd.riskyPermissionsCount + '</span></div>' +
               (pd.sites.length
-                ? '<table class="vsc-tbl" style="margin-bottom:10px"><thead><tr><th>Website</th><th>Domain</th><th>State</th></tr></thead><tbody>' +
-                  pd.sites.map((s) => "<tr><td><strong>" + esc(s.name) + "</strong></td><td><code>" + esc(s.domain) + "</code></td><td>" + esc(s.state) + "</td></tr>").join("") + "</tbody></table>"
+                ? '<div class="tbl-wrap" style="margin-bottom:10px"><table class="vsc-tbl"><thead><tr><th>Website</th><th>Domain</th><th>State</th></tr></thead><tbody>' +
+                  pd.sites.map((s) => "<tr><td><strong>" + esc(s.name) + "</strong></td><td><code>" + esc(s.domain) + "</code></td><td>" + esc(s.state) + "</td></tr>").join("") + "</tbody></table></div>"
                 : '<div style="color:#8b8b8b;margin-bottom:10px">No Power Pages sites provisioned in this UDE.</div>') +
               (pd.tablePermissions.length
-                ? '<div style="font-weight:600;color:#fff;margin-bottom:4px">Table Permissions Audit (' + pd.tablePermissions.length + ')</div><table class="vsc-tbl"><thead><tr><th>Table</th><th>Scope</th><th>CRUD</th></tr></thead><tbody>' +
-                  pd.tablePermissions.slice(0, 25).map((p) => "<tr><td><code>" + esc(p.entity) + '</code>' + (p.risky ? ' <span class="badge badge-fail">RISK</span>' : "") + "</td><td>" + esc(p.scope) + "</td><td>" + [p.create ? "C" : "", p.read ? "R" : "", p.write ? "W" : "", p.del ? "D" : ""].filter(Boolean).join("/") + "</td></tr>").join("") + "</tbody></table>"
+                ? '<div style="font-weight:600;color:#fff;margin-bottom:4px">Table Permissions Audit (' + pd.tablePermissions.length + ')</div><div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Table</th><th>Scope</th><th>CRUD</th></tr></thead><tbody>' +
+                  pd.tablePermissions.slice(0, 25).map((p) => "<tr><td><code>" + esc(p.entity) + '</code>' + (p.risky ? ' <span class="badge badge-fail">RISK</span>' : "") + "</td><td>" + esc(p.scope) + "</td><td>" + [p.create ? "C" : "", p.read ? "R" : "", p.write ? "W" : "", p.del ? "D" : ""].filter(Boolean).join("/") + "</td></tr>").join("") + "</tbody></table></div>"
                 : "") +
               '</div>' +
               '<div><div style="font-weight:600;color:#fff;margin-bottom:6px">Power Apps Code Apps (<code>pac code list</code>)</div>' +
-              '<div class="code-scroll" style="max-height:280px;border:1px solid #333">' + esc(pd.codeAppsRaw) + "</div></div>" +
+              '<div class="code-scroll split-code" style="border:1px solid #333">' + esc(pd.codeAppsRaw) + "</div></div>" +
             '</div>') +
         "</div></div>";
     }
@@ -719,16 +719,16 @@
         '<button class="tb-btn primary" id="btn-load-connai">Refresh Live Catalog</button></div><div class="pp-card-body">' +
         (!ca
           ? '<div style="color:#8b8b8b">Click <strong>Refresh Live Catalog</strong> to inspect Custom &amp; MCP Connectors, AI Builder Custom Prompts, and Dataverse Power Fx low-code plug-ins.</div>'
-          : '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">' +
-              '<div><strong style="color:#fff">Custom Connectors (' + ca.connectors.length + ')</strong><table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>Connector</th><th>Ops</th></tr></thead><tbody>' +
+          : '<div class="grid-3">' +
+              '<div><strong style="color:#fff">Custom Connectors (' + ca.connectors.length + ')</strong><div class="tbl-wrap"><table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>Connector</th><th>Ops</th></tr></thead><tbody>' +
               (ca.connectors.length ? ca.connectors.map((c) => "<tr><td><strong>" + esc(c.displayName) + "</strong><br><code>" + esc(c.name) + "</code></td><td>" + c.operations + "</td></tr>").join("") : '<tr><td colspan="2" style="color:#8b8b8b">None</td></tr>') +
-              "</tbody></table></div>" +
-              '<div><strong style="color:#fff">AI Builder Prompts (' + ca.aiPrompts.length + ')</strong><table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>Prompt / Model</th><th>State</th></tr></thead><tbody>' +
+              "</tbody></table></div></div>" +
+              '<div><strong style="color:#fff">AI Builder Prompts (' + ca.aiPrompts.length + ')</strong><div class="tbl-wrap"><table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>Prompt / Model</th><th>State</th></tr></thead><tbody>' +
               (ca.aiPrompts.length ? ca.aiPrompts.slice(0, 20).map((a) => "<tr><td>" + esc(a.name) + '</td><td><span class="badge ' + (a.state === "Published" ? "badge-ok" : "") + '">' + esc(a.state) + "</span></td></tr>").join("") : '<tr><td colspan="2" style="color:#8b8b8b">None</td></tr>') +
-              "</tbody></table></div>" +
-              '<div><strong style="color:#fff">Power Fx Plug-ins (' + ca.powerFxPlugins.length + ')</strong><table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>Expression</th><th>Table</th></tr></thead><tbody>' +
+              "</tbody></table></div></div>" +
+              '<div><strong style="color:#fff">Power Fx Plug-ins (' + ca.powerFxPlugins.length + ')</strong><div class="tbl-wrap"><table class="vsc-tbl" style="margin-top:6px"><thead><tr><th>Expression</th><th>Table</th></tr></thead><tbody>' +
               (ca.powerFxPlugins.length ? ca.powerFxPlugins.slice(0, 20).map((f) => "<tr><td><code>" + esc(f.name) + "</code></td><td><code>" + esc(f.entity) + "</code></td></tr>").join("") : '<tr><td colspan="2" style="color:#8b8b8b">None</td></tr>') +
-              "</tbody></table></div>" +
+              "</tbody></table></div></div>" +
             '</div>') +
         "</div></div>";
     }
@@ -741,9 +741,9 @@
         '<button class="tb-btn primary" id="btn-load-gov">Refresh Governance &amp; Pipelines</button></div><div class="pp-card-body">' +
         (!gv
           ? '<div style="color:#8b8b8b">Click <strong>Refresh Governance &amp; Pipelines</strong> to query <code>pac pipeline list</code>, <code>pac governance list-rule-based-policies</code>, and <code>pac licensing list-storage-warnings</code>.</div>'
-          : '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
-              '<div><strong style="color:#fff">Power Platform Pipelines</strong><div class="code-scroll" style="max-height:170px;margin-top:4px;border:1px solid #333">' + esc(gv.pipelines?.raw || "") + "</div></div>" +
-              '<div><strong style="color:#fff">DLP Rule-Based Policies</strong><div class="code-scroll" style="max-height:170px;margin-top:4px;border:1px solid #333">' + esc(gv.dlpPolicies?.raw || "") + "</div></div>" +
+          : '<div class="grid-2">' +
+              '<div><strong style="color:#fff">Power Platform Pipelines</strong><div class="code-scroll split-code" style="margin-top:4px;border:1px solid #333">' + esc(gv.pipelines?.raw || "") + "</div></div>" +
+              '<div><strong style="color:#fff">DLP Rule-Based Policies</strong><div class="code-scroll split-code" style="margin-top:4px;border:1px solid #333">' + esc(gv.dlpPolicies?.raw || "") + "</div></div>" +
             '</div>' +
             '<div style="margin-top:10px"><strong style="color:#fff">Storage &amp; Capacity Warnings</strong><div class="code-scroll" style="max-height:120px;margin-top:4px;border:1px solid #333">' + esc(gv.storageWarnings?.raw || "") + "</div></div>") +
         '</div></div>' +
@@ -755,8 +755,8 @@
             '<button class="tb-btn primary" type="submit">Export Seed JSON</button>' +
           "</form>" +
           (gv?.seedFiles?.length
-            ? '<table class="vsc-tbl"><thead><tr><th>Seed File</th><th>Entity Set</th><th>Records</th><th></th></tr></thead><tbody>' +
-              gv.seedFiles.map((sf) => "<tr><td><code>" + esc(sf.relativePath) + "</code></td><td><code>" + esc(sf.entitySet) + "</code></td><td>" + sf.recordCount + '</td><td><button class="tb-btn" data-upsert-seed="' + esc(sf.fileName) + '">Upsert to UDE</button></td></tr>').join("") + "</tbody></table>"
+            ? '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Seed File</th><th>Entity Set</th><th>Records</th><th></th></tr></thead><tbody>' +
+              gv.seedFiles.map((sf) => "<tr><td><code>" + esc(sf.relativePath) + "</code></td><td><code>" + esc(sf.entitySet) + "</code></td><td>" + sf.recordCount + '</td><td><button class="tb-btn" data-upsert-seed="' + esc(sf.fileName) + '">Upsert to UDE</button></td></tr>').join("") + "</tbody></table></div>"
             : '<div style="color:#8b8b8b">No <code>*.seed.json</code> files under <code>src/power-platform/seed-data/</code> yet.</div>') +
         "</div></div>";
     }
@@ -771,14 +771,14 @@
         (!rw
           ? '<div style="color:#8b8b8b">Click <strong>Scan Ribbons &amp; Web Resources</strong> to inspect unpacked <code>RibbonDiff.xml</code> buttons/rules and compare local vs. live Dataverse Web Resources.</div>'
           : '<div style="font-weight:600;color:#fff;margin-bottom:4px">Unpacked Entity RibbonDiff.xml (' + rw.ribbons.length + ')</div>' +
-            '<table class="vsc-tbl" style="margin-bottom:12px"><thead><tr><th>Entity</th><th>Custom Actions</th><th>Commands</th><th>Enable / Display Rules</th><th>File</th></tr></thead><tbody>' +
+            '<div class="tbl-wrap" style="margin-bottom:12px"><table class="vsc-tbl"><thead><tr><th>Entity</th><th>Custom Actions</th><th>Commands</th><th>Enable / Display Rules</th><th>File</th></tr></thead><tbody>' +
             rw.ribbons.map((r) => "<tr><td><code>" + esc(r.entity) + "</code></td><td>" + (r.customActions.length ? r.customActions.map(esc).join(", ") : '<span style="color:#8b8b8b">Default</span>') + "</td><td>" + r.commands.length + "</td><td>" + r.enableRules.length + " / " + r.displayRules.length + "</td><td><code>" + esc(r.relativePath) + "</code></td></tr>").join("") +
-            '</tbody></table>' +
+            '</tbody></table></div>' +
             '<div style="font-weight:600;color:#fff;margin-bottom:4px">Live Unmanaged Web Resources (' + rw.liveWebResources.length + ") · Local Repo Files (" + rw.localWebRes.length + ')</div>' +
             (rw.liveError ? '<div style="color:#dcdcaa;font-size:11.5px;margin-bottom:6px">Live query note: ' + esc(rw.liveError) + "</div>" : "") +
-            '<table class="vsc-tbl"><thead><tr><th>Name</th><th>Type</th><th>In Repo?</th><th>Modified</th></tr></thead><tbody>' +
+            '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Name</th><th>Type</th><th>In Repo?</th><th>Modified</th></tr></thead><tbody>' +
             rw.liveWebResources.slice(0, 25).map((w) => "<tr><td><code>" + esc(w.name) + "</code></td><td>" + esc(w.type) + '</td><td><span class="badge ' + (w.inRepo ? "badge-ok" : "") + '">' + (w.inRepo ? "Synced" : "Live Only") + "</span></td><td>" + esc((w.modifiedOn || "").slice(0, 10)) + "</td></tr>").join("") +
-            "</tbody></table>") +
+            "</tbody></table></div>") +
         "</div></div>";
     }
 
@@ -817,9 +817,9 @@
         (!tr
           ? '<div style="color:#8b8b8b">Click <strong>Scan Labels</strong> to inspect all unpacked Dataverse <code>LocalizedName</code>, <code>Description</code>, and form <code>label</code> entries by LCID.</div>'
           : '<div style="margin-bottom:8px">LCIDs detected: ' + tr.lcids.map((l) => '<span class="badge badge-blue">' + esc(l) + "</span>").join(" ") + " · Showing " + filtered.length + " of " + tr.count + "</div>" +
-            '<table class="vsc-tbl"><thead><tr><th>LCID</th><th>Tag</th><th>Localized Text</th><th>Solution XML File</th></tr></thead><tbody>' +
+            '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>LCID</th><th>Tag</th><th>Localized Text</th><th>Solution XML File</th></tr></thead><tbody>' +
             filtered.slice(0, 120).map((r) => "<tr><td><span class='badge'>" + esc(r.lcid) + "</span></td><td>" + esc(r.tag) + "</td><td><strong>" + esc(r.text) + "</strong></td><td><code>" + esc(r.file) + "</code></td></tr>").join("") +
-            "</tbody></table>") +
+            "</tbody></table></div>") +
         "</div></div>";
     }
 
@@ -831,7 +831,7 @@
         '<button class="tb-btn primary" id="btn-load-procode">Scan Workspace</button></div><div class="vsc-sec-body">' +
         (!pc
           ? '<div style="color:#8b8b8b">Click <strong>Scan Workspace</strong> to discover PCF manifests, unpacked Canvas App YAML screens, and Generative Page TSX components under <code>src/power-platform/</code>.</div>'
-          : '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">' +
+          : '<div class="grid-3">' +
               '<div><strong style="color:#fff">PCF Controls (' + pc.pcfControls.length + ')</strong>' +
                 (pc.pcfControls.length ? pc.pcfControls.map((c) => '<div style="margin-top:6px;padding:6px;border:1px solid #3c3c3c"><code>' + esc(c.namespace + "." + c.constructor) + "</code> v" + esc(c.version) + "<br><small>" + c.properties.map((p) => esc(p.name + ":" + p.type)).join(", ") + "</small></div>").join("") : '<div style="color:#8b8b8b;margin-top:6px">None yet. Use the upstream <code>pcf</code> skill to scaffold one.</div>') +
               "</div>" +
@@ -855,19 +855,19 @@
           ? '<div style="color:#8b8b8b">Click <strong>Refresh Live Dataverse</strong> to inspect Solutions, Plug-in Assemblies/Packages/Steps, Custom APIs, Cloud Flows, Web Resources, and Enabled Virtual Entities.</div>'
           : !ex.ok
           ? '<div style="color:#f14c4c">' + esc(ex.error) + "</div>"
-          : '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div>' +
+          : '<div class="grid-2"><div>' +
               '<div style="font-weight:600;color:#fff;margin-bottom:4px">Enabled F&amp;O Virtual Entities (' + ex.virtualEntities.length + ')</div>' +
-              '<table class="vsc-tbl"><thead><tr><th>Physical F&amp;O Entity</th><th>Dataverse Logical Name</th></tr></thead><tbody>' + ex.virtualEntities.slice(0, 15).map((v) => "<tr><td><code>" + esc(v.physicalName) + "</code></td><td><code>" + esc(v.logicalName) + "</code></td></tr>").join("") + "</tbody></table>" +
+              '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Physical F&amp;O Entity</th><th>Dataverse Logical Name</th></tr></thead><tbody>' + ex.virtualEntities.slice(0, 15).map((v) => "<tr><td><code>" + esc(v.physicalName) + "</code></td><td><code>" + esc(v.logicalName) + "</code></td></tr>").join("") + "</tbody></table></div>" +
               '<div style="font-weight:600;color:#fff;margin:10px 0 4px">Dataverse Solutions (' + ex.solutions.length + ')</div>' +
-              '<table class="vsc-tbl"><thead><tr><th>Solution</th><th>Ver</th><th>Type</th></tr></thead><tbody>' + ex.solutions.slice(0, 15).map((s) => "<tr><td><strong>" + esc(s.friendlyName) + "</strong> <code>" + esc(s.uniqueName) + "</code></td><td>" + esc(s.version) + '</td><td><span class="badge ' + (s.managed ? "" : "badge-teal") + '">' + (s.managed ? "Managed" : "Unmanaged") + "</span></td></tr>").join("") + "</tbody></table>" +
+              '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Solution</th><th>Ver</th><th>Type</th></tr></thead><tbody>' + ex.solutions.slice(0, 15).map((s) => "<tr><td><strong>" + esc(s.friendlyName) + "</strong> <code>" + esc(s.uniqueName) + "</code></td><td>" + esc(s.version) + '</td><td><span class="badge ' + (s.managed ? "" : "badge-teal") + '">' + (s.managed ? "Managed" : "Unmanaged") + "</span></td></tr>").join("") + "</tbody></table></div>" +
               '<div style="font-weight:600;color:#fff;margin:10px 0 4px">Cloud Flows (' + ex.cloudFlows.length + ')</div>' +
-              '<table class="vsc-tbl"><thead><tr><th>Flow</th><th>State</th></tr></thead><tbody>' + ex.cloudFlows.slice(0, 12).map((f) => "<tr><td>" + esc(f.name) + '</td><td><span class="badge ' + (f.state === "Activated" ? "badge-ok" : "") + '">' + esc(f.state) + "</span></td></tr>").join("") + "</tbody></table></div>" +
+              '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Flow</th><th>State</th></tr></thead><tbody>' + ex.cloudFlows.slice(0, 12).map((f) => "<tr><td>" + esc(f.name) + '</td><td><span class="badge ' + (f.state === "Activated" ? "badge-ok" : "") + '">' + esc(f.state) + "</span></td></tr>").join("") + "</tbody></table></div></div>" +
             '<div><div style="font-weight:600;color:#fff;margin-bottom:4px">Plug-in Assemblies (' + ex.pluginAssemblies.length + ") &amp; Packages (" + ex.pluginPackages.length + ')</div>' +
-              '<table class="vsc-tbl"><thead><tr><th>Assembly / Package</th><th>Ver</th><th>Mode</th></tr></thead><tbody>' + ex.pluginAssemblies.slice(0, 12).map((a) => "<tr><td><code>" + esc(a.name) + "</code></td><td>" + esc(a.version) + "</td><td>" + esc(a.isolationMode) + "</td></tr>").join("") + "</tbody></table>" +
+              '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Assembly / Package</th><th>Ver</th><th>Mode</th></tr></thead><tbody>' + ex.pluginAssemblies.slice(0, 12).map((a) => "<tr><td><code>" + esc(a.name) + "</code></td><td>" + esc(a.version) + "</td><td>" + esc(a.isolationMode) + "</td></tr>").join("") + "</tbody></table></div>" +
               '<div style="font-weight:600;color:#fff;margin:10px 0 4px">Plug-in Steps (' + ex.pluginSteps.length + ')</div>' +
-              '<table class="vsc-tbl"><thead><tr><th>Step</th><th>Stage</th><th>Mode</th></tr></thead><tbody>' + ex.pluginSteps.slice(0, 12).map((x) => "<tr><td><code>" + esc(x.name.slice(0, 44)) + "</code></td><td>" + esc(x.stage) + "</td><td>" + esc(x.mode) + "</td></tr>").join("") + "</tbody></table>" +
+              '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Step</th><th>Stage</th><th>Mode</th></tr></thead><tbody>' + ex.pluginSteps.slice(0, 12).map((x) => "<tr><td><code>" + esc(x.name.slice(0, 44)) + "</code></td><td>" + esc(x.stage) + "</td><td>" + esc(x.mode) + "</td></tr>").join("") + "</tbody></table></div>" +
               '<div style="font-weight:600;color:#fff;margin:10px 0 4px">Custom APIs (' + ex.customApis.length + ')</div>' +
-              '<table class="vsc-tbl"><thead><tr><th>Custom API</th><th>Kind</th><th>Binding</th></tr></thead><tbody>' + ex.customApis.slice(0, 10).map((c) => "<tr><td><code>" + esc(c.uniqueName) + "</code></td><td>" + esc(c.kind) + "</td><td>" + esc(c.bindingType) + "</td></tr>").join("") + "</tbody></table></div></div>") +
+              '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Custom API</th><th>Kind</th><th>Binding</th></tr></thead><tbody>' + ex.customApis.slice(0, 10).map((c) => "<tr><td><code>" + esc(c.uniqueName) + "</code></td><td>" + esc(c.kind) + "</td><td>" + esc(c.bindingType) + "</td></tr>").join("") + "</tbody></table></div></div></div>") +
         "</div></div>";
     } else if (st.ppSubTab === "auth") {
       const ae = st.authEnvs;
@@ -1657,7 +1657,7 @@
       '<div class="panel-scroll">' +
         '<div class="pp-card"><div class="pp-card-head"><span>AxSkill Properties &amp; Agent Skills Linter (<code>' + esc(el.relativePath) + '</code>)</span><span class="badge badge-teal">' + esc(el.modelName) + '</span></div>' +
         '<div class="pp-card-body">' +
-          '<div style="display:grid;grid-template-columns:220px 1fr;gap:8px;margin-bottom:10px">' +
+          '<div class="grid-master" style="margin-bottom:10px">' +
             '<div><label style="font-size:11px;color:#9e9e9e">Runtime Name (kebab-case)</label><input class="vsc-input" id="sk-name" value="' + esc(p.skillName || "") + '" /></div>' +
             '<div><label style="font-size:11px;color:#9e9e9e">Trigger &amp; Negative-Trigger Description</label><input class="vsc-input" id="sk-desc" value="' + esc(p.description || "") + '" /></div>' +
           '</div>' +
@@ -1665,9 +1665,9 @@
             lint.checks.map((c) => '<span class="badge ' + (c.status === "pass" ? "badge-ok" : c.status === "warn" ? "badge-warn" : "badge-fail") + '" title="' + esc(c.message) + '">' + (c.status === "pass" ? "✓ " : "! ") + esc(c.id) + "</span>").join("") +
             (p.resources?.length ? '<span class="badge badge-blue">Resources: ' + esc(p.resources.join(", ")) + '</span>' : "") +
           '</div>' +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
-            '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:4px">SKILL.md (Markdown — start at ##)</div><textarea class="xpp-textarea" id="sk-md" style="height:340px;border:1px solid #3c3c3c" spellcheck="false">' + esc(p.markdown || "") + '</textarea></div>' +
-            '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:4px">Live Rendered Preview</div><div id="sk-prev" style="height:340px;overflow:auto;border:1px solid #3c3c3c;padding:10px 12px;background:#1e1e1e;font-size:12px;line-height:1.5">' + renderSimpleMd(p.markdown || "") + '</div></div>' +
+          '<div class="grid-2">' +
+            '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:4px">SKILL.md (Markdown — start at ##)</div><textarea class="xpp-textarea skill-split-pane" id="sk-md" style="border:1px solid #3c3c3c" spellcheck="false">' + esc(p.markdown || "") + '</textarea></div>' +
+            '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:4px">Live Rendered Preview</div><div id="sk-prev" class="skill-split-pane" style="overflow:auto;border:1px solid #3c3c3c;padding:10px 12px;background:#1e1e1e;font-size:12px;line-height:1.5">' + renderSimpleMd(p.markdown || "") + '</div></div>' +
           '</div>' +
         '</div></div>' +
       '</div>';
@@ -1726,30 +1726,30 @@
             '</div>' +
             '<div class="pp-card"><div class="pp-card-head"><span>Entity &amp; Form AI Description Coverage (<code>[McpAiDescriptionProviderAttribute]</code> · Limits: 1,500 / 500 chars)</span></div><div class="pp-card-body">' +
               (d.coverage.length
-                ? '<table class="vsc-tbl"><thead><tr><th>Custom Element</th><th>Base Entity / Form</th><th>Status</th><th>Chars</th><th></th></tr></thead><tbody>' +
+                ? '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Custom Element</th><th>Base Entity / Form</th><th>Status</th><th>Chars</th><th></th></tr></thead><tbody>' +
                   d.coverage.map((c) => {
                     const kind = c.axType.includes("Form") ? "Form" : "DataEntity";
                     return "<tr><td><code>" + esc(c.name) + "</code></td><td><code>" + esc(c.baseName) + '</code></td><td><span class="badge ' + (c.hasAiDescription ? "badge-ok" : "badge-warn") + '">' + (c.hasAiDescription ? "AI Ready (" + c.fieldCount + " fields)" : "Missing AI Desc") + "</span></td><td>" + c.topChars + " / 1500</td><td>" +
                       (!c.hasAiDescription ? '<button class="tb-btn primary" data-scaf-aid="' + esc(c.baseName) + '" data-scaf-kind="' + kind + '">+ Scaffold AI Desc</button>' : '<span style="color:#73c991">✓</span>') +
                       "</td></tr>";
-                  }).join("") + "</tbody></table>"
+                  }).join("") + "</tbody></table></div>"
                 : '<div style="color:#8b8b8b">No custom Data Entities or Forms found in <code>src/xpp/Metadata</code> yet.</div>') +
             '</div></div>' +
             '<div class="pp-card"><div class="pp-card-head"><span>Create New Built-in F&amp;O Business Skill (<code>AxSkills\\&lt;Name&gt;\\SKILL.md</code>)</span><span class="badge badge-teal">Ships in X++ Package</span></div><div class="pp-card-body">' +
               '<form id="fno-new-skill" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
                 '<input class="vsc-input" id="nsk-el" style="max-width:210px" placeholder="AOT Name (e.g. CustHoldReviewSkill)" required />' +
                 '<input class="vsc-input" id="nsk-name" style="max-width:190px" placeholder="Runtime name (e.g. cust-hold-review)" required />' +
-                '<input class="vsc-input" id="nsk-desc" style="flex:1;min-width:240px" placeholder="Description with triggers + Do NOT use for..." required />' +
+                '<input class="vsc-input" id="nsk-desc" style="flex:1;min-width:200px" placeholder="Description with triggers + Do NOT use for..." required />' +
                 '<button class="tb-btn primary" type="submit">+ Create AxSkill</button>' +
               '</form>' +
             '</div></div>' +
             '<div class="pp-card"><div class="pp-card-head"><span>Live UDE Business Skills Catalog (<code>/data/McpBusinessSkills</code> OData)</span><span class="badge ' + (d.liveOk ? "badge-ok" : "badge-warn") + '">' + (d.liveOk ? d.liveSkills.length + " live" : "Feature / Auth Note") + '</span></div><div class="pp-card-body">' +
               (d.liveOk
                 ? (d.liveSkills.length
-                    ? '<table class="vsc-tbl"><thead><tr><th>Skill Name</th><th>Source</th><th>Description</th><th></th></tr></thead><tbody>' +
+                    ? '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Skill Name</th><th>Source</th><th>Description</th><th></th></tr></thead><tbody>' +
                       d.liveSkills.map((s, idx) =>
                         "<tr><td><code>" + esc(s.name) + '</code></td><td><span class="badge ' + (s.modifiedDrift ? "badge-fail" : "badge-teal") + '">' + esc(s.source) + "</span></td><td>" + esc(s.description.slice(0, 140)) + '</td><td><button class="tb-btn" data-test-sk="' + idx + '">Test in Chat</button></td></tr>'
-                      ).join("") + "</tbody></table>"
+                      ).join("") + "</tbody></table></div>"
                     : '<div style="color:#8b8b8b">0 skills currently synced in <code>McpBusinessSkills</code> on this UDE.</div>')
                 : '<div style="color:#dcdcaa;font-size:12px">' + esc(d.liveError) + "</div>") +
             '</div></div>') +

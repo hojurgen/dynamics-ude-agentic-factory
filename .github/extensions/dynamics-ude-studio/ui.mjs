@@ -93,19 +93,23 @@ export function renderStudioHtml() {
 
   /* Left Application Explorer (AOT) Sidebar */
   .aot-side {
-    width: 245px; min-width: 190px; max-width: 340px; flex-shrink: 0;
+    width: clamp(220px, 22vw, 265px); min-width: 215px; max-width: 320px; flex-shrink: 0;
     background: var(--vsc-side);
     border-right: 1px solid var(--vsc-border);
-    display: flex; flex-direction: column; min-height: 0;
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
   }
   .aot-side.hidden { display: none; }
   .side-titlebar {
-    height: 32px; padding: 0 10px;
+    height: 32px; padding: 0 8px; gap: 4px; overflow: hidden; flex-shrink: 0;
     display: flex; align-items: center; justify-content: space-between;
     font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
     color: #bbbbbb; border-bottom: 1px solid var(--vsc-border-subtle);
   }
-  .side-tools { display: flex; gap: 2px; }
+  .side-titlebar > span {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1;
+  }
+  .side-tools { display: flex; gap: 1px; flex-shrink: 0; }
+  .side-tools .icon-btn { height: 22px; min-width: 20px; padding: 0 4px; font-size: 11px; }
   .icon-btn {
     background: transparent; border: 1px solid transparent; border-radius: 4px;
     color: var(--vsc-text); cursor: pointer;
@@ -133,6 +137,7 @@ export function renderStudioHtml() {
     color: var(--vsc-text); cursor: pointer; text-align: left;
     height: 22px; padding: 0 8px; font-size: 12.2px;
     display: flex; align-items: center; gap: 5px; white-space: nowrap;
+    content-visibility: auto; contain-intrinsic-size: 22px;
   }
   .tree-row:hover { background: var(--vsc-hover); }
   .tree-row.selected {
@@ -144,33 +149,36 @@ export function renderStudioHtml() {
   .tree-row .lbl { overflow: hidden; text-overflow: ellipsis; flex: 1; }
   .tree-row .meta { color: var(--vsc-muted); font-size: 11px; margin-left: auto; }
 
-  /* Center-Right Editor / Designer Area */
+  /* Center-Right Editor / Designer Area (CSS Container Query root) */
   .editor-area {
     flex: 1; min-width: 0; min-height: 0;
     display: flex; flex-direction: column; background: var(--vsc-bg);
+    container-type: inline-size; container-name: editor;
   }
 
-  /* Authentic F&O Studio Tab Bar (CustTable.MYFExtension [Form Extension] x   |   </> Form Layout Open) */
+  /* Authentic F&O Studio Tab Bar */
   .editor-tabbar {
-    height: 34px; background: var(--vsc-side);
+    min-height: 34px; background: var(--vsc-side);
     border-bottom: 1px solid var(--vsc-border);
     display: flex; align-items: stretch; justify-content: space-between;
-    overflow: hidden;
+    overflow: hidden; flex-shrink: 0;
   }
-  .editor-tabs { display: flex; align-items: stretch; min-width: 0; overflow: hidden; }
+  .editor-tabs { display: flex; align-items: stretch; min-width: 0; flex: 1 1 auto; overflow: hidden; }
   .ed-tab {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 0 10px; background: var(--vsc-tab-bg);
     border-right: 1px solid var(--vsc-border);
     border-top: 1px solid var(--vsc-blue);
     color: var(--vsc-text-bright); font-size: 12px; font-weight: 400;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 100%;
   }
   .ed-tab svg { width: 14px; height: 14px; flex-shrink: 0; }
   .ed-tab span { overflow: hidden; text-overflow: ellipsis; }
   .editor-toolbar {
-    display: flex; align-items: center; gap: 3px; padding: 0 6px; flex-shrink: 0;
+    display: flex; align-items: center; gap: 3px; padding: 0 6px;
+    flex-shrink: 1; min-width: 0; overflow-x: auto; scrollbar-width: none;
   }
+  .editor-toolbar::-webkit-scrollbar { display: none; }
   .tb-btn {
     background: transparent; border: 1px solid transparent; border-radius: 3px;
     color: var(--vsc-text); cursor: pointer; height: 24px; padding: 0 6px;
@@ -340,21 +348,50 @@ export function renderStudioHtml() {
   .attr { color: #dcdcaa; }
 
   /* Full-view secondary tabs (Ref, Labels, Power Platform, Build) in native VS Code style */
-  .panel-scroll { flex: 1; overflow-y: auto; padding: 12px 14px; }
+  .panel-scroll {
+    flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+    padding: 12px 14px; contain: layout style;
+  }
   .vsc-section {
     border: 1px solid var(--vsc-border); background: var(--vsc-side);
-    margin-bottom: 12px;
+    margin-bottom: 12px; min-width: 0;
   }
   .vsc-sec-head {
     padding: 6px 10px; background: #2d2d2d; border-bottom: 1px solid var(--vsc-border);
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     font-weight: 600; color: var(--vsc-text-bright); font-size: 12px;
   }
-  .vsc-sec-body { padding: 10px; }
+  .vsc-sec-body { padding: 10px; min-width: 0; }
+  .tbl-wrap { width: 100%; max-width: 100%; overflow-x: auto; }
   table.vsc-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.vsc-tbl tbody tr { content-visibility: auto; contain-intrinsic-size: 28px; }
   table.vsc-tbl th, table.vsc-tbl td {
     text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--vsc-border-subtle);
     vertical-align: top;
+  }
+
+  /* Container-Query Responsive Grids & Dynamic Viewport Scroll Heights */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .grid-master { display: grid; grid-template-columns: minmax(210px, 275px) minmax(0, 1fr); gap: 12px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; align-items: end; }
+  .grid-2 > *, .grid-3 > *, .grid-master > *, .form-grid > * { min-width: 0; }
+  .fill-scroll { max-height: clamp(260px, 56vh, 760px); overflow: auto; }
+  .split-code { max-height: clamp(240px, 48vh, 660px); overflow: auto; }
+  .skill-split-pane { height: clamp(280px, 52vh, 700px); }
+
+  @container editor (max-width: 880px) {
+    .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container editor (max-width: 720px) {
+    .grid-2 { grid-template-columns: minmax(0, 1fr); }
+    .grid-master { grid-template-columns: minmax(0, 1fr); }
+  }
+  @container editor (max-width: 600px) {
+    .grid-3 { grid-template-columns: minmax(0, 1fr); }
+    .designer-top { flex-direction: column; }
+    .struct-pane { width: 100%; min-width: 0; max-height: 44%; border-right: none; border-bottom: 1px solid var(--vsc-border); }
+    .prop-pane { min-width: 0; }
   }
   table.vsc-tbl th { color: #9e9e9e; font-weight: 600; background: #252526; font-size: 11.2px; }
   table.vsc-tbl tr:hover td { background: var(--vsc-hover); }
@@ -372,10 +409,10 @@ export function renderStudioHtml() {
 
   /* Contextual Power Platform Explorer Sidebar & Polished Studio Cards */
   .pp-side {
-    width: 245px; min-width: 195px; max-width: 340px; flex-shrink: 0;
+    width: clamp(220px, 22vw, 265px); min-width: 215px; max-width: 320px; flex-shrink: 0;
     background: var(--vsc-side);
     border-right: 1px solid var(--vsc-border);
-    display: flex; flex-direction: column; min-height: 0;
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
   }
   .pp-side.hidden { display: none; }
   .pp-sec-label {
@@ -387,6 +424,7 @@ export function renderStudioHtml() {
     background: transparent; color: var(--vsc-text); cursor: pointer; text-align: left;
     height: 26px; padding: 0 10px; font-size: 12.2px;
     display: flex; align-items: center; gap: 7px; white-space: nowrap;
+    content-visibility: auto; contain-intrinsic-size: 26px;
   }
   .pp-nav-row:hover { background: var(--vsc-hover); color: #fff; }
   .pp-nav-row.active {
@@ -414,14 +452,14 @@ export function renderStudioHtml() {
   .pp-kpi .k-lbl { font-size: 10.5px; color: #9e9e9e; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.03em; }
   .pp-card {
     border: 1px solid #333333; border-radius: 5px; background: #252526;
-    margin-bottom: 12px; overflow: hidden;
+    margin-bottom: 12px; overflow: hidden; min-width: 0;
   }
   .pp-card-head {
     padding: 8px 12px; background: #2b2b2d; border-bottom: 1px solid #333333;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     font-weight: 600; color: #ffffff; font-size: 12.2px;
   }
-  .pp-card-body { padding: 12px; }
+  .pp-card-body { padding: 12px; min-width: 0; }
   .pp-hero-sub { font-size: 11.5px; color: #9e9e9e; margin-bottom: 10px; }
 
   /* Morning Doctor Visual Dashboard & VS Code Native Git Graph (Full-Height Responsive Flex) */
@@ -527,10 +565,11 @@ export function renderStudioHtml() {
   /* Authentic VS Code Blue Status Bar */
   .vsc-statusbar {
     height: 22px; padding: 0 10px; flex-shrink: 0;
-    background: #007acc; color: #ffffff;
+    background: #007acc; color: #ffffff; overflow: hidden;
     font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
-  .vsc-statusbar .sb-group { display: flex; align-items: center; gap: 12px; }
+  .vsc-statusbar .sb-group { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
+  #status-left, #status-right { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 </head>
 <body>

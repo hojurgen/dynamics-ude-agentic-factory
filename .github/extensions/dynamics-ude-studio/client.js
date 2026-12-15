@@ -200,7 +200,7 @@
   let ppAuthEnvs = null;
   let ppFetchXmlState = {
     entitySet: "myf_sampleitems",
-    fetchXml: "<fetch top='25'><entity name='account'><attribute name='name'/><attribute name='accountnumber'/></entity></fetch>",
+    fetchXml: "<fetch top='25'><entity name='account'><attribute name='myf_name'/><attribute name='myf_customeraccount'/><attribute name='myf_observedtier'/><attribute name='myf_visitdate'/></entity></fetch>",
     result: null,
   };
   let ppLastAlmOp = null;
@@ -208,6 +208,24 @@
 
   const aotTreeEl = document.getElementById("aot-tree");
   const aotSidebarEl = document.getElementById("aot-sidebar");
+  const ppSidebarEl = document.getElementById("pp-sidebar");
+  let sidebarCollapsed = false;
+
+  function syncContextualSidebar() {
+    const tab = data?.state?.tab || "aot";
+    if (sidebarCollapsed || tab === "cockpit") {
+      aotSidebarEl.classList.add("hidden");
+      ppSidebarEl?.classList.add("hidden");
+      return;
+    }
+    if (tab === "power_platform") {
+      aotSidebarEl.classList.add("hidden");
+      ppSidebarEl?.classList.remove("hidden");
+    } else {
+      ppSidebarEl?.classList.add("hidden");
+      aotSidebarEl.classList.remove("hidden");
+    }
+  }
   const aotFilterEl = document.getElementById("aot-filter");
   const editorEl = document.getElementById("editor-area");
   const statusLeft = document.getElementById("status-left");
@@ -894,6 +912,7 @@
 
   function renderMainArea() {
     if (!data) return;
+    syncContextualSidebar();
     const tab = data.state.tab || "aot";
     if (tab === "cockpit" && window.UdeStudioPP) {
       window.UdeStudioPP.renderCockpitTab({
@@ -2009,8 +2028,10 @@
     b.addEventListener("click", () => patchState({ tab: b.dataset.tab }));
   });
   document.getElementById("btn-toggle-side").addEventListener("click", () => {
-    aotSidebarEl.classList.toggle("hidden");
+    sidebarCollapsed = !sidebarCollapsed;
+    syncContextualSidebar();
   });
+  document.getElementById("btn-pp-refresh")?.addEventListener("click", () => loadAll(false));
   document.getElementById("btn-vm-model").addEventListener("click", () => patchState({ viewMode: "model" }));
   document.getElementById("btn-vm-classic").addEventListener("click", () => patchState({ viewMode: "classic" }));
   document.getElementById("btn-refresh").addEventListener("click", () => loadAll(false));

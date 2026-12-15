@@ -354,6 +354,62 @@ export function renderStudioHtml() {
   .badge-fail { background: rgba(241,76,76,0.2); color: var(--vsc-err); }
   .badge-blue { background: rgba(55,148,255,0.2); color: var(--vsc-link); }
   .badge-teal { background: rgba(78,201,176,0.18); color: var(--vsc-green); }
+  .badge-purple { background: rgba(197,134,192,0.18); color: var(--vsc-purple); }
+  .badge-warn { background: rgba(204,167,0,0.2); color: var(--vsc-warn); }
+
+  /* Contextual Power Platform Explorer Sidebar & Polished Studio Cards */
+  .pp-side {
+    width: 245px; min-width: 195px; max-width: 340px; flex-shrink: 0;
+    background: var(--vsc-side);
+    border-right: 1px solid var(--vsc-border);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .pp-side.hidden { display: none; }
+  .pp-sec-label {
+    padding: 9px 10px 4px; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase; color: #8c8c8c;
+  }
+  .pp-nav-row {
+    width: 100%; border: 1px solid transparent; border-left: 2px solid transparent;
+    background: transparent; color: var(--vsc-text); cursor: pointer; text-align: left;
+    height: 26px; padding: 0 10px; font-size: 12.2px;
+    display: flex; align-items: center; gap: 7px; white-space: nowrap;
+  }
+  .pp-nav-row:hover { background: var(--vsc-hover); color: #fff; }
+  .pp-nav-row.active {
+    background: rgba(78, 201, 176, 0.14);
+    border-left-color: #4ec9b0;
+    color: #ffffff; font-weight: 600;
+  }
+  .pp-nav-row .pp-ico { width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .pp-nav-row .pp-ico svg { width: 14px; height: 14px; }
+  .pp-nav-row .pp-lbl { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .pp-nav-row .pp-cnt { font-size: 10.5px; color: #8b8b8b; }
+  .pp-ed-tab { border-top-color: #4ec9b0 !important; }
+  .pp-kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 8px; margin-bottom: 12px;
+  }
+  .pp-kpi {
+    background: #252526; border: 1px solid #333333; border-left: 3px solid #4ec9b0;
+    border-radius: 4px; padding: 8px 10px;
+  }
+  .pp-kpi.purple { border-left-color: #c586c0; }
+  .pp-kpi.blue { border-left-color: #3794ff; }
+  .pp-kpi.gold { border-left-color: #cca700; }
+  .pp-kpi .k-val { font-size: 17px; font-weight: 700; color: #ffffff; line-height: 1.2; }
+  .pp-kpi .k-lbl { font-size: 10.5px; color: #9e9e9e; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .pp-card {
+    border: 1px solid #333333; border-radius: 5px; background: #252526;
+    margin-bottom: 12px; overflow: hidden;
+  }
+  .pp-card-head {
+    padding: 8px 12px; background: #2b2b2d; border-bottom: 1px solid #333333;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-weight: 600; color: #ffffff; font-size: 12.2px;
+  }
+  .pp-card-body { padding: 12px; }
+  .pp-hero-sub { font-size: 11.5px; color: #9e9e9e; margin-bottom: 10px; }
 
   /* Authentic VS Code Blue Status Bar */
   .vsc-statusbar {
@@ -417,6 +473,20 @@ export function renderStudioHtml() {
         <input class="vsc-input" id="aot-filter" type="search" placeholder="Filter Application Explorer…" aria-label="Filter Application Explorer" />
       </div>
       <div class="vsc-tree" id="aot-tree"></div>
+    </aside>
+
+    <!-- Contextual Power Platform Explorer Sidebar (replaces F&O AOT when on Power Platform tab) -->
+    <aside class="pp-side hidden" id="pp-sidebar" aria-label="Power Platform Explorer">
+      <div class="side-titlebar">
+        <span>Power Platform Explorer</span>
+        <div class="side-tools">
+          <button class="icon-btn" id="btn-pp-refresh" title="Refresh Solution Metadata">↻</button>
+        </div>
+      </div>
+      <div class="side-filter">
+        <input class="vsc-input" id="pp-side-filter" type="search" placeholder="Filter tools &amp; components…" aria-label="Filter Power Platform Explorer" />
+      </div>
+      <div class="vsc-tree" id="pp-side-tree"></div>
     </aside>
 
     <!-- Main Designer / Workspace Area -->

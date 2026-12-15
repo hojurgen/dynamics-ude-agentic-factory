@@ -5,6 +5,7 @@
   const st = {
     ppSubTab: "designer",
     ppSelectedEntity: "",
+    ppSideFilter: "",
     explorer: null,
     authEnvs: null,
     almOp: null,
@@ -150,6 +151,81 @@
     return svg;
   }
 
+  const PP_ICONS = {
+    designer: '<svg viewBox="0 0 16 16" fill="#4ec9b0"><path d="M2 2h12v12H2V2zm1.2 2.4V13h9.6V4.4H3.2zm1.3 1.4h7v1.5h-7V5.8zm0 2.7h3.2v3.2H4.5V8.5zm4.3 0H11.5v3.2H8.8V8.5z"/></svg>',
+    metadata: '<svg viewBox="0 0 16 16" fill="#3794ff"><path d="M8 1.8c3.6 0 6 1.1 6 2.5v7.4c0 1.4-2.4 2.5-6 2.5s-6-1.1-6-2.5V4.3c0-1.4 2.4-2.5 6-2.5zm0 1.2c-2.8 0-4.7.7-4.7 1.3S5.2 5.6 8 5.6s4.7-.7 4.7-1.3S10.8 3 8 3zm-4.7 3.1v2.1c0 .6 1.9 1.3 4.7 1.3s4.7-.7 4.7-1.3V6.1c-1.1.6-2.8.9-4.7.9s-3.6-.3-4.7-.9z"/></svg>',
+    translations: '<svg viewBox="0 0 16 16" fill="#ce9178"><path d="M2 2h5.5l6.5 6.5-5.5 5.5L2 7.5V2zm3 2.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
+    ribbon: '<svg viewBox="0 0 16 16" fill="#dcdcaa"><path d="M1.5 3.5h13v3h-13v-3zm1 4.5h4.5v5.5H2.5V8zm6 0H14v2.2H8.5V8zm0 3.3H14v2.2H8.5v-2.2z"/></svg>',
+    procode: '<svg viewBox="0 0 16 16" fill="#c586c0"><path d="M5.4 4.2L1.6 8l3.8 3.8 1-1L3.6 8l2.8-2.8-1-1zm5.2 0l-1 1L12.4 8l-2.8 2.8 1 1L14.4 8l-3.8-3.8zM9 2.5L6.8 13.5l1.2.2L10.2 2.7 9 2.5z"/></svg>',
+    query: '<svg viewBox="0 0 16 16" fill="#4ec9b0"><path d="M2 3h12v1.6H2V3zm0 4h8v1.6H2V7zm0 4h5v1.6H2V11zm9.2-2.2l3.3 2.7-3.3 2.7V8.8z"/></svg>',
+    request: '<svg viewBox="0 0 16 16" fill="#75beff"><path d="M2 3.5h12v9H2v-9zm1.2 1.2v6.6h9.6V4.7H3.2zm1.5 1.5l2.3 1.8-2.3 1.8v-3.6zm3.3 2.5h3.5v1.1H8V8.7z"/></svg>',
+    codegen: '<svg viewBox="0 0 16 16" fill="#c586c0"><path d="M8 1.5l5.5 3.2v6.6L8 14.5l-5.5-3.2V4.7L8 1.5zm0 1.4L3.8 5.3v5.4L8 13.1l4.2-2.4V5.3L8 2.9z"/></svg>',
+    explorer: '<svg viewBox="0 0 16 16" fill="#4ec9b0"><path d="M8 1.5L14.5 5v6L8 14.5 1.5 11V5L8 1.5zm0 1.3L2.8 5.6 8 8.4l5.2-2.8L8 2.8z"/></svg>',
+    traces: '<svg viewBox="0 0 16 16" fill="#f14c4c"><path d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm-.7 3h1.4v4H7.3V5zm0 5.2h1.4v1.4H7.3v-1.4z"/></svg>',
+    layers: '<svg viewBox="0 0 16 16" fill="#cca700"><path d="M8 2L14 5.5 8 9 2 5.5 8 2zm0 8.5L13.2 7.5 14 8l-6 3.5L2 8l.8-.5L8 10.5zm0 2.5l5.2-3 .8.5L8 14 2 10.5l.8-.5L8 13z"/></svg>',
+    envconns: '<svg viewBox="0 0 16 16" fill="#73c991"><path d="M6.2 2.5L2.5 6.2a2.5 2.5 0 0 0 3.5 3.5l1.2-1.2-.9-.9-1.2 1.2a1.2 1.2 0 1 1-1.7-1.7l3.7-3.7a1.2 1.2 0 1 1 1.7 1.7l-.7.7.9.9.7-.7a2.5 2.5 0 0 0-3.5-3.5zm3.6 3.8l-1.2 1.2.9.9 1.2-1.2a1.2 1.2 0 1 1 1.7 1.7l-3.7 3.7a1.2 1.2 0 1 1-1.7-1.7l.7-.7-.9-.9-.7.7a2.5 2.5 0 1 0 3.5 3.5l3.7-3.7a2.5 2.5 0 0 0-3.5-3.5z"/></svg>',
+    security: '<svg viewBox="0 0 16 16" fill="#73c991"><path d="M8 1.5L13.5 3.8v4.1c0 3.4-2.3 5.8-5.5 6.8-3.2-1-5.5-3.4-5.5-6.8V3.8L8 1.5zm0 1.4L3.8 4.7v3.2c0 2.6 1.7 4.5 4.2 5.4 2.5-.9 4.2-2.8 4.2-5.4V4.7L8 2.9z"/></svg>',
+    flows: '<svg viewBox="0 0 16 16" fill="#3794ff"><path d="M2.5 3h5l2 3.5-2 3.5h-5l2-3.5-2-3.5zm6.5 3h4.5l1.5 3.5-1.5 3.5H9l1.5-3.5L9 6z"/></svg>',
+    auth: '<svg viewBox="0 0 16 16" fill="#9cdcfe"><path d="M8 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm-5 11.5c0-2.5 2.2-4.2 5-4.2s5 1.7 5 4.2V14H3v-.5z"/></svg>',
+    alm: '<svg viewBox="0 0 16 16" fill="#4ec9b0"><path d="M13.4 4.3L6.5 11.2 2.6 7.3 4 5.9l2.5 2.5 5.5-5.5 1.4 1.4z"/></svg>',
+    table: '<svg viewBox="0 0 16 16" fill="#c586c0"><path d="M2 2.5h12v11H2v-11zm1.2 2.5v2h4.2V5H3.2zm5.4 0v2h4.2V5H8.6zM3.2 8.2v2h4.2v-2H3.2zm5.4 0v2h4.2v-2H8.6z"/></svg>',
+    vtable: '<svg viewBox="0 0 16 16" fill="#4ec9b0"><path d="M2 2.5h12v11H2v-11zm1.2 2.5v2h4.2V5H3.2zm5.4 0v2h4.2V5H8.6zM3.2 8.2v2h4.2v-2H3.2zm5.4 0v2h4.2v-2H8.6z"/></svg>',
+  };
+
+  function renderPowerPlatformSidebar(ctx, groups, sol, rerender) {
+    const treeEl = document.getElementById("pp-side-tree");
+    const filterEl = document.getElementById("pp-side-filter");
+    if (!treeEl) return;
+    if (filterEl && !filterEl.dataset.bound) {
+      filterEl.dataset.bound = "1";
+      filterEl.addEventListener("input", (e) => {
+        st.ppSideFilter = e.target.value;
+        renderPowerPlatformSidebar(ctx, groups, sol, rerender);
+      });
+    }
+    const q = (st.ppSideFilter || "").trim().toLowerCase();
+    let html = "";
+
+    if (sol) {
+      const matchedEnts = (sol.entities || []).filter((e) =>
+        !q || e.displayName.toLowerCase().includes(q) || e.logicalName.toLowerCase().includes(q)
+      );
+      if (matchedEnts.length || !q) {
+        html += `<div class="pp-sec-label">Solution · ${esc(sol.uniqueName)}</div>`;
+        for (const e of matchedEnts) {
+          const isAct = st.ppSubTab === "designer" && (st.ppSelectedEntity || sol.entities[0]?.logicalName) === e.logicalName;
+          html += `<button class="pp-nav-row${isAct ? " active" : ""}" data-pp-side-ent="${esc(e.logicalName)}">` +
+            `<span class="pp-ico">${e.isVirtual ? PP_ICONS.vtable : PP_ICONS.table}</span>` +
+            `<span class="pp-lbl">${esc(e.displayName)}</span>` +
+            `<span class="pp-cnt">${e.isVirtual ? "Virtual" : e.attributes.length + "c"}</span></button>`;
+        }
+      }
+    }
+
+    for (const g of groups) {
+      const items = g.tabs.filter((t) => !q || t.label.toLowerCase().includes(q) || g.label.toLowerCase().includes(q));
+      if (!items.length) continue;
+      html += `<div class="pp-sec-label">${esc(g.label)}</div>`;
+      for (const t of items) {
+        const isAct = st.ppSubTab === t.id;
+        html += `<button class="pp-nav-row${isAct ? " active" : ""}" data-pp-sub="${t.id}">` +
+          `<span class="pp-ico">${PP_ICONS[t.id] || PP_ICONS.explorer}</span>` +
+          `<span class="pp-lbl">${esc(t.label)}</span></button>`;
+      }
+    }
+
+    treeEl.innerHTML = html || '<div style="padding:10px;color:#8b8b8b">No matching Power Platform tools.</div>';
+    treeEl.querySelectorAll("[data-pp-sub]").forEach((b) => b.addEventListener("click", () => {
+      st.ppSubTab = b.dataset.ppSub;
+      rerender();
+    }));
+    treeEl.querySelectorAll("[data-pp-side-ent]").forEach((b) => b.addEventListener("click", () => {
+      st.ppSelectedEntity = b.dataset.ppSideEnt;
+      st.ppSubTab = "designer";
+      rerender();
+    }));
+  }
+
   // =========================================================================
   // POWER PLATFORM STUDIO — ALL 12 STANDALONE TOOLS + ALM/AUTH/EXPLORER
   // =========================================================================
@@ -161,57 +237,68 @@
 
     const groups = [
       {
-        label: "Design",
+        label: "Design & Metadata",
         tabs: [
-          { id: "designer", label: "MDA Designer" },
+          { id: "designer", label: "MDA Designer & ERD" },
           { id: "metadata", label: "Metadata Browser" },
           { id: "translations", label: "Translations" },
-          { id: "ribbon", label: "Ribbon & WebRes" },
-          { id: "procode", label: "PCF / Canvas / GenPage" },
+          { id: "ribbon", label: "Ribbon & Web Resources" },
+          { id: "procode", label: "PCF · Canvas · GenPage" },
         ],
       },
       {
         label: "Query & Code",
         tabs: [
-          { id: "query", label: "FetchXML & SQL" },
-          { id: "request", label: "Request Studio" },
-          { id: "codegen", label: "Codegen (C#/TS)" },
+          { id: "query", label: "FetchXML & SQL Studio" },
+          { id: "request", label: "Request Studio (REST)" },
+          { id: "codegen", label: "Codegen (C# / TS)" },
         ],
       },
       {
-        label: "Live Ops",
+        label: "Live Ops & Security",
         tabs: [
-          { id: "explorer", label: "Live Explorer" },
-          { id: "traces", label: "Plug-in Traces" },
-          { id: "layers", label: "Layers & Deps" },
-          { id: "envconns", label: "EnvVars & Conns" },
-          { id: "security", label: "Security Matrix" },
-          { id: "flows", label: "Flow Runs" },
-          { id: "auth", label: "Auth & Envs" },
+          { id: "explorer", label: "Live Dataverse Explorer" },
+          { id: "traces", label: "Plug-in Trace Logs" },
+          { id: "layers", label: "Solution Layers & Deps" },
+          { id: "envconns", label: "Env Vars & Connections" },
+          { id: "security", label: "Security Role Matrix" },
+          { id: "flows", label: "Cloud Flow Runs" },
+          { id: "auth", label: "PAC Auth & Envs" },
           { id: "alm", label: "Solution ALM" },
         ],
       },
     ];
 
     const rerender = () => renderPowerPlatformStudio(ctx);
+    renderPowerPlatformSidebar(ctx, groups, sol, rerender);
+    const activeTabMeta = groups.flatMap((g) => g.tabs).find((t) => t.id === st.ppSubTab) || groups[0].tabs[0];
     let body = "";
 
     // --- SUB-TAB: MDA DESIGNER ---
     if (st.ppSubTab === "designer") {
       if (!sol) {
-        body = '<div class="vsc-section"><div class="vsc-sec-body" style="color:#8b8b8b">No unpacked Power Platform solutions found under <code>src/power-platform/solutions/</code>.</div></div>';
+        body = '<div class="pp-card"><div class="pp-card-body" style="color:#8b8b8b">No unpacked Power Platform solutions found under <code>src/power-platform/solutions/</code>.</div></div>';
       } else {
         if (!st.ppSelectedEntity && sol.entities.length) st.ppSelectedEntity = sol.entities[0].logicalName;
         const activeEnt = sol.entities.find((e) => e.logicalName === st.ppSelectedEntity) || sol.entities[0];
         const mainForm = activeEnt?.forms?.[0];
+        const customCount = sol.entities.filter((e) => !e.isVirtual).length;
+        const vtCount = sol.entities.filter((e) => e.isVirtual).length;
         body =
-          '<div class="vsc-section"><div class="vsc-sec-head"><span>' + esc(sol.uniqueName) + " (v" + esc(sol.version) + " · Publisher: " + esc(sol.publisher) + " · Prefix: " + esc(sol.prefix) + '_)</span><span class="badge badge-teal">Same-UDE Dataverse Solution ERD</span></div>' +
-          '<div class="erd-wrap" style="padding:10px">' + renderErdSvg(sol) + "</div></div>" +
-          '<div class="vsc-section"><div class="vsc-sec-head"><span>Model-Driven App Table, Form &amp; View Designer</span><span style="display:flex;gap:4px;flex-wrap:wrap">' +
+          '<div class="pp-kpi-grid">' +
+            '<div class="pp-kpi"><div class="k-val">v' + esc(sol.version) + '</div><div class="k-lbl">' + esc(sol.uniqueName) + '</div></div>' +
+            '<div class="pp-kpi purple"><div class="k-val">' + customCount + '</div><div class="k-lbl">Custom Tables</div></div>' +
+            '<div class="pp-kpi"><div class="k-val">' + vtCount + '</div><div class="k-lbl">F&amp;O Virtual Tables</div></div>' +
+            '<div class="pp-kpi blue"><div class="k-val">' + sol.apps.length + '</div><div class="k-lbl">Model-Driven Apps</div></div>' +
+            '<div class="pp-kpi gold"><div class="k-val">' + sol.roles.length + ' / ' + sol.envVars.length + '</div><div class="k-lbl">Roles · Env Vars</div></div>' +
+          '</div>' +
+          '<div class="pp-card"><div class="pp-card-head"><span>Same-UDE Solution Relationship Diagram (' + esc(sol.publisher) + ' · ' + esc(sol.prefix) + '_)</span><span class="badge badge-teal">Zero-Copy Virtual Bridge</span></div>' +
+          '<div class="erd-wrap" style="padding:12px">' + renderErdSvg(sol) + "</div></div>" +
+          '<div class="pp-card"><div class="pp-card-head"><span>Table, Form &amp; View Designer — ' + esc(activeEnt ? activeEnt.displayName : "No Table") + '</span><span style="display:flex;gap:4px;flex-wrap:wrap">' +
           sol.entities.map((e) => '<button class="tb-btn' + (activeEnt && e.logicalName === activeEnt.logicalName ? " active" : "") + '" data-pp-ent="' + esc(e.logicalName) + '">' + esc(e.displayName) + (e.isVirtual ? " (Virtual)" : "") + "</button>").join("") +
-          '</span></div><div class="vsc-sec-body">' +
+          '</span></div><div class="pp-card-body">' +
           (activeEnt
-            ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div>' +
+            ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div>' +
                 '<div style="font-weight:600;color:#fff;margin-bottom:6px">Columns (' + (activeEnt.isVirtual ? activeEnt.virtualColumns.length + " projected" : activeEnt.attributes.length + " custom") + ')</div>' +
                 (activeEnt.isVirtual
                   ? '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">' + activeEnt.virtualColumns.map((c) => '<span class="badge badge-teal">' + esc(c) + "</span>").join("") + "</div>"
@@ -618,18 +705,19 @@
         "</div></div>";
     }
 
-    // Grouped compact ribbon bar
-    const ribbonHtml = groups.map((g) =>
-      '<span style="display:inline-flex;align-items:center;gap:3px;padding-right:8px;border-right:1px solid #3c3c3c;margin-right:4px;flex-wrap:wrap">' +
-        '<span style="font-size:10px;color:#8b8b8b;text-transform:uppercase;margin-right:3px;white-space:nowrap">' + esc(g.label) + "</span>" +
-        g.tabs.map((t) => '<button class="tb-btn' + (st.ppSubTab === t.id ? " active" : "") + '" data-pp-sub="' + t.id + '">' + esc(t.label) + "</button>").join("") +
-      "</span>"
-    ).join("");
-
+    // Clean single-line VS Code Editor Tab Header (navigation lives in the contextual Power Platform Explorer sidebar!)
     editorEl.innerHTML =
-      '<div class="editor-tabbar" style="height:auto;padding:4px 8px;flex-wrap:wrap;gap:6px"><div class="editor-tabs"><div class="ed-tab">' + iconHtml + "<span>Power Platform Studio</span></div></div>" +
-      '<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:2px 0">' + ribbonHtml + "</div></div>" +
+      '<div class="editor-tabbar"><div class="editor-tabs"><div class="ed-tab pp-ed-tab">' + (PP_ICONS[st.ppSubTab] || iconHtml) +
+      "<span>Power Platform Studio · " + esc(activeTabMeta.label) + "</span></div></div>" +
+      '<div class="editor-toolbar">' +
+        (sol ? '<span class="badge badge-teal" style="margin-right:4px">' + esc(sol.uniqueName) + " v" + esc(sol.version) + "</span>" : "") +
+        '<button class="tb-btn" id="btn-pp-ask-chat" style="border-color:#4ec9b0;color:#4ec9b0">Ask Chat</button>' +
+      "</div></div>" +
       '<div class="panel-scroll">' + body + "</div>";
+
+    document.getElementById("btn-pp-ask-chat")?.addEventListener("click", () => {
+      askChat(`I am currently in Dynamics UDE Studio → Power Platform Studio → "${activeTabMeta.label}" (solution: ${sol?.uniqueName || "none"}). Please assist with this Power Platform view.`);
+    });
 
     // Wire events
     editorEl.querySelectorAll("[data-pp-sub]").forEach((b) => b.addEventListener("click", () => { st.ppSubTab = b.dataset.ppSub; rerender(); }));

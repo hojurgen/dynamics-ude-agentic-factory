@@ -11,7 +11,7 @@
         "properties": {
           "tab": {
             "type": "string",
-            "enum": ["cockpit", "aot", "ref", "labels", "data", "debug", "power_platform", "build"],
+            "enum": ["cockpit", "aot", "ref", "skills", "labels", "data", "debug", "power_platform", "build"],
             "description": "Initial studio tab to display."
           },
           "element": {
@@ -70,7 +70,7 @@
             "properties": {
               "tab": {
                 "type": "string",
-                "enum": ["cockpit", "aot", "ref", "labels", "data", "debug", "power_platform", "build"],
+                "enum": ["cockpit", "aot", "ref", "skills", "labels", "data", "debug", "power_platform", "build"],
                 "description": "Target tab."
               },
               "viewMode": {
@@ -223,6 +223,14 @@
         {
           "name": "inspect_power_platform_governance",
           "description": "Read-only inspection of Power Platform Pipelines, DLP Policies, storage warnings, Custom Connectors, AI Builder Prompts, and Power Fx low-code plug-ins.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        {
+          "name": "inspect_erp_ai_readiness",
+          "description": "Read-only audit of F&O built-in Business Skills (AxSkills), [McpAiDescriptionProviderAttribute] character budgets, entity/form coverage, and live UDE McpBusinessSkills OData catalog (including drift warnings).",
           "inputSchema": {
             "type": "object",
             "properties": {}

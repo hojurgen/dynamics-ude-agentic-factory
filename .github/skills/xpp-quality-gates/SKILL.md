@@ -16,5 +16,6 @@ Mark each gate Pass / Fail / Not run, with evidence (file:line or tool output).
 8. **Build.** Compiles clean (actual output attached).
 9. **Tests.** Each TDD test case has a SysTest or is listed as UI test for Playwright; state which ran.
 10. **Hygiene.** One commit per element, no generated binaries, no `.env.local` content, no real customer data.
+11. **AI Readiness (advisory unless required by TDD Section 4.4).** New/extended public `AxDataEntityView` or `AxForm` elements include `[McpAiDescriptionProviderAttribute]` (`McpIAiDescriptionBuilder`, `fieldStr()`, ≤ 1,500 / ≤ 500 chars); any `AxSkills` built-in business skill uses kebab-case `<module>-<action>` name, trigger + negative-trigger description, `##` instructions, references ERP objects (never MCP tool names), and contains zero PII/secrets. See skill `xpp-business-skills`.
 
 Blocking: gates 1, 3, 8 and any failed requirement. Everything else is advisory unless the TDD says otherwise.

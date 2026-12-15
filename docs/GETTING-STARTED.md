@@ -345,6 +345,7 @@ Every change moves through **explicit human-gated stages** — nothing starts un
 ### Further Reading
 
 - [docs/architecture.md](architecture.md) — System architecture & component boundaries
+- [docs/mcp-catalog.md](mcp-catalog.md) — Official Microsoft Dynamics 365 & Power Platform MCP Catalog (Dev-Loop vs. Business-Runtime MCPs)
 - [docs/runbook.md](runbook.md) — Detailed operational commands & setup reference
 - [docs/security-review.md](security-review.md) — Threat model & security controls
 - [docs/data-boundary.md](data-boundary.md) — Data classification & sanitization rules

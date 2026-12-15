@@ -71,6 +71,9 @@
     seedEntitySet: "accounts",
     seedSelect: "name,accountnumber",
     seedMsg: "",
+    // 17. F&O Business Skills (AxSkills) & AI Descriptions
+    erpSkillsData: null,
+    erpSkillMsg: "",
     // DX Flow: Morning Doctor + Workflow Cockpit (independent progressive state)
     doctor: null,
     gitGraph: null,
@@ -1622,6 +1625,173 @@
     if ((!gg || !doc || !gh) && !st.cockpitLoading) loadProgressive(false);
   }
 
+  // =========================================================================
+  // F&O BUSINESS SKILLS (AxSkills) & AI DESCRIPTIONS STUDIO VIEW
+  // =========================================================================
+  function renderSimpleMd(md) {
+    return esc(md || "")
+      .replace(/^### (.+)$/gm, '<h4 style="margin:8px 0 4px;color:#9cdcfe">$1</h4>')
+      .replace(/^## (.+)$/gm, '<h3 style="margin:10px 0 5px;color:#4ec9b0;border-bottom:1px solid #333;padding-bottom:3px">$1</h3>')
+      .replace(/^# (.+)$/gm, '<h2 style="margin:8px 0 6px;color:#fff">$1</h2>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong style="color:#fff">$1</strong>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/^- (.+)$/gm, '<div style="padding-left:12px">• $1</div>')
+      .replace(/^(\d+)\. (.+)$/gm, '<div style="padding-left:12px">$1. $2</div>')
+      .replace(/\n/g, "<br>");
+  }
+
+  function renderSkillElementDesigner(ctx, el) {
+    const { editorEl, api, setStatus, askChat, reloadAll } = ctx;
+    const p = el.parsed || {};
+    const lint = p.lint || { overall: "warn", checks: [] };
+    const badgeCls = lint.overall === "pass" ? "badge-ok" : lint.overall === "warn" ? "badge-warn" : "badge-fail";
+
+    editorEl.innerHTML =
+      '<div class="editor-tabbar"><div class="editor-tabs"><div class="ed-tab pp-ed-tab">' + PP_ICONS.agents +
+      '<span>' + esc(el.name) + ' [Business Skill · AxSkill]</span></div></div>' +
+      '<div class="editor-toolbar">' +
+        '<span class="badge ' + badgeCls + '">Lint: ' + lint.overall.toUpperCase() + '</span>' +
+        '<button class="tb-btn primary" id="btn-save-axskill">Save SKILL.md</button>' +
+        '<button class="tb-btn" id="btn-ask-axskill" style="border-color:#4ec9b0;color:#4ec9b0">Ask Chat to Refine</button>' +
+      '</div></div>' +
+      '<div class="panel-scroll">' +
+        '<div class="pp-card"><div class="pp-card-head"><span>AxSkill Properties &amp; Agent Skills Linter (<code>' + esc(el.relativePath) + '</code>)</span><span class="badge badge-teal">' + esc(el.modelName) + '</span></div>' +
+        '<div class="pp-card-body">' +
+          '<div style="display:grid;grid-template-columns:220px 1fr;gap:8px;margin-bottom:10px">' +
+            '<div><label style="font-size:11px;color:#9e9e9e">Runtime Name (kebab-case)</label><input class="vsc-input" id="sk-name" value="' + esc(p.skillName || "") + '" /></div>' +
+            '<div><label style="font-size:11px;color:#9e9e9e">Trigger &amp; Negative-Trigger Description</label><input class="vsc-input" id="sk-desc" value="' + esc(p.description || "") + '" /></div>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' +
+            lint.checks.map((c) => '<span class="badge ' + (c.status === "pass" ? "badge-ok" : c.status === "warn" ? "badge-warn" : "badge-fail") + '" title="' + esc(c.message) + '">' + (c.status === "pass" ? "✓ " : "! ") + esc(c.id) + "</span>").join("") +
+            (p.resources?.length ? '<span class="badge badge-blue">Resources: ' + esc(p.resources.join(", ")) + '</span>' : "") +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+            '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:4px">SKILL.md (Markdown — start at ##)</div><textarea class="xpp-textarea" id="sk-md" style="height:340px;border:1px solid #3c3c3c" spellcheck="false">' + esc(p.markdown || "") + '</textarea></div>' +
+            '<div><div style="font-size:11px;color:#9e9e9e;margin-bottom:4px">Live Rendered Preview</div><div id="sk-prev" style="height:340px;overflow:auto;border:1px solid #3c3c3c;padding:10px 12px;background:#1e1e1e;font-size:12px;line-height:1.5">' + renderSimpleMd(p.markdown || "") + '</div></div>' +
+          '</div>' +
+        '</div></div>' +
+      '</div>';
+
+    document.getElementById("sk-md")?.addEventListener("input", (e) => {
+      const prev = document.getElementById("sk-prev");
+      if (prev) prev.innerHTML = renderSimpleMd(e.target.value);
+    });
+    document.getElementById("btn-save-axskill")?.addEventListener("click", async () => {
+      const skillName = document.getElementById("sk-name").value.trim();
+      const description = document.getElementById("sk-desc").value.trim();
+      const markdown = document.getElementById("sk-md").value;
+      if (!window.confirm(`Save built-in Business Skill "${el.name}" (${skillName}) to disk?`)) return;
+      const res = await api("/api/fno/business-skills/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ elementName: el.name, skillName, description, markdown, confirm: true }),
+      });
+      setStatus(res.ok ? `Saved ${res.relativePath}` : "Save failed: " + res.error);
+      if (res.ok) await reloadAll();
+    });
+    document.getElementById("btn-ask-axskill")?.addEventListener("click", () => {
+      askChat(`Review and refine the F&O built-in Business Skill '${el.name}' (${el.relativePath}) following skill \`xpp-business-skills\` (check kebab-case name, negative triggers, ERP object references, no MCP tool names, zero sensitive data).`);
+    });
+  }
+
+  function renderErpSkillsTab(ctx) {
+    const { editorEl, api, setStatus, askChat, reloadAll } = ctx;
+    const rerender = () => renderErpSkillsTab(ctx);
+    const d = st.erpSkillsData;
+
+    const load = async () => {
+      setStatus("Loading F&O Business Skills (AxSkills), AI Descriptions & live McpBusinessSkills OData…");
+      st.erpSkillsData = await api("/api/fno/business-skills");
+      rerender();
+      setStatus("F&O Business Skills & AI Descriptions loaded.");
+    };
+
+    const covDone = (d?.coverage || []).filter((c) => c.hasAiDescription).length;
+    const covTotal = (d?.coverage || []).length;
+
+    editorEl.innerHTML =
+      '<div class="editor-tabbar"><div class="editor-tabs"><div class="ed-tab pp-ed-tab">' + PP_ICONS.agents +
+      '<span>Dynamics 365 ERP · Business Skills &amp; AI Descriptions (MCP)</span></div></div>' +
+      '<div class="editor-toolbar"><button class="tb-btn primary" id="btn-reload-erpsk">↻ Refresh Catalog</button></div></div>' +
+      '<div class="panel-scroll">' +
+        (st.erpSkillMsg ? '<div class="badge badge-ok" style="margin-bottom:8px">' + esc(st.erpSkillMsg) + '</div>' : "") +
+        (!d
+          ? '<div class="pp-card"><div class="pp-card-body" style="color:#8b8b8b">Loading local <code>AxSkills</code>, <code>[McpAiDescriptionProviderAttribute]</code> coverage, and live UDE <code>/data/McpBusinessSkills</code>…</div></div>'
+          : '<div class="pp-kpi-grid">' +
+              '<div class="pp-kpi"><div class="k-val">' + d.localSkills.length + '</div><div class="k-lbl">Built-in AxSkills</div></div>' +
+              '<div class="pp-kpi purple"><div class="k-val">' + d.aiProviders.length + '</div><div class="k-lbl">AI Desc Providers</div></div>' +
+              '<div class="pp-kpi blue"><div class="k-val">' + covDone + ' / ' + covTotal + '</div><div class="k-lbl">Entity/Form Coverage</div></div>' +
+              '<div class="pp-kpi"><div class="k-val">' + d.liveSkills.length + '</div><div class="k-lbl">Live UDE Skills</div></div>' +
+              '<div class="pp-kpi gold"><div class="k-val">' + d.driftCount + '</div><div class="k-lbl">Modified Drift</div></div>' +
+            '</div>' +
+            '<div class="pp-card"><div class="pp-card-head"><span>Entity &amp; Form AI Description Coverage (<code>[McpAiDescriptionProviderAttribute]</code> · Limits: 1,500 / 500 chars)</span></div><div class="pp-card-body">' +
+              (d.coverage.length
+                ? '<table class="vsc-tbl"><thead><tr><th>Custom Element</th><th>Base Entity / Form</th><th>Status</th><th>Chars</th><th></th></tr></thead><tbody>' +
+                  d.coverage.map((c) => {
+                    const kind = c.axType.includes("Form") ? "Form" : "DataEntity";
+                    return "<tr><td><code>" + esc(c.name) + "</code></td><td><code>" + esc(c.baseName) + '</code></td><td><span class="badge ' + (c.hasAiDescription ? "badge-ok" : "badge-warn") + '">' + (c.hasAiDescription ? "AI Ready (" + c.fieldCount + " fields)" : "Missing AI Desc") + "</span></td><td>" + c.topChars + " / 1500</td><td>" +
+                      (!c.hasAiDescription ? '<button class="tb-btn primary" data-scaf-aid="' + esc(c.baseName) + '" data-scaf-kind="' + kind + '">+ Scaffold AI Desc</button>' : '<span style="color:#73c991">✓</span>') +
+                      "</td></tr>";
+                  }).join("") + "</tbody></table>"
+                : '<div style="color:#8b8b8b">No custom Data Entities or Forms found in <code>src/xpp/Metadata</code> yet.</div>') +
+            '</div></div>' +
+            '<div class="pp-card"><div class="pp-card-head"><span>Create New Built-in F&amp;O Business Skill (<code>AxSkills\\&lt;Name&gt;\\SKILL.md</code>)</span><span class="badge badge-teal">Ships in X++ Package</span></div><div class="pp-card-body">' +
+              '<form id="fno-new-skill" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+                '<input class="vsc-input" id="nsk-el" style="max-width:210px" placeholder="AOT Name (e.g. CustHoldReviewSkill)" required />' +
+                '<input class="vsc-input" id="nsk-name" style="max-width:190px" placeholder="Runtime name (e.g. cust-hold-review)" required />' +
+                '<input class="vsc-input" id="nsk-desc" style="flex:1;min-width:240px" placeholder="Description with triggers + Do NOT use for..." required />' +
+                '<button class="tb-btn primary" type="submit">+ Create AxSkill</button>' +
+              '</form>' +
+            '</div></div>' +
+            '<div class="pp-card"><div class="pp-card-head"><span>Live UDE Business Skills Catalog (<code>/data/McpBusinessSkills</code> OData)</span><span class="badge ' + (d.liveOk ? "badge-ok" : "badge-warn") + '">' + (d.liveOk ? d.liveSkills.length + " live" : "Feature / Auth Note") + '</span></div><div class="pp-card-body">' +
+              (d.liveOk
+                ? (d.liveSkills.length
+                    ? '<table class="vsc-tbl"><thead><tr><th>Skill Name</th><th>Source</th><th>Description</th><th></th></tr></thead><tbody>' +
+                      d.liveSkills.map((s, idx) =>
+                        "<tr><td><code>" + esc(s.name) + '</code></td><td><span class="badge ' + (s.modifiedDrift ? "badge-fail" : "badge-teal") + '">' + esc(s.source) + "</span></td><td>" + esc(s.description.slice(0, 140)) + '</td><td><button class="tb-btn" data-test-sk="' + idx + '">Test in Chat</button></td></tr>'
+                      ).join("") + "</tbody></table>"
+                    : '<div style="color:#8b8b8b">0 skills currently synced in <code>McpBusinessSkills</code> on this UDE.</div>')
+                : '<div style="color:#dcdcaa;font-size:12px">' + esc(d.liveError) + "</div>") +
+            '</div></div>') +
+      '</div>';
+
+    document.getElementById("btn-reload-erpsk")?.addEventListener("click", load);
+    editorEl.querySelectorAll("[data-scaf-aid]").forEach((b) => b.addEventListener("click", async () => {
+      const target = b.dataset.scafAid;
+      const kind = b.dataset.scafKind;
+      if (!window.confirm(`Scaffold [McpAiDescriptionProviderAttribute] extension class for ${kind} "${target}" in D365_CUSTOM_METADATA?`)) return;
+      const res = await api("/api/fno/ai-description/scaffold", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetElement: target, targetKind: kind, confirm: true }),
+      });
+      st.erpSkillMsg = res.ok ? res.message : res.error;
+      if (res.ok) await reloadAll();
+      await load();
+    }));
+    document.getElementById("fno-new-skill")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const elementName = document.getElementById("nsk-el").value.trim();
+      const skillName = document.getElementById("nsk-name").value.trim();
+      const description = document.getElementById("nsk-desc").value.trim();
+      if (!window.confirm(`Create built-in Business Skill "${elementName}" (${skillName}) under AxSkills/?`)) return;
+      const res = await api("/api/fno/business-skills/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ elementName, skillName, description, confirm: true }),
+      });
+      st.erpSkillMsg = res.ok ? `Created ${res.relativePath}` : res.error;
+      if (res.ok) await reloadAll();
+      await load();
+    });
+    editorEl.querySelectorAll("[data-test-sk]").forEach((b) => b.addEventListener("click", () => {
+      const s = st.erpSkillsData?.liveSkills?.[Number(b.dataset.testSk)];
+      if (s) askChat(`Draft 2 positive and 2 negative evaluation prompts to verify that the Dynamics 365 ERP MCP server selects F&O business skill "${s.name}" ("${s.description}") accurately.`);
+    }));
+
+    if (!d) load();
+  }
+
   function syncPpActivitySelection() {
     const activeGroup = getPpGroupForTab(st.ppSubTab);
     document.querySelectorAll('.act-btn[data-tab="power_platform"]').forEach((b) => {
@@ -1637,6 +1807,8 @@
   window.UdeStudioPP = {
     renderPowerPlatformStudio,
     renderCockpitTab,
+    renderErpSkillsTab,
+    renderSkillElementDesigner,
     refreshDoctorBadge,
     setPpSubTab,
     syncPpActivitySelection,

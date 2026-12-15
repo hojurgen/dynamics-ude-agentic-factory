@@ -64,6 +64,7 @@
 
   function iconForAxType(axType, edtType = "") {
     const t = String(axType || "").toLowerCase();
+    if (t.includes("skill")) return '<svg viewBox="0 0 16 16" fill="#4ec9b0"><path d="M8 1l1.8 4.4L14.5 7l-4.7 1.6L8 13l-1.8-4.4L1.5 7l4.7-1.6L8 1z"/></svg>';
     if (t.includes("dataentity") || t.includes("aggregatedataentity")) return ICONS.entity;
     if (t.includes("table")) return ICONS.table;
     if (t.includes("view")) return ICONS.view;
@@ -307,7 +308,7 @@
       if (b.dataset.tab === "power_platform") {
         b.setAttribute("aria-selected", "false");
       } else {
-        b.setAttribute("aria-selected", (b.dataset.tab === cur || (cur === "ref" && b.dataset.tab === "aot")) ? "true" : "false");
+        b.setAttribute("aria-selected", (b.dataset.tab === cur || ((cur === "ref" || cur === "skills") && b.dataset.tab === "aot")) ? "true" : "false");
       }
     });
     if (cur === "power_platform" && window.UdeStudioPP) {
@@ -962,7 +963,16 @@
       });
     } else if (tab === "aot") renderDesigner();
     else if (tab === "ref") renderRefTab();
-    else if (tab === "labels") renderLabelsTab();
+    else if (tab === "skills" && window.UdeStudioPP) {
+      window.UdeStudioPP.renderErpSkillsTab({
+        editorEl,
+        data,
+        api,
+        setStatus,
+        askChat: sendToChat,
+        reloadAll: () => loadAll(true, true),
+      });
+    } else if (tab === "labels") renderLabelsTab();
     else if (tab === "data") renderDataTab();
     else if (tab === "debug") renderDebugTab();
     else if (tab === "power_platform") renderPowerPlatformTab();
@@ -975,6 +985,17 @@
       editorEl.innerHTML = '<div style="padding:20px;color:#8b8b8b">No custom X++ elements found under src/xpp/Metadata.</div>';
       return;
     }
+    if (el.axType === "AxSkills" && window.UdeStudioPP) {
+      window.UdeStudioPP.renderSkillElementDesigner({
+        editorEl,
+        data,
+        api,
+        setStatus,
+        askChat: sendToChat,
+        reloadAll: () => loadAll(true, true),
+      }, el);
+      return;
+    }
     const { nodes, propsByKey } = buildDesignerModel(el);
     if (!propsByKey.has(selectedNodeKey)) selectedNodeKey = "root";
     const curProps = propsByKey.get(selectedNodeKey);
@@ -985,6 +1006,9 @@
     const isForm = el.parsed?.kind === "form_extension" || el.parsed?.kind === "form";
     const supportsErd = ["table", "table_extension", "data_entity", "data_entity_extension"].includes(el.parsed?.kind);
     const canScaffoldExt = el.isReference && ["AxTable", "AxForm", "AxDataEntityView", "AxClass"].includes(el.axType);
+    const canAiDesc = !el.isReference && ["AxDataEntityView", "AxDataEntityViewExtension", "AxForm", "AxFormExtension"].includes(el.axType);
+    const aiBaseName = el.parsed?.targetElement || el.name.split(".")[0];
+    const hasAiDesc = canAiDesc && (data.aot.aiProviders || []).some((p) => p.targetElement.toLowerCase() === aiBaseName.toLowerCase());
 
     // Build top tab bar (matching fostudio-table-designer.png & fostudio-form-designer.png)
     let html =
@@ -1008,6 +1032,11 @@
             : "") +
           (el.parsed?.targetElement && !el.isReference
             ? '<button class="tb-btn" id="tb-base" title="Inspect Standard Base Element (Bounded)">Base</button>'
+            : "") +
+          (canAiDesc
+            ? (hasAiDesc
+                ? '<span class="badge badge-ok" title="Has [McpAiDescriptionProviderAttribute]">AI Ready ✓</span>'
+                : '<button class="tb-btn" id="tb-add-aidesc" style="border-color:#4ec9b0;color:#4ec9b0" title="Scaffold [McpAiDescriptionProviderAttribute] for Dynamics 365 ERP MCP">+ AI Desc</button>')
             : "") +
           '<button class="tb-btn" id="tb-ask-chat" style="border-color:#007acc;color:#75beff" title="Send selected element & node directly to Copilot Chat">Ask Chat</button>' +
           '<button class="tb-btn primary" id="tb-open-vsc" title="Open element in VS Code">' + ICONS.external + "<span>VS Code</span></button>" +
@@ -1433,6 +1462,18 @@
         ? selectedNodeKey.slice(6)
         : el.parsed?.targetElement || el.name;
       runFindReferences(sym);
+    });
+    document.getElementById("tb-add-aidesc")?.addEventListener("click", async () => {
+      const target = el.parsed?.targetElement || el.name.split(".")[0];
+      const kind = el.axType.includes("Form") ? "Form" : "DataEntity";
+      if (!window.confirm(`Scaffold [McpAiDescriptionProviderAttribute] extension class for ${kind} "${target}"?`)) return;
+      const res = await api("/api/fno/ai-description/scaffold", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetElement: target, targetKind: kind, confirm: true }),
+      });
+      setStatus(res.ok ? res.message : "AI Desc error: " + res.error);
+      if (res.ok) await loadAll(true, true);
     });
     document.getElementById("tb-create-coc")?.addEventListener("click", async () => {
       const mName = window.prompt(`Method to wrap with Chain of Command on "${el.name}":`, "validateWrite");
@@ -2062,6 +2103,7 @@
   /* Bind persistent shell controls */
   document.getElementById("doctor-pill")?.addEventListener("click", () => patchState({ tab: "cockpit" }));
   document.getElementById("btn-open-ref")?.addEventListener("click", () => patchState({ tab: "ref" }));
+  document.getElementById("btn-open-skills")?.addEventListener("click", () => patchState({ tab: "skills" }));
   document.querySelectorAll(".act-btn[data-tab]").forEach((b) => {
     b.addEventListener("click", () => {
       if (b.dataset.tab === "power_platform" && b.dataset.ppJump && window.UdeStudioPP) {

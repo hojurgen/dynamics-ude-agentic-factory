@@ -590,6 +590,7 @@ export function renderStudioHtml() {
           <button class="icon-btn" id="btn-vm-classic" title="Classic View (by Element Category)" aria-pressed="false">C</button>
           <button class="icon-btn" id="btn-vm-project" title="Project / Story View (by Story ID &amp; Active Branch)" aria-pressed="false">P</button>
           <button class="icon-btn" id="btn-open-ref" title="Bounded Reference Metadata Query (Get-XppMetadataView.ps1)"><svg viewBox="0 0 16 16" fill="currentColor" style="width:13px;height:13px"><path d="M11.7 10.3l3.6 3.6-1.4 1.4-3.6-3.6a5.5 5.5 0 1 1 1.4-1.4zM6.5 10.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></button>
+          <button class="icon-btn" id="btn-open-skills" title="ERP Business Skills (AxSkills) &amp; AI Descriptions"><svg viewBox="0 0 16 16" fill="#4ec9b0" style="width:13px;height:13px"><path d="M8 1l1.8 4.4L14.5 7l-4.7 1.6L8 13l-1.8-4.4L1.5 7l4.7-1.6L8 1z"/></svg></button>
           <button class="icon-btn" id="btn-refresh" title="Refresh Metadata">↻</button>
         </div>
       </div>

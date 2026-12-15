@@ -61,6 +61,7 @@ const TYPE_META = {
     AxWorkflowApproval: { category: "Workflow", label: "Workflow Approvals", icon: "wf" },
     AxWorkflowTask: { category: "Workflow", label: "Workflow Tasks", icon: "wf" },
     AxWorkflowCategory: { category: "Workflow", label: "Workflow Categories", icon: "wf" },
+    AxSkills: { category: "AI & Copilot", label: "Business Skills", icon: "skill" },
 };
 
 function friendlyTypeLabel(axType) {
@@ -463,6 +464,59 @@ export async function scanCustomAot(workspaceRoot) {
                 const axType = td.name;
                 const typePath = path.join(modelPath, axType);
                 const files = await readdir(typePath, { withFileTypes: true });
+
+                // Special folder-container handling for AxSkills (<Model>/AxSkills/<SkillElement>/SKILL.md)
+                if (axType === "AxSkills") {
+                    for (const sd of files) {
+                        if (!sd.isDirectory()) continue;
+                        const skillDir = path.join(typePath, sd.name);
+                        const mdPath = path.join(skillDir, "SKILL.md");
+                        if (!existsSync(mdPath)) continue;
+                        const md = await readFile(mdPath, "utf8");
+                        const st = await stat(mdPath);
+                        let skillName = sd.name.replace(/Skill$/i, "").replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+                        let description = "";
+                        const metaPath = path.join(skillDir, "skill.meta.json");
+                        if (existsSync(metaPath)) {
+                            try {
+                                const mJson = JSON.parse(await readFile(metaPath, "utf8"));
+                                if (mJson.name) skillName = String(mJson.name);
+                                if (mJson.description) description = String(mJson.description);
+                            } catch { /* ignore */ }
+                        }
+                        const resources = [];
+                        for (const rf of await readdir(skillDir, { withFileTypes: true })) {
+                            if (rf.name === "SKILL.md" || rf.name === "skill.meta.json") continue;
+                            resources.push(rf.isDirectory() ? `${rf.name}/` : rf.name);
+                        }
+                        const id = `${sub.name}/AxSkills/${sd.name}`;
+                        elements.push({
+                            id,
+                            name: sd.name,
+                            axType: "AxSkills",
+                            typeLabel: TYPE_META.AxSkills.label,
+                            category: TYPE_META.AxSkills.category,
+                            icon: TYPE_META.AxSkills.icon,
+                            packageName: pkg.name,
+                            modelName: sub.name,
+                            relativePath: path.relative(workspaceRoot, mdPath).replace(/\\/g, "/"),
+                            filePath: mdPath,
+                            sizeBytes: st.size,
+                            lineCount: md.split(/\r?\n/).length,
+                            parsed: {
+                                kind: "skill",
+                                skillName,
+                                description,
+                                markdown: md,
+                                resources,
+                            },
+                            rawXml: md,
+                        });
+                        elementCount++;
+                    }
+                    continue;
+                }
+
                 for (const f of files) {
                     if (!f.isFile() || !f.name.endsWith(".xml")) continue;
                     const filePath = path.join(typePath, f.name);

@@ -43,6 +43,7 @@ Only post the TDD after the frontier is settled, following `templates/tdd.md`, t
    - `4.1 Finance & Operations (X++, rg-verified)`: Table of element type, exact standard element and disk path, mechanism (`xpp-extension-patterns`), prefixed new/extension element name, and notes (or `N/A` if `Power Platform`-only).
    - `4.2 Power Platform / Dataverse (MyFactoryCore)`: Table of component type, solution/logical name (`myf_`), mechanism, Environment Variables / Connection References, and notes (or `N/A` if `F&O`-only).
    - `4.3 Cross-Platform Integration (when Target platform = Both)`: Business Events, F&O Virtual Tables, Dual-write mappings, or Power Automate flows linking F&O and Dataverse on the same UDE (or `N/A` if not `Both`).
+   - `4.4 AI Readiness (Business Skills, AI Descriptions & First-Party MCPs)`: Whenever touching a public F&O Data Entity, Form, Dataverse table, or Copilot Studio agent, specify `[McpAiDescriptionProviderAttribute]` descriptions, any built-in `AxSkills/` or Dataverse Business Skill (`xpp-business-skills`), and any first-party Microsoft MCP server from `docs/mcp-catalog.md`.
 6. **Security & data impact:** F&O privileges/duties/roles and/or Dataverse security roles, plus schema, default, or migration impact.
 7. **Test cases:** `TC-*` table with Requirement #, Given/When/Then, Level (`SysTest` or `Playwright` for F&O forms / Power Platform Model-Driven & Canvas apps), synthetic data, and at least one negative case per requirement.
 8. **Size:** `S / M / L` (not hours).

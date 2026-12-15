@@ -77,6 +77,13 @@ import {
     runPacCopilotOp,
     upsertSeedData,
 } from "./pp-platform-ext.mjs";
+import {
+    extractAiDescriptionProviders,
+    getLiveBusinessSkillsCatalog,
+    lintBusinessSkill,
+    saveBusinessSkill,
+    scaffoldAiDescriptionProvider,
+} from "./fno-skills.mjs";
 import { loadWorkspaceState, saveWorkspaceState } from "./storage.mjs";
 import { renderStudioHtml } from "./ui.mjs";
 
@@ -302,6 +309,16 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                         scanPowerPlatformSolutions(entry.workspaceRoot),
                         entry.debugger.checkPrerequisites(),
                     ]);
+                    aot.aiProviders = extractAiDescriptionProviders(aot.elements);
+                    for (const el of aot.elements) {
+                        if (el.axType === "AxSkills" && el.parsed) {
+                            el.parsed.lint = lintBusinessSkill({
+                                skillName: el.parsed.skillName,
+                                description: el.parsed.description,
+                                markdown: el.parsed.markdown,
+                            });
+                        }
+                    }
                     entry.snapshotCache = { at: Date.now(), aot, powerPlatform, debugPrereqs };
                 }
                 sendJson(res, 200, {
@@ -322,7 +339,7 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
 
             if (req.method === "POST" && u.pathname === "/api/state") {
                 const patch = await readJsonBody(req);
-                const validTabs = new Set(["cockpit", "aot", "ref", "labels", "data", "debug", "power_platform", "build"]);
+                const validTabs = new Set(["cockpit", "aot", "ref", "skills", "labels", "data", "debug", "power_platform", "build"]);
                 const next = { ...entry.state };
                 if (patch.tab && validTabs.has(patch.tab)) next.tab = patch.tab;
                 if (patch.viewMode === "model" || patch.viewMode === "classic" || patch.viewMode === "project") next.viewMode = patch.viewMode;
@@ -684,6 +701,33 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
             if (req.method === "POST" && u.pathname === "/api/pp/seed-data/upsert") {
                 const body = await readJsonBody(req);
                 const result = await upsertSeedData(entry.workspaceRoot, body);
+                sendJson(res, result.ok ? 200 : 400, result);
+                return;
+            }
+
+            // === F&O Business Skills (AxSkills) & AI Descriptions Endpoints ===
+            if (req.method === "GET" && u.pathname === "/api/fno/business-skills") {
+                const result = await getLiveBusinessSkillsCatalog(entry.workspaceRoot);
+                sendJson(res, 200, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/fno/business-skills/save") {
+                const body = await readJsonBody(req);
+                const result = await saveBusinessSkill(entry.workspaceRoot, body);
+                if (result.ok) {
+                    entry.snapshotCache = null;
+                    broadcastUpdate(entry);
+                }
+                sendJson(res, result.ok ? 200 : 400, result);
+                return;
+            }
+            if (req.method === "POST" && u.pathname === "/api/fno/ai-description/scaffold") {
+                const body = await readJsonBody(req);
+                const result = await scaffoldAiDescriptionProvider(entry.workspaceRoot, body);
+                if (result.ok) {
+                    entry.snapshotCache = null;
+                    broadcastUpdate(entry);
+                }
                 sendJson(res, result.ok ? 200 : 400, result);
                 return;
             }
@@ -1097,6 +1141,20 @@ const actionHandlers = {
             customConnectors: connAi.connectors.length,
             aiPrompts: connAi.aiPrompts.length,
             powerFxPlugins: connAi.powerFxPlugins.length,
+        };
+    },
+
+    inspect_erp_ai_readiness: async (ctx) => {
+        const entry = requireEntry(ctx.instanceId);
+        const res = await getLiveBusinessSkillsCatalog(entry.workspaceRoot);
+        return {
+            localSkillCount: res.localSkills.length,
+            aiProviderCount: res.aiProviders.length,
+            entityFormCoverage: res.coverage,
+            liveODataOk: res.liveOk,
+            liveSkillCount: res.liveSkills.length,
+            modifiedDriftCount: res.driftCount,
+            liveNote: res.liveError || "Connected to /data/McpBusinessSkills",
         };
     },
 

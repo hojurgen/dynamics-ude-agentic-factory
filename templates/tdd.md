@@ -35,6 +35,12 @@ Microsoft Learn sources:
 | Integration pattern | F&O side | Dataverse / Power Platform side | Sync / Async & error handling | Notes |
 |---|---|---|---|---|
 
+### 4.4 AI Readiness (Business Skills, AI Descriptions & First-Party MCPs)
+<!-- Required whenever creating/extending a public F&O Data Entity, Form, Dataverse table, or Copilot Studio agent. Mark "N/A" for purely internal helper classes. See skill xpp-business-skills and docs/mcp-catalog.md. -->
+- **F&O AI Descriptions (`[McpAiDescriptionProviderAttribute]`):** <!-- Target entity/form + concise schema/field facts (<=1,500 / <=500 chars) or N/A -->
+- **Built-in F&O / Dataverse Business Skill (`AxSkills/` or Dataverse skill):** <!-- Kebab-case name, trigger & non-trigger description, or N/A -->
+- **First-Party MCP Connectors (if agent-facing):** <!-- e.g. ERP MCP, Dataverse MCP, Sales / Service / Field Service / Customer Insights / Work IQ, or N/A -->
+
 ## 5. Security & data impact
 - **Security**: <!-- F&O privileges/duties/roles and/or Dataverse security roles, or unchanged standard permissions -->
 - **Data & migration**: <!-- Schema changes, defaults, existing records, upgrade impact -->

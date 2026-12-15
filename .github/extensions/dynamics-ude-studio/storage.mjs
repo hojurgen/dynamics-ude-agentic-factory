@@ -61,7 +61,7 @@ function validateStateShape(data) {
             `Unrecognized F&O Studio state format/version (${String(data.format)} v${String(data.version)}).`
         );
     }
-    const validTabs = new Set(["cockpit", "aot", "ref", "labels", "data", "debug", "power_platform", "build"]);
+    const validTabs = new Set(["cockpit", "aot", "ref", "skills", "labels", "data", "debug", "power_platform", "build"]);
     if (!validTabs.has(data.tab)) {
         throw new CanvasError("CORRUPT_STATE", `Invalid stored tab value: ${String(data.tab)}`);
     }

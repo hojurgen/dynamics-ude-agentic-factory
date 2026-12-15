@@ -44,6 +44,10 @@ _Avoid_: Anonymization, redaction
 A human Product Owner reviewing a sanitized **Spec** on its GitHub issue and advancing it from spec review to a **TDD request**.
 _Avoid_: Sign-off
 
+**Spec amendment**:
+A sanitized change to an already-approved **Spec** discovered during design from post-intake stakeholder conversations, presented for developer confirmation and Product Owner re-confirmation whenever scope or acceptance criteria materially change.
+_Avoid_: Scope creep, silent edit
+
 **TDD**:
 Technical Design Document: the point-in-time unified design for implementing one **Spec** (covering Finance & Operations, Power Platform, and any cross-platform integration), hosted on its `[TDD]` GitHub issue rather than committed to the evergreen `main` branch. It does not mean test-driven development.
 _Avoid_: Technical spec, design doc, test-driven development

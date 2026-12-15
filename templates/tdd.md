@@ -4,7 +4,12 @@
 > **Target platform**: `F&O` | `Power Platform` | `Both`
 
 ## 1. Need & domain terms
-<!-- Functional summary from the sanitized spec (no added scope). Use canonical terms from src/xpp/GLOSSARY.md. -->
+<!-- Functional summary from the sanitized spec (no unapproved scope). Use canonical terms from src/xpp/GLOSSARY.md. -->
+
+### Stakeholder Clarifications & Spec Amendments (optional, sanitized)
+<!-- Populate only when post-intake stakeholder calls/emails (e.g., via opt-in read-only Work IQ MCP) refined or amended the approved Spec. ZERO PII, speaker names, customer/vendor names, real amounts, or M365 URLs — cite anonymous provenance only (e.g., "Stakeholder alignment call (YYYY-MM-DD)"). Flag material scope changes as Proposed Spec Amendment for Product Owner re-confirmation. -->
+- None / *(Clarification — Stakeholder call YYYY-MM-DD: ...)*
+- Proposed Spec Amendment requiring PO re-confirmation: None / *(...)*
 
 ## 2. Standard fit
 Verdict: covered / partly covered / not covered.

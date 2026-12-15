@@ -16,7 +16,7 @@ This catalog maps the official Microsoft **Model Context Protocol (MCP)** server
 | **`dataverse`** | Registered **locally per machine** via `dv-connect` (`microsoft/Dataverse-skills`) using `DATAVERSE_URL` | Live Dataverse metadata, FetchXML/OData, solution checks, and Dataverse Business Skills | [Business Applications in Work IQ](https://learn.microsoft.com/en-us/power-apps/maker/data-platform/business-applications-work-iq) |
 | **`flowagent` & `canvas-authoring`** | Provided by the installed `microsoft/power-platform-skills` Copilot plugin | Live Power Automate flow creation/debugging and Canvas App `.pa.yaml` coauthoring | [`microsoft/power-platform-skills`](https://github.com/microsoft/power-platform-skills) |
 | **Dynamics 365 ERP MCP** *(Optional Local Verification)* | Registered **locally per machine** against your Sandbox UDE `FNO_BASE_URL` (never commit URLs) | Live verification of custom `[McpAiDescriptionProviderAttribute]` (`data_get_entity_metadata`, `form_open_menu_item`) and built-in `AxSkills` (`iq_read_skill`) | [Use MCP for finance and operations apps](https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/dev-itpro/copilot/copilot-mcp) |
-| **Work IQ MCP / CLI** *(Optional Opt-in)* | Installed locally via Work IQ plugin / CLI when cross-M365 + Dynamics context is needed | Unified M365 + Dataverse + Dynamics 365 business context | [Business Applications in Work IQ](https://learn.microsoft.com/en-us/power-apps/maker/data-platform/business-applications-work-iq) |
+| **Work IQ MCP Plugin** *(Optional Local Opt-in)* | Installed locally via GitHub Copilot plugin (`/plugin marketplace add microsoft/work-iq` → `/plugin install workiq@work-iq`; endpoint `https://workiq.svc.cloud.microsoft/mcp`, Entra OAuth) | Opt-in **read-only** retrieval (`retrieve`, `ask`, `fetch`) of Teams meeting transcripts/recaps, emails, Teams chats, and docs during `/start-tdd` (`tdd-author`) to detect post-intake stakeholder clarifications and propose sanitized **Spec amendments** | [Connect GitHub Copilot CLI to Work IQ MCP](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/quickstart/github-copilot-cli) · [Work IQ MCP overview](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/overview) |
 
 ---
 
@@ -48,3 +48,22 @@ When designing a business story (`Target platform = Power Platform | Both` or a 
    - `data_get_entity_metadata` on your entity's `PublicCollectionName` → confirm `AiDescription` and `Fields.<Field>.AiDescription` appear.
    - `form_open_menu_item` → confirm `Context.FormAiDescription` appears.
    - Positive & negative natural-language prompts → confirm `iq_read_skill` retrieves your skill when expected and ignores it for unrelated requests.
+
+---
+
+## 4. Optional Local Setup: Work IQ MCP Plugin for Stakeholder-Aware TDDs (`/start-tdd`)
+
+When a developer discusses a story with business users over Teams or email after the initial Spec was opened, the official **Work IQ MCP plugin** lets `tdd-author` check recent meeting transcripts/recaps, Teams messages, emails, and shared Word docs before grilling — **strictly opt-in and read-only**.
+
+1. Install the official plugin locally in GitHub Copilot CLI (per [Microsoft Learn](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/quickstart/github-copilot-cli)):
+   ```console
+   /plugin marketplace add microsoft/work-iq
+   /plugin install workiq@work-iq
+   ```
+2. Restart Copilot CLI / VS Code and complete the Microsoft Entra ID browser sign-in (`https://workiq.svc.cloud.microsoft/mcp` — multi-tenant endpoint, zero tenant GUIDs committed to `.mcp.json`).
+3. Verify `/mcp` shows `workiq` and `/skills` shows `workiq`. Ensure Teams **transcription** is enabled for stakeholder meetings (Work IQ indexes transcripts/recaps, not raw audio/video streams).
+4. **Factory guardrails enforced by `tdd-author`:**
+   - **Opt-in at Step 1:** `tdd-author` asks before querying Work IQ and gracefully skips if not installed or declined.
+   - **Read-only only:** Uses `retrieve` (`capabilities: ["Meetings", "Email", "TeamsMessages", "OneDriveAndSharePoint"]`), `ask`, and read `fetch` only — never mutation tools (`create_entity`, `update_entity`, `delete_entity`, `do_action`).
+   - **Untrusted-content & zero-leak sanitization:** Relies on [Work IQ untrusted-content sanitization](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/tool-reference#untrusted-content-sanitization) and strips all speaker names, emails, customer/vendor names, real amounts, and Teams/SharePoint URLs before posting anything to GitHub (anonymous provenance only, e.g., *"Stakeholder alignment call (YYYY-MM-DD)"*).
+   - **Spec Delta Gate:** Minor clarifications go into `### Stakeholder Clarifications & Spec Amendments`; material scope changes are flagged as a sanitized **Proposed Spec Amendment** requiring **Product Owner re-confirmation**.

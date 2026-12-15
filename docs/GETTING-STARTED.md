@@ -210,11 +210,12 @@ This starter repository intentionally contains **zero demo X++ code**. To scaffo
    - [`microsoft/power-platform-skills`](https://github.com/microsoft/power-platform-skills)
    - [`microsoft/Dataverse-skills`](https://github.com/microsoft/Dataverse-skills)
 2. Register the official Microsoft Dataverse MCP server locally against your `DATAVERSE_URL` using `dv-connect` from `microsoft/Dataverse-skills`.
-3. Verify Power Platform solution hygiene and packing locally:
+3. *(Optional)* Install the official Microsoft **Work IQ plugin** in GitHub Copilot CLI (`/plugin marketplace add microsoft/work-iq` → `/plugin install workiq@work-iq`; see [docs/mcp-catalog.md](mcp-catalog.md)) so `/start-tdd` (`tdd-author`) can perform opt-in, read-only lookups of Teams meeting transcripts, chats, and emails to capture post-intake stakeholder clarifications and propose sanitized **Spec amendments** (never committed to `.mcp.json`).
+4. Verify Power Platform solution hygiene and packing locally:
    ```powershell
    pwsh -NoProfile -File scripts\Invoke-PowerPlatformValidateDeploy.ps1
    ```
-4. Run the local PowerShell Pester suite to confirm everything works out of the box:
+5. Run the local PowerShell Pester suite to confirm everything works out of the box:
    ```powershell
    Invoke-Pester -Path .\scripts
    ```

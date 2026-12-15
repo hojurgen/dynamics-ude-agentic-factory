@@ -7,7 +7,7 @@ Design (`tdd-author` via interactive `grill-with-docs`) and F&O X++ implementati
 
 ## Layout
 - `GLOSSARY-MAP.md` bounded-context index (`GLOSSARY.md` + `docs/adr/` for factory workflow; `src/xpp/GLOSSARY.md` + `src/xpp/docs/adr/` for shared F&O and Power Platform business domain).
-- `copilot-studio/` Copilot Studio intake agent, spec flow, status sync, SharePoint story list (specs only; built through the Copilot Studio MCP server).
+- `copilot-studio/` Copilot Studio GitHub-native `Story Intake` agent spec & evals (creates sanitized GitHub issues directly with `spec-in-review` label — zero SharePoint, zero polling per `docs/adr/0008-github-native-intake-and-zero-polling.md`; authored via `@microsoft/copilot-studio-mcp`).
 - **GitHub `[TDD] <StoryId>` issues** host point-in-time Functional Specs and lean unified Technical Design Document briefs (`Target platform`: `F&O`, `Power Platform`, or `Both`; approved via `tdd-in-review` → `tdd-approved` labels per `docs/adr/0007-issue-hosted-tdds-and-evergreen-main.md`). Never commit specs or TDDs to `main` — `main` stays strictly evergreen (**Code, Tests, Glossaries, and ADRs only**).
 - `src/xpp/` X++ custom model (extension-only), shared business-domain glossary (`src/xpp/GLOSSARY.md`) and extension ADRs (`src/xpp/docs/adr/`).
 - `src/power-platform/` unpacked Dataverse solution (`MyFactoryCore`, publisher `MyFactory`, prefix `myf`) deployed into the same UDE alongside `src/xpp/`.

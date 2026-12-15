@@ -7,19 +7,19 @@ A human-in-the-loop change-request flow for Dynamics 365 Finance & Operations an
 ### Intake
 
 **Story**:
-A business user's change request, captured by the **Intake agent** and saved as a SharePoint list item. It may contain personal or customer data and never leaves SharePoint.
+A business user's change request, captured and sanitized by the **Intake agent** directly into a GitHub issue awaiting **Spec approval**.
 _Avoid_: Ticket, requirement, request
 
 **StoryId**:
-The stable identifier of a **Story**, formatted `US-` plus the SharePoint item ID zero-padded to four digits (for example `US-0042`). It is the only link between a **Story** and GitHub.
-_Avoid_: Ticket number, issue number
+The stable identifier of a **Story**, formatted `US-` plus the GitHub issue number zero-padded to four digits (for example `#42` → `US-0042`).
+_Avoid_: Ticket number, raw issue number
 
 **Target platform**:
 Which workload(s) a **Story** and its **Spec** require inside the shared environment: Finance & Operations, Power Platform, or Both.
 _Avoid_: Stack, app type
 
 **Intake agent**:
-The Copilot Studio agent that interviews the business user, checks standard F&O and Power Platform fit and similar **Stories**, saves the **Story**, and answers status questions without revealing **Spec** or **TDD** content.
+The Copilot Studio agent that interviews the business user, checks standard F&O and Power Platform fit and similar **Stories** on GitHub, strips sensitive data, and opens a sanitized GitHub issue awaiting **Spec approval**.
 _Avoid_: Chatbot, bot
 
 **Standard fit**:
@@ -41,7 +41,7 @@ Replacing names, e-mail addresses, customer and vendor names and numbers, addres
 _Avoid_: Anonymization, redaction
 
 **Spec approval**:
-A human setting a **Story** to Spec approved after reading the **Spec**; only then is the **TDD request** created.
+A human Product Owner reviewing a sanitized **Spec** on its GitHub issue and advancing it from spec review to a **TDD request**.
 _Avoid_: Sign-off
 
 **TDD**:
@@ -79,7 +79,7 @@ A UI test written from a **Test case**, triggered by a developer against a deplo
 _Avoid_: UI test, E2E test
 
 **Status**:
-Where a **Story** is in the flow: Draft, Submitted, Spec ready, Spec approved, TDD requested, TDD in review, TDD approved, In development, In test, Released, or Rejected. Issue and PR state is mirrored into it by a scheduled poll; a PR closed without merging returns the **Story** to its previous **Status**.
+Where a **Story** sits in the single-source-of-truth GitHub lifecycle: `spec-in-review`, `tdd-request`, `tdd-in-review`, `tdd-approved`, `release`, or closed upon Release PR merge (zero polling).
 _Avoid_: Stage, phase
 
 ### Environments and models

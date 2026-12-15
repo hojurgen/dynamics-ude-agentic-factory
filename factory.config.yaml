@@ -6,6 +6,9 @@ environment:
   required_ude_type: Sandbox   # a Trial-type UDE does not work for developer tooling
 
 intake:
+  mode: github-native          # ADR 0008: Story Intake creates sanitized GitHub issues directly (zero SharePoint, zero polling)
+  approval_label_pending: spec-in-review
+  approval_label_approved: tdd-request
   standard_fit_lookup: true    # ask Microsoft Learn MCP about standard functionality
 
 duplicate_detection:
@@ -20,11 +23,10 @@ sanitization:
   name_blocklist: []           # add customer/vendor terms here, locally
 
 spec_approval:
-  required: true               # a human sets Status = "Spec approved"
+  required: true               # a human swaps GitHub label spec-in-review -> tdd-request
 
 status_sync:
-  poll_minutes: 15
-  mapping_file: copilot-studio/status-sync/status-mapping.yaml
+  mode: none                   # ADR 0008: GitHub Issues/Projects are the single source of truth (no polling flows)
 
 agents:
   max_rework_cycles: 1         # after one rework cycle a task is marked blocked

@@ -98,6 +98,7 @@ Before writing your first story or deploying to your tenant, replace the neutral
 5. **Create standard GitHub issue labels**:
 
    ```powershell
+   gh label create "spec-in-review" --color "c5def5" --description "Sanitized functional spec awaiting Product Owner approval (swap to tdd-request)" --force
    gh label create "tdd-request" --color "0075ca" --description "Approved spec awaiting Technical Design Document" --force
    gh label create "tdd-in-review" --color "fbca04" --description "Technical Design Document posted on issue and awaiting human review" --force
    gh label create "tdd-approved" --color "0e8a16" --description "Technical Design Document approved by human reviewer" --force
@@ -238,16 +239,12 @@ You immediately get the unified standalone workbench:
 
 You can adopt the factory locally with just Parts 1–3, and layer on any of the following optional capabilities when ready.
 
-### 4A. Copilot Studio Intake Agent + SharePoint Story List
+### 4A. Copilot Studio Intake Agent (GitHub-Native, Zero SharePoint, Zero Polling — ADR 0008)
 
-1. Create a dedicated SharePoint site for story intake and set `SHAREPOINT_SITE_URL` in `.env.local`.
-2. Provision the `Stories` list schema:
-   ```powershell
-   pwsh -NoProfile -File copilot-studio\story-list\provision.ps1 -SiteUrl $env:SHAREPOINT_SITE_URL -AccessToken <graph-or-sp-token>
-   ```
-3. In VS Code Copilot Chat (with the `copilot-studio` MCP server authenticated), run `/create-intake-agent` to create the draft **Story Intake** agent from `copilot-studio/intake-agent/`.
-4. Run `/run-intake-evals` to evaluate against synthetic test cases, review in Copilot Studio, and manually publish when satisfied.
-5. Deploy `copilot-studio/spec-flow/` and `copilot-studio/status-sync/` per their `flow-design.md` files (details in [docs/runbook.md](runbook.md)).
+1. Connect the `shared_github` connector in your Copilot Studio environment (`pac` / Copilot Studio UI or `copilot_studio_prepare_connection`).
+2. In VS Code Copilot Chat (with the `copilot-studio` MCP server authenticated), run `/create-intake-agent` to create the draft **Story Intake** agent from `copilot-studio/intake-agent/` (`Microsoft Learn Docs MCP` + `shared_github` `GetIssues` / `CreateIssue` / `UpdateIssueNum`).
+3. Run `/run-intake-evals` to evaluate against synthetic test cases, preview in Copilot Studio, and manually publish when satisfied.
+4. Business users submit ideas in M365 Copilot / Teams → `Story Intake` creates a sanitized `[TDD]` GitHub issue with label **`spec-in-review`** → Product Owner approves by swapping the label to **`tdd-request`**. *(No SharePoint site and zero 15-minute polling flows needed!)*
 
 ### 4B. Automated Disposable UDEs via GitHub Actions (Secretless OIDC/FIC)
 

@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   label:
-    if: startsWith(github.event.issue.title, '[TDD] ')
+    if: startsWith(github.event.issue.title, '[TDD] ') && !contains(github.event.issue.labels.*.name, 'spec-in-review')
     runs-on: ubuntu-latest
     steps:
       - name: Apply tdd-request label

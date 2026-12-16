@@ -29,8 +29,24 @@ jobs:
           NEW_TITLE="${PREFIX} ${STORY_ID} ${REST}"
           gh issue edit "$ISSUE_NUMBER" --title "$NEW_TITLE"
 
+      - name: Apply spec-in-review (and config-only) for Story Intake agent issues
+        if: contains(github.event.issue.body, '<!-- intake-agent -->')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          gh label create spec-in-review --description "Sanitized spec awaiting PO approval" --force
+          LABELS="spec-in-review"
+          if [[ "$ISSUE_TITLE" == "[CONFIG] "* ]]; then
+            gh label create config-only --description "Standard configuration change (no code)" --force
+            LABELS="${LABELS},config-only"
+          fi
+          gh issue edit "$ISSUE_NUMBER" --add-label "$LABELS"
+
       - name: Apply tdd-request label (manual [TDD] issues only)
-        if: startsWith(github.event.issue.title, '[TDD] ') && !contains(github.event.issue.labels.*.name, 'spec-in-review') && !contains(github.event.issue.labels.*.name, 'config-only')
+        if: startsWith(github.event.issue.title, '[TDD] ') && !contains(github.event.issue.body, '<!-- intake-agent -->') && !contains(github.event.issue.labels.*.name, 'spec-in-review') && !contains(github.event.issue.labels.*.name, 'config-only')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}

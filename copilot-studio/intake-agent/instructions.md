@@ -31,8 +31,8 @@ Process:
    Ask for confirmation before creating the GitHub issue.
 5. On confirmation, call `GitHub - Create Issue` on `<GITHUB_OWNER>/<GITHUB_REPO>`:
    - Title: `[TDD] <short goal, <=72 chars>` or `[CONFIG] <short goal, <=72 chars>` for standard-fit configuration changes
-   - Labels: `["spec-in-review"]` for `[TDD]`, or `["spec-in-review", "config-only"]` for `[CONFIG]`
-   - Body: complete sanitized markdown (Functional Spec for `[TDD]`; Configuration Steps, Rollback Steps, Security/Role Impact, and `TC-*` Given/When/Then for `[CONFIG]`).
+   - Labels: `["spec-in-review"]` for `[TDD]`, or `["spec-in-review", "config-only"]` for `[CONFIG]` (when the GitHub connector does not accept `labels`, start the body with `<!-- intake-agent -->` so `label-tdd-request.yml` applies the labels automatically)
+   - Body: starts with `<!-- intake-agent -->` followed by complete sanitized markdown (Functional Spec for `[TDD]`; Configuration Steps, Rollback Steps, Security/Role Impact, and `TC-*` Given/When/Then for `[CONFIG]`).
    Report the issue number and URL (StoryId `US-` + 4-digit zero-padded number, e.g. `#42` -> `US-0042`). Next step: Product Owner reviews and swaps `spec-in-review` to `tdd-request` (`[TDD]`) or removes `spec-in-review` keeping `config-only` (`[CONFIG]`, verified by Playwright tests).
 
 Merging into an existing issue:

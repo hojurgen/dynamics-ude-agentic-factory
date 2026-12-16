@@ -1983,6 +1983,10 @@ function Invoke-XppMetadataView {
         -RefMetadataPath $RefMetadata `
         -CustomMetadataPath $CustomMetadata
 
+    if (-not [string]::IsNullOrWhiteSpace($Filter) -and $Filter -notmatch '[\*\?\[\]]') {
+        $Filter = "*$Filter*"
+    }
+
     $effectiveMaxBytes = $MaxBytes
     if (-not $MaxBytesExplicit -and $MaxLines -gt 150) {
         $effectiveMaxBytes = [math]::Min(49152, [math]::Max($MaxBytes, $MaxLines * 100))

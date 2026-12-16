@@ -140,6 +140,18 @@ Describe 'Disposable UDE provision plan resolution' {
         $plan.Commands[1] | Should Match '--source-env "synthetic-explicit-override-id"'
     }
 
+    It 'uses --macro-region instead of --region when -MacroRegion is specified (pac 2.13+)' {
+        $plan = Resolve-ProvisionPlan `
+            -ReleaseBranch 'release/R-2026.08' `
+            -EnvironmentProfile 'FnoUde' `
+            -MacroRegion 'eu-efta'
+
+        $plan.RegionArgFlag | Should Be '--macro-region'
+        $plan.RegionArgValue | Should Be 'eu-efta'
+        $plan.Commands[0] | Should Match '--macro-region "eu-efta"'
+        $plan.Commands[0] | Should Not Match '--region '
+    }
+
     It 'uses --type Developer, forces CreateAndDeployMain with single-user/2 GB warning, and throws when a Base ID is supplied for PowerPlatformDeveloper' {
         $plan = Resolve-ProvisionPlan `
             -ReleaseBranch 'release/R-2026.07' `
@@ -212,7 +224,7 @@ Describe 'Disposable UDE teardown safety guardrails' {
         {
             Assert-SafeToDeleteUde `
                 -ReleaseBranch 'release/R-2026.01' `
-                -EnvironmentName 'myfactory-shared-sandbox' `
+                -EnvironmentName 'ude-shared-sandbox' `
                 -EnvironmentType 'Sandbox' `
                 -EnvironmentId 'synthetic-other-id'
         } | Should Throw 'does not start with required disposable prefix'

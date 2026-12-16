@@ -42,7 +42,9 @@
 .PARAMETER Prefix
   Required disposable UDE name prefix (lowercase alphanumeric and hyphens). Defaults to 'ude-rel-'.
 .PARAMETER Region
-  Power Platform region for `pac admin create --region`. Defaults to 'switzerland'.
+  Power Platform region for `pac admin create --region`. Defaults to 'switzerland'. Ignored when -MacroRegion is specified.
+.PARAMETER MacroRegion
+  Optional Power Platform macro-region for `pac admin create --macro-region` (e.g. 'eu-efta', 'emea', 'north-america'). Required on pac 2.13+ for tenants without M365 Advanced Data Residency (ADR) SKU when creating F&O UDEs.
 .PARAMETER Template
   Dynamics 365 F&O application template for `pac admin create --templates` (used only when EnvironmentProfile is 'FnoUde'). Defaults to 'D365_FinOps_Finance'.
 .PARAMETER EnvironmentProfile
@@ -69,6 +71,7 @@ param(
     [string]$ReleaseBranch,
     [string]$Prefix = 'ude-rel-',
     [string]$Region = 'switzerland',
+    [string]$MacroRegion = '',
     [string]$Template = 'D365_FinOps_Finance',
     [ValidateSet('FnoUde', 'DataverseSandbox', 'PowerPlatformDeveloper')]
     [string]$EnvironmentProfile = 'FnoUde',
@@ -240,6 +243,7 @@ function Resolve-ProvisionPlan {
         [Parameter(Mandatory)][string]$ReleaseBranch,
         [string]$Prefix = 'ude-rel-',
         [string]$Region = 'switzerland',
+        [string]$MacroRegion = '',
         [string]$Template = 'D365_FinOps_Finance',
         [ValidateSet('FnoUde', 'DataverseSandbox', 'PowerPlatformDeveloper')]
         [string]$EnvironmentProfile = 'FnoUde',
@@ -253,9 +257,11 @@ function Resolve-ProvisionPlan {
         [switch]$EnableBackgroundOps
     )
 
-    if ([string]::IsNullOrWhiteSpace($Region)) {
-        throw 'Region must not be empty.'
+    if ([string]::IsNullOrWhiteSpace($Region) -and [string]::IsNullOrWhiteSpace($MacroRegion)) {
+        throw 'Region or MacroRegion must not be empty.'
     }
+    $regionArgFlag = if (-not [string]::IsNullOrWhiteSpace($MacroRegion)) { '--macro-region' } else { '--region' }
+    $regionArgValue = if (-not [string]::IsNullOrWhiteSpace($MacroRegion)) { $MacroRegion.Trim() } else { $Region.Trim() }
     if ($EnvironmentProfile -eq 'FnoUde' -and [string]::IsNullOrWhiteSpace($Template)) {
         throw 'Template must not be empty when EnvironmentProfile is FnoUde.'
     }
@@ -281,15 +287,15 @@ function Resolve-ProvisionPlan {
     $commands = New-Object System.Collections.Generic.List[string]
     if ($EnvironmentProfile -eq 'FnoUde') {
         $commands.Add(
-            "pac admin create --name `"$($naming.DisplayName)`" --region `"$Region`" --type Sandbox --templates `"$Template`" --domain `"$($naming.DomainSlug)`" --enable-dev-tools"
+            "pac admin create --name `"$($naming.DisplayName)`" $regionArgFlag `"$regionArgValue`" --type Sandbox --templates `"$Template`" --domain `"$($naming.DomainSlug)`" --enable-dev-tools"
         )
     } elseif ($EnvironmentProfile -eq 'DataverseSandbox') {
         $commands.Add(
-            "pac admin create --name `"$($naming.DisplayName)`" --region `"$Region`" --type Sandbox --domain `"$($naming.DomainSlug)`""
+            "pac admin create --name `"$($naming.DisplayName)`" $regionArgFlag `"$regionArgValue`" --type Sandbox --domain `"$($naming.DomainSlug)`""
         )
     } else {
         $commands.Add(
-            "pac admin create --name `"$($naming.DisplayName)`" --region `"$Region`" --type Developer --domain `"$($naming.DomainSlug)`""
+            "pac admin create --name `"$($naming.DisplayName)`" $regionArgFlag `"$regionArgValue`" --type Developer --domain `"$($naming.DomainSlug)`""
         )
     }
 
@@ -318,6 +324,9 @@ function Resolve-ProvisionPlan {
         DisplayName                = $naming.DisplayName
         DomainSlug                 = $naming.DomainSlug
         Region                     = $Region
+        MacroRegion                = $MacroRegion
+        RegionArgFlag              = $regionArgFlag
+        RegionArgValue             = $regionArgValue
         Template                   = $effectiveTemplate
         BaseSelectionTier          = $selection.BaseSelectionTier
         EffectiveBaseEnvironmentId = $effectiveBaseId
@@ -394,6 +403,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         -ReleaseBranch $ReleaseBranch `
         -Prefix $Prefix `
         -Region $Region `
+        -MacroRegion $MacroRegion `
         -Template $Template `
         -EnvironmentProfile $EnvironmentProfile `
         -SourceDataProfile $SourceDataProfile `
@@ -480,7 +490,7 @@ if ($MyInvocation.InvocationName -ne '.') {
     $createArgs = @(
         'admin', 'create',
         '--name', $plan.DisplayName,
-        '--region', $plan.Region,
+        $plan.RegionArgFlag, $plan.RegionArgValue,
         '--type', $plan.EnvironmentType
     )
     if ($plan.EnvironmentProfile -eq 'FnoUde') {

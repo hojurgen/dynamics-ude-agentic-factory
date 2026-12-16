@@ -385,17 +385,17 @@ public class DemoOrderTable extends FormRun
     $refTblExt = '<AxTableExtension><Name>DemoOrderTable.Ref_Extension</Name><Fields /></AxTableExtension>'
     [System.IO.File]::WriteAllText((Join-Path $refExtDir 'DemoOrderTable.Ref_Extension.xml'), $refTblExt)
 
-    $customTblExt = '<AxTableExtension><Name>DemoOrderTable.MYF_Extension</Name><Fields /></AxTableExtension>'
-    [System.IO.File]::WriteAllText((Join-Path $customExtDir 'DemoOrderTable.MYF_Extension.xml'), $customTblExt)
+    $customTblExt = '<AxTableExtension><Name>DemoOrderTable.TKX_Extension</Name><Fields /></AxTableExtension>'
+    [System.IO.File]::WriteAllText((Join-Path $customExtDir 'DemoOrderTable.TKX_Extension.xml'), $customTblExt)
 
     $customCoc = @"
 <?xml version="1.0" encoding="utf-8"?>
 <AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
-	<Name>DemoOrderTable_MYF_Extension</Name>
+	<Name>DemoOrderTable_TKX_Extension</Name>
 	<SourceCode>
 		<Declaration><![CDATA[
 [ExtensionOf(tableStr(DemoOrderTable))]
-final class DemoOrderTable_MYF_Extension
+final class DemoOrderTable_TKX_Extension
 {
 }
 ]]></Declaration>
@@ -403,7 +403,7 @@ final class DemoOrderTable_MYF_Extension
 	</SourceCode>
 </AxClass>
 "@
-    [System.IO.File]::WriteAllText((Join-Path $customClassDir 'DemoOrderTable_MYF_Extension.xml'), $customCoc)
+    [System.IO.File]::WriteAllText((Join-Path $customClassDir 'DemoOrderTable_TKX_Extension.xml'), $customCoc)
 
     # Decoys in excluded folders that MUST NOT be returned by -Mode Extensions
     [System.IO.File]::WriteAllText((Join-Path $refBinDir 'DecoyBin_Extension.xml'), '[ExtensionOf(tableStr(DemoOrderTable))]')
@@ -508,6 +508,11 @@ Describe 'Get-XppMetadataView structured read-only extractor' {
         $filteredText | Should Match 'CreditCheck \| @Demo:CreditGroup \| Fields\(CreditLimit\)'
         $filteredText | Should Not Match 'OrderId \| String'
 
+        # Bare token without wildcards must auto-wrap into *Credit*
+        $bareFilteredText = (Invoke-XppMetadataView -Mode Schema -Element 'DemoOrderTable' -Type 'AxTable' -Filter 'Credit' -RefMetadata $ws.Ref -CustomMetadata $ws.Custom) -join "`n"
+        $bareFilteredText | Should Match 'Fields \(1/4\):'
+        $bareFilteredText | Should Match 'CreditLimit \| Real \| AmountMST'
+
         $enumText = (Invoke-XppMetadataView -Mode Schema -Element 'DemoOrderStatus' -Type 'AxEnum' -RefMetadata $ws.Ref -CustomMetadata $ws.Custom) -join "`n"
         $enumText | Should Match '0 \| Open \| @SYS1'
         $enumText | Should Match '1 \| Approved \| @SYS2'
@@ -601,15 +606,15 @@ Describe 'Get-XppMetadataView structured read-only extractor' {
         $extText = $extOut -join "`n"
 
         $extText | Should Match '\[Ref\] SampleApp\\Foundation\\AxTableExtension\\DemoOrderTable\.Ref_Extension\.xml'
-        $extText | Should Match '\[Custom\] CustomPkg\\CustomModel\\AxTableExtension\\DemoOrderTable\.MYF_Extension\.xml'
-        $extText | Should Match '\[Custom\] CustomPkg\\CustomModel\\AxClass\\DemoOrderTable_MYF_Extension\.xml'
+        $extText | Should Match '\[Custom\] CustomPkg\\CustomModel\\AxTableExtension\\DemoOrderTable\.TKX_Extension\.xml'
+        $extText | Should Match '\[Custom\] CustomPkg\\CustomModel\\AxClass\\DemoOrderTable_TKX_Extension\.xml'
         $extText | Should Not Match 'DecoyBin_Extension'
         $extText | Should Not Match 'DecoyMeta_Extension'
         $extText | Should Not Match 'Ignore_Extension'
 
         # Verify pure-PowerShell fallback matches the same CoC class when ripgrep is absent
         $fallbackText = (Find-XppExtensions -ElementName 'DemoOrderTable' -RefMetadata $ws.Ref -CustomMetadata $ws.Custom -ForceFallback) -join "`n"
-        $fallbackText | Should Match '\[Custom\] CustomPkg\\CustomModel\\AxClass\\DemoOrderTable_MYF_Extension\.xml'
+        $fallbackText | Should Match '\[Custom\] CustomPkg\\CustomModel\\AxClass\\DemoOrderTable_TKX_Extension\.xml'
         $fallbackText | Should Not Match 'DecoyBin_Extension'
         $fallbackText | Should Not Match 'DecoyMeta_Extension'
     }

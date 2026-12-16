@@ -1,18 +1,31 @@
 <#
 .SYNOPSIS
-  Provisions a disposable Dynamics 365 F&O Unified Developer Environment (UDE) for a release/* branch.
+  Provisions a disposable Dynamics 365 F&O / Power Platform environment for a release/* branch.
 .DESCRIPTION
-  Automates disposable release UDE provisioning using Microsoft Power Platform CLI (pac 2.13.1):
+  Automates disposable release environment provisioning using Microsoft Power Platform CLI (pac 2.13.1):
   - Deterministic, lowercase-safe environment naming and Dataverse domain slug derived from the release/* branch.
-  - Primary mode (CopyFromBase): when -BaseEnvironmentId is supplied, creates a Sandbox UDE with
-    --enable-dev-tools, copies the base Unified Sandbox Environment (USE) into the new UDE via
+  - Supports three Environment Profiles:
+    * FnoUde (default): Sandbox UDE with --templates and --enable-dev-tools (for F&O or Both releases).
+    * DataverseSandbox: Standard Dataverse Sandbox without --templates or --enable-dev-tools (for
+      Power Platform-only releases or tenants without F&O).
+    * PowerPlatformDeveloper: Explicit solo / zero-capacity opt-in using --type Developer (single-user,
+      2 GB storage cap; never allows CopyFromBase, always forces CreateAndDeployMain).
+  - 3-Tier Base Environment Selection (Resolve-BaseEnvironmentSelection):
+    * Tier 1 (ExplicitOverride): Explicit -BaseEnvironmentId override (if supplied and non-empty).
+    * Tier 2 (WorkloadDefault): Workload-matched Golden Base (-BaseFnoEnvironmentId for FnoUde,
+      -BasePpEnvironmentId for DataverseSandbox).
+    * Tier 3 (None): Empty -> CreateAndDeployMain fallback.
+  - Source data profile auto-resolution when -CopyType is omitted:
+    * SyntheticGolden -> FullCopy
+    * ProdLike -> MinimalCopy (truncates business/PII tables during copy)
+  - Primary mode (CopyFromBase): creates the target Sandbox, copies the selected Base environment via
     `pac admin copy --skip-audit-data`, and brings the environment out of administration mode via
     `pac admin set-runtime-state --runtime-state Enabled --background-operations Disabled`
     (or Enabled when -EnableBackgroundOps is explicitly specified).
-  - Fallback mode (CreateAndDeployMain): when -BaseEnvironmentId is empty, creates a fresh Sandbox UDE
-    with --enable-dev-tools and packs/imports any unpacked solutions under src/power-platform/solutions/.
-    X++ compilation and deployment still require the local Windows UDE SDK or a self-hosted Windows
-    runner per ADR 0004 (logged cleanly when xppc.exe is unavailable on ubuntu-latest).
+  - Fallback mode (CreateAndDeployMain): creates a fresh environment and packs/imports any unpacked
+    solutions under src/power-platform/solutions/. For FnoUde, X++ compilation and deployment still
+    require the local Windows UDE SDK or a self-hosted Windows runner per ADR 0004 (logged cleanly
+    when xppc.exe is unavailable on ubuntu-latest).
 
   Microsoft Learn references:
   - pac admin CLI reference:
@@ -22,6 +35,8 @@
   - Transactionless copy option (Copy-PowerAppEnvironment / REST API with
     ExecuteAdvancedCopyForFinanceAndOperations = $true, not yet exposed in pac admin copy 2.13.1):
     https://learn.microsoft.com/power-platform/admin/unified-experience/tutorial-perform-transactionless-copy
+  - Power Apps Developer Plan FAQ (single-user / 2 GB storage cap, not for team testing):
+    https://learn.microsoft.com/power-platform/developer/plan#faq
 .PARAMETER ReleaseBranch
   Release branch name, e.g. 'release/R-2026-01'. Must start with 'release/'.
 .PARAMETER Prefix
@@ -29,15 +44,23 @@
 .PARAMETER Region
   Power Platform region for `pac admin create --region`. Defaults to 'switzerland'.
 .PARAMETER Template
-  Dynamics 365 F&O application template for `pac admin create --templates`. Defaults to 'D365_FinOps_Finance'.
+  Dynamics 365 F&O application template for `pac admin create --templates` (used only when EnvironmentProfile is 'FnoUde'). Defaults to 'D365_FinOps_Finance'.
+.PARAMETER EnvironmentProfile
+  Target environment profile: 'FnoUde' (default), 'DataverseSandbox', or 'PowerPlatformDeveloper'.
+.PARAMETER SourceDataProfile
+  Source data profile used to auto-select CopyType when -CopyType is omitted: 'SyntheticGolden' (-> FullCopy) or 'ProdLike' (-> MinimalCopy). Defaults to 'SyntheticGolden'.
 .PARAMETER BaseEnvironmentId
-  Optional source Unified Sandbox Environment (USE) ID for CopyFromBase mode. Omit for CreateAndDeployMain mode.
+  Optional Tier 1 explicit override (or legacy fallback) Base environment ID for CopyFromBase mode.
+.PARAMETER BaseFnoEnvironmentId
+  Optional Tier 2 Golden Base Unified Sandbox Environment (USE) ID used when EnvironmentProfile is 'FnoUde'.
+.PARAMETER BasePpEnvironmentId
+  Optional Tier 2 Golden Base Dataverse Sandbox environment ID used when EnvironmentProfile is 'DataverseSandbox'.
 .PARAMETER CopyType
-  Copy type passed to `pac admin copy --type` ('FullCopy' or 'MinimalCopy'). Defaults to 'FullCopy'.
+  Optional copy type passed to `pac admin copy --type` ('FullCopy' or 'MinimalCopy'). When omitted/empty, auto-resolved from -SourceDataProfile.
 .PARAMETER EnableBackgroundOps
   Leave background operations Enabled after environment copy. Default is off (background operations Disabled).
 .PARAMETER DryRun
-  Compute and output the planned environment name, domain slug, mode, and pac commands without calling Power Platform.
+  Compute and output the planned environment name, domain slug, profile, tier, mode, and pac commands without calling Power Platform.
 .EXAMPLE
   pwsh -NoProfile -File scripts\Invoke-DisposableUdeProvision.ps1 -ReleaseBranch release/R-2026-01 -DryRun
 #>
@@ -47,9 +70,15 @@ param(
     [string]$Prefix = 'ude-rel-',
     [string]$Region = 'switzerland',
     [string]$Template = 'D365_FinOps_Finance',
-    [string]$BaseEnvironmentId,
-    [ValidateSet('FullCopy', 'MinimalCopy')]
-    [string]$CopyType = 'FullCopy',
+    [ValidateSet('FnoUde', 'DataverseSandbox', 'PowerPlatformDeveloper')]
+    [string]$EnvironmentProfile = 'FnoUde',
+    [ValidateSet('SyntheticGolden', 'ProdLike')]
+    [string]$SourceDataProfile = 'SyntheticGolden',
+    [string]$BaseEnvironmentId = '',
+    [string]$BaseFnoEnvironmentId = '',
+    [string]$BasePpEnvironmentId = '',
+    [ValidateSet('', 'FullCopy', 'MinimalCopy')]
+    [string]$CopyType = '',
     [switch]$EnableBackgroundOps,
     [switch]$DryRun
 )
@@ -124,6 +153,87 @@ function ConvertTo-DisposableUdeName {
     }
 }
 
+function Resolve-BaseEnvironmentSelection {
+    [CmdletBinding()]
+    param(
+        [ValidateSet('FnoUde', 'DataverseSandbox', 'PowerPlatformDeveloper')]
+        [string]$EnvironmentProfile = 'FnoUde',
+        [string]$BaseEnvironmentId = '',
+        [string]$BaseFnoEnvironmentId = '',
+        [string]$BasePpEnvironmentId = '',
+        [ValidateSet('SyntheticGolden', 'ProdLike')]
+        [string]$SourceDataProfile = 'SyntheticGolden',
+        [ValidateSet('', 'FullCopy', 'MinimalCopy')]
+        [string]$CopyType = ''
+    )
+
+    $effectiveCopyType = if (-not [string]::IsNullOrWhiteSpace($CopyType)) {
+        $CopyType.Trim()
+    } elseif ($SourceDataProfile -eq 'ProdLike') {
+        'MinimalCopy'
+    } else {
+        'FullCopy'
+    }
+
+    if ($EnvironmentProfile -eq 'PowerPlatformDeveloper') {
+        if (-not [string]::IsNullOrWhiteSpace($BaseEnvironmentId)) {
+            throw "PowerPlatformDeveloper environments are single-user (2 GB storage cap) and do not support CopyFromBase ('pac admin copy') for team Release testing. Omit -BaseEnvironmentId to use CreateAndDeployMain, or choose DataverseSandbox / FnoUde instead. Reference: https://learn.microsoft.com/power-platform/developer/plan#faq"
+        }
+
+        return [pscustomobject]@{
+            EnvironmentProfile         = $EnvironmentProfile
+            Mode                       = 'CreateAndDeployMain'
+            BaseSelectionTier          = 'None'
+            EffectiveBaseEnvironmentId = $null
+            SourceDataProfile          = $SourceDataProfile
+            CopyType                   = $effectiveCopyType
+            Warning                    = 'PowerPlatformDeveloper environments are single-user with a 2 GB storage cap and do not support CopyFromBase (pac admin copy) for team Release testing; forcing CreateAndDeployMain. See https://learn.microsoft.com/power-platform/developer/plan#faq'
+        }
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($BaseEnvironmentId)) {
+        return [pscustomobject]@{
+            EnvironmentProfile         = $EnvironmentProfile
+            Mode                       = 'CopyFromBase'
+            BaseSelectionTier          = 'ExplicitOverride'
+            EffectiveBaseEnvironmentId = $BaseEnvironmentId.Trim()
+            SourceDataProfile          = $SourceDataProfile
+            CopyType                   = $effectiveCopyType
+            Warning                    = $null
+        }
+    }
+
+    $workloadBaseId = if ($EnvironmentProfile -eq 'FnoUde') {
+        $BaseFnoEnvironmentId
+    } elseif ($EnvironmentProfile -eq 'DataverseSandbox') {
+        $BasePpEnvironmentId
+    } else {
+        ''
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($workloadBaseId)) {
+        return [pscustomobject]@{
+            EnvironmentProfile         = $EnvironmentProfile
+            Mode                       = 'CopyFromBase'
+            BaseSelectionTier          = 'WorkloadDefault'
+            EffectiveBaseEnvironmentId = $workloadBaseId.Trim()
+            SourceDataProfile          = $SourceDataProfile
+            CopyType                   = $effectiveCopyType
+            Warning                    = $null
+        }
+    }
+
+    return [pscustomobject]@{
+        EnvironmentProfile         = $EnvironmentProfile
+        Mode                       = 'CreateAndDeployMain'
+        BaseSelectionTier          = 'None'
+        EffectiveBaseEnvironmentId = $null
+        SourceDataProfile          = $SourceDataProfile
+        CopyType                   = $effectiveCopyType
+        Warning                    = $null
+    }
+}
+
 function Resolve-ProvisionPlan {
     [CmdletBinding()]
     param(
@@ -131,32 +241,61 @@ function Resolve-ProvisionPlan {
         [string]$Prefix = 'ude-rel-',
         [string]$Region = 'switzerland',
         [string]$Template = 'D365_FinOps_Finance',
-        [string]$BaseEnvironmentId,
-        [ValidateSet('FullCopy', 'MinimalCopy')]
-        [string]$CopyType = 'FullCopy',
+        [ValidateSet('FnoUde', 'DataverseSandbox', 'PowerPlatformDeveloper')]
+        [string]$EnvironmentProfile = 'FnoUde',
+        [ValidateSet('SyntheticGolden', 'ProdLike')]
+        [string]$SourceDataProfile = 'SyntheticGolden',
+        [string]$BaseEnvironmentId = '',
+        [string]$BaseFnoEnvironmentId = '',
+        [string]$BasePpEnvironmentId = '',
+        [ValidateSet('', 'FullCopy', 'MinimalCopy')]
+        [string]$CopyType = '',
         [switch]$EnableBackgroundOps
     )
 
     if ([string]::IsNullOrWhiteSpace($Region)) {
         throw 'Region must not be empty.'
     }
-    if ([string]::IsNullOrWhiteSpace($Template)) {
-        throw 'Template must not be empty.'
+    if ($EnvironmentProfile -eq 'FnoUde' -and [string]::IsNullOrWhiteSpace($Template)) {
+        throw 'Template must not be empty when EnvironmentProfile is FnoUde.'
     }
 
     $naming = ConvertTo-DisposableUdeName -ReleaseBranch $ReleaseBranch -Prefix $Prefix
-    $mode = if (-not [string]::IsNullOrWhiteSpace($BaseEnvironmentId)) { 'CopyFromBase' } else { 'CreateAndDeployMain' }
+    $selection = Resolve-BaseEnvironmentSelection `
+        -EnvironmentProfile $EnvironmentProfile `
+        -BaseEnvironmentId $BaseEnvironmentId `
+        -BaseFnoEnvironmentId $BaseFnoEnvironmentId `
+        -BasePpEnvironmentId $BasePpEnvironmentId `
+        -SourceDataProfile $SourceDataProfile `
+        -CopyType $CopyType
+
+    $mode = $selection.Mode
+    $effectiveBaseId = $selection.EffectiveBaseEnvironmentId
+    $effectiveCopyType = $selection.CopyType
     $postCopyRuntimeState = 'Enabled'
     $postCopyBackgroundOps = if ($EnableBackgroundOps) { 'Enabled' } else { 'Disabled' }
 
+    $environmentType = if ($EnvironmentProfile -eq 'PowerPlatformDeveloper') { 'Developer' } else { 'Sandbox' }
+    $effectiveTemplate = if ($EnvironmentProfile -eq 'FnoUde') { $Template } else { $null }
+
     $commands = New-Object System.Collections.Generic.List[string]
-    $commands.Add(
-        "pac admin create --name `"$($naming.DisplayName)`" --region `"$Region`" --type Sandbox --templates `"$Template`" --domain `"$($naming.DomainSlug)`" --enable-dev-tools"
-    )
+    if ($EnvironmentProfile -eq 'FnoUde') {
+        $commands.Add(
+            "pac admin create --name `"$($naming.DisplayName)`" --region `"$Region`" --type Sandbox --templates `"$Template`" --domain `"$($naming.DomainSlug)`" --enable-dev-tools"
+        )
+    } elseif ($EnvironmentProfile -eq 'DataverseSandbox') {
+        $commands.Add(
+            "pac admin create --name `"$($naming.DisplayName)`" --region `"$Region`" --type Sandbox --domain `"$($naming.DomainSlug)`""
+        )
+    } else {
+        $commands.Add(
+            "pac admin create --name `"$($naming.DisplayName)`" --region `"$Region`" --type Developer --domain `"$($naming.DomainSlug)`""
+        )
+    }
 
     if ($mode -eq 'CopyFromBase') {
         $commands.Add(
-            "pac admin copy --source-env `"$BaseEnvironmentId`" --target-env `"<target-environment-id>`" --name `"$($naming.DisplayName)`" --type $CopyType --skip-audit-data"
+            "pac admin copy --source-env `"$effectiveBaseId`" --target-env `"<target-environment-id>`" --name `"$($naming.DisplayName)`" --type $effectiveCopyType --skip-audit-data"
         )
         $commands.Add(
             "pac admin set-runtime-state --environment `"<target-environment-id>`" --runtime-state $postCopyRuntimeState --background-operations $postCopyBackgroundOps"
@@ -171,18 +310,24 @@ function Resolve-ProvisionPlan {
     }
 
     return [pscustomobject]@{
-        Mode                  = $mode
-        ReleaseBranch         = $ReleaseBranch
-        Prefix                = $Prefix
-        DisplayName           = $naming.DisplayName
-        DomainSlug            = $naming.DomainSlug
-        Region                = $Region
-        Template              = $Template
-        BaseEnvironmentId     = if ([string]::IsNullOrWhiteSpace($BaseEnvironmentId)) { $null } else { $BaseEnvironmentId.Trim() }
-        CopyType              = $CopyType
-        PostCopyRuntimeState  = $postCopyRuntimeState
-        PostCopyBackgroundOps = $postCopyBackgroundOps
-        Commands              = @($commands)
+        Mode                       = $mode
+        EnvironmentProfile         = $EnvironmentProfile
+        EnvironmentType            = $environmentType
+        ReleaseBranch              = $ReleaseBranch
+        Prefix                     = $Prefix
+        DisplayName                = $naming.DisplayName
+        DomainSlug                 = $naming.DomainSlug
+        Region                     = $Region
+        Template                   = $effectiveTemplate
+        BaseSelectionTier          = $selection.BaseSelectionTier
+        EffectiveBaseEnvironmentId = $effectiveBaseId
+        BaseEnvironmentId          = $effectiveBaseId
+        SourceDataProfile          = $selection.SourceDataProfile
+        CopyType                   = $effectiveCopyType
+        PostCopyRuntimeState       = $postCopyRuntimeState
+        PostCopyBackgroundOps      = $postCopyBackgroundOps
+        Warning                    = $selection.Warning
+        Commands                   = @($commands)
     }
 }
 
@@ -191,7 +336,9 @@ function Write-ProvisionGitHubOutputs {
         [string]$EnvironmentName,
         [string]$EnvironmentId,
         [string]$DataverseUrl,
-        [string]$Mode
+        [string]$Mode,
+        [string]$EnvironmentProfile = 'FnoUde',
+        [string]$BaseSelectionTier = 'None'
     )
 
     if ([string]::IsNullOrWhiteSpace($env:GITHUB_OUTPUT)) {
@@ -202,7 +349,9 @@ function Write-ProvisionGitHubOutputs {
         "UDE_ENVIRONMENT_NAME=$EnvironmentName",
         "UDE_ENVIRONMENT_ID=$EnvironmentId",
         "UDE_DATAVERSE_URL=$DataverseUrl",
-        "UDE_PROVISION_MODE=$Mode"
+        "UDE_PROVISION_MODE=$Mode",
+        "UDE_ENVIRONMENT_PROFILE=$EnvironmentProfile",
+        "UDE_BASE_SELECTION_TIER=$BaseSelectionTier"
     )
     Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value $lines -Encoding UTF8
 }
@@ -246,20 +395,37 @@ if ($MyInvocation.InvocationName -ne '.') {
         -Prefix $Prefix `
         -Region $Region `
         -Template $Template `
+        -EnvironmentProfile $EnvironmentProfile `
+        -SourceDataProfile $SourceDataProfile `
         -BaseEnvironmentId $BaseEnvironmentId `
+        -BaseFnoEnvironmentId $BaseFnoEnvironmentId `
+        -BasePpEnvironmentId $BasePpEnvironmentId `
         -CopyType $CopyType `
         -EnableBackgroundOps:$EnableBackgroundOps
 
+    $templateDisplay = if ($plan.Template) { $plan.Template } else { '(none)' }
+    $effectiveBaseDisplay = if ($plan.EffectiveBaseEnvironmentId) { $plan.EffectiveBaseEnvironmentId } else { '(none)' }
+
     Write-Host "Disposable UDE Provision Plan"
     Write-Host "  Release branch       : $($plan.ReleaseBranch)"
+    Write-Host "  Environment profile  : $($plan.EnvironmentProfile) (type=$($plan.EnvironmentType))"
     Write-Host "  Mode                 : $($plan.Mode)"
+    Write-Host "  Base selection tier  : $($plan.BaseSelectionTier)"
+    Write-Host "  Effective base ID    : $effectiveBaseDisplay"
+    Write-Host "  Source data profile  : $($plan.SourceDataProfile)"
+    Write-Host "  Copy type            : $($plan.CopyType)"
     Write-Host "  Environment name     : $($plan.DisplayName)"
     Write-Host "  Domain slug          : $($plan.DomainSlug)"
-    Write-Host "  Region / Template    : $($plan.Region) / $($plan.Template)"
+    Write-Host "  Region / Template    : $($plan.Region) / $templateDisplay"
+    if ($plan.Warning) {
+        Write-Warning $plan.Warning
+    }
     if ($plan.Mode -eq 'CopyFromBase') {
-        Write-Host "  Copy type            : $($plan.CopyType) (--skip-audit-data)"
+        Write-Host "  Copy options         : $($plan.CopyType) (--skip-audit-data)"
         Write-Host "  Post-copy runtime    : $($plan.PostCopyRuntimeState) (background-operations=$($plan.PostCopyBackgroundOps))"
-        Write-Host "  Note                 : For transactionless copy (ExecuteAdvancedCopyForFinanceAndOperations), see Learn Copy-PowerAppEnvironment docs."
+        if ($plan.EnvironmentProfile -eq 'FnoUde') {
+            Write-Host "  Note                 : For transactionless copy (ExecuteAdvancedCopyForFinanceAndOperations), see Learn Copy-PowerAppEnvironment docs."
+        }
     }
 
     if ($DryRun) {
@@ -272,7 +438,9 @@ if ($MyInvocation.InvocationName -ne '.') {
             -EnvironmentName $plan.DisplayName `
             -EnvironmentId 'dry-run' `
             -DataverseUrl '' `
-            -Mode $plan.Mode
+            -Mode $plan.Mode `
+            -EnvironmentProfile $plan.EnvironmentProfile `
+            -BaseSelectionTier $plan.BaseSelectionTier
         return $plan
     }
 
@@ -290,27 +458,40 @@ if ($MyInvocation.InvocationName -ne '.') {
             -EnvironmentName $existing.DisplayName `
             -EnvironmentId $existing.EnvironmentId `
             -DataverseUrl $existing.EnvironmentUrl `
-            -Mode $plan.Mode
+            -Mode $plan.Mode `
+            -EnvironmentProfile $plan.EnvironmentProfile `
+            -BaseSelectionTier $plan.BaseSelectionTier
         return [pscustomobject]@{
-            Mode            = $plan.Mode
-            DisplayName     = $existing.DisplayName
-            DomainSlug      = $plan.DomainSlug
-            EnvironmentId   = $existing.EnvironmentId
-            DataverseUrl    = $existing.EnvironmentUrl
-            AlreadyExisted  = $true
-            Created         = $false
+            Mode                       = $plan.Mode
+            EnvironmentProfile         = $plan.EnvironmentProfile
+            BaseSelectionTier          = $plan.BaseSelectionTier
+            EffectiveBaseEnvironmentId = $plan.EffectiveBaseEnvironmentId
+            SourceDataProfile          = $plan.SourceDataProfile
+            CopyType                   = $plan.CopyType
+            DisplayName                = $existing.DisplayName
+            DomainSlug                 = $plan.DomainSlug
+            EnvironmentId              = $existing.EnvironmentId
+            DataverseUrl               = $existing.EnvironmentUrl
+            AlreadyExisted             = $true
+            Created                    = $false
         }
     }
 
-    Invoke-PacStep -Label 'pac admin create' -Arguments @(
+    $createArgs = @(
         'admin', 'create',
         '--name', $plan.DisplayName,
         '--region', $plan.Region,
-        '--type', 'Sandbox',
-        '--templates', $plan.Template,
-        '--domain', $plan.DomainSlug,
-        '--enable-dev-tools'
+        '--type', $plan.EnvironmentType
     )
+    if ($plan.EnvironmentProfile -eq 'FnoUde') {
+        $createArgs += @('--templates', $plan.Template)
+    }
+    $createArgs += @('--domain', $plan.DomainSlug)
+    if ($plan.EnvironmentProfile -eq 'FnoUde') {
+        $createArgs += '--enable-dev-tools'
+    }
+
+    Invoke-PacStep -Label 'pac admin create' -Arguments $createArgs
 
     $created = @(Get-PacEnvironments | Where-Object {
         $_.DisplayName -and ($_.DisplayName.Equals($plan.DisplayName, [System.StringComparison]::OrdinalIgnoreCase))
@@ -323,7 +504,7 @@ if ($MyInvocation.InvocationName -ne '.') {
     if ($plan.Mode -eq 'CopyFromBase') {
         Invoke-PacStep -Label 'pac admin copy' -Arguments @(
             'admin', 'copy',
-            '--source-env', $plan.BaseEnvironmentId,
+            '--source-env', $plan.EffectiveBaseEnvironmentId,
             '--target-env', $created.EnvironmentId,
             '--name', $plan.DisplayName,
             '--type', $plan.CopyType,
@@ -372,13 +553,15 @@ if ($MyInvocation.InvocationName -ne '.') {
             Write-Host "No 'src/power-platform/solutions/' directory present; skipping Power Platform solution import."
         }
 
-        $xppcAvailable = $false
-        if ($env:D365_REF_METADATA) {
-            $xppcPath = Join-Path (Join-Path $env:D365_REF_METADATA 'bin') 'xppc.exe'
-            $xppcAvailable = Test-Path -LiteralPath $xppcPath -PathType Leaf
-        }
-        if (-not $xppcAvailable) {
-            Write-Host 'Notice: X++ compiler (xppc.exe) is not available on this runner. Per ADR 0004, X++ compilation and deployable package deployment require the local Windows UDE SDK or a self-hosted Windows runner.'
+        if ($plan.EnvironmentProfile -eq 'FnoUde') {
+            $xppcAvailable = $false
+            if ($env:D365_REF_METADATA) {
+                $xppcPath = Join-Path (Join-Path $env:D365_REF_METADATA 'bin') 'xppc.exe'
+                $xppcAvailable = Test-Path -LiteralPath $xppcPath -PathType Leaf
+            }
+            if (-not $xppcAvailable) {
+                Write-Host 'Notice: X++ compiler (xppc.exe) is not available on this runner. Per ADR 0004, X++ compilation and deployable package deployment require the local Windows UDE SDK or a self-hosted Windows runner.'
+            }
         }
     }
 
@@ -386,20 +569,28 @@ if ($MyInvocation.InvocationName -ne '.') {
         -EnvironmentName $created.DisplayName `
         -EnvironmentId $created.EnvironmentId `
         -DataverseUrl $created.EnvironmentUrl `
-        -Mode $plan.Mode
+        -Mode $plan.Mode `
+        -EnvironmentProfile $plan.EnvironmentProfile `
+        -BaseSelectionTier $plan.BaseSelectionTier
 
     Write-Host "Disposable UDE ready:"
     Write-Host "  Name          : $($created.DisplayName)"
+    Write-Host "  Profile       : $($plan.EnvironmentProfile)"
     Write-Host "  EnvironmentId : $($created.EnvironmentId)"
     Write-Host "  DataverseUrl  : $($created.EnvironmentUrl)"
 
     return [pscustomobject]@{
-        Mode           = $plan.Mode
-        DisplayName    = $created.DisplayName
-        DomainSlug     = $plan.DomainSlug
-        EnvironmentId  = $created.EnvironmentId
-        DataverseUrl   = $created.EnvironmentUrl
-        AlreadyExisted = $false
-        Created        = $true
+        Mode                       = $plan.Mode
+        EnvironmentProfile         = $plan.EnvironmentProfile
+        BaseSelectionTier          = $plan.BaseSelectionTier
+        EffectiveBaseEnvironmentId = $plan.EffectiveBaseEnvironmentId
+        SourceDataProfile          = $plan.SourceDataProfile
+        CopyType                   = $plan.CopyType
+        DisplayName                = $created.DisplayName
+        DomainSlug                 = $plan.DomainSlug
+        EnvironmentId              = $created.EnvironmentId
+        DataverseUrl               = $created.EnvironmentUrl
+        AlreadyExisted             = $false
+        Created                    = $true
     }
 }

@@ -1,4 +1,4 @@
-name: Label TDD requests
+name: Normalize StoryId & label TDD requests
 
 on:
   issues:
@@ -8,11 +8,29 @@ permissions:
   issues: write
 
 jobs:
-  label:
-    if: startsWith(github.event.issue.title, '[TDD] ') && !contains(github.event.issue.labels.*.name, 'spec-in-review')
+  normalize-and-label:
+    if: startsWith(github.event.issue.title, '[TDD] ') || startsWith(github.event.issue.title, '[CONFIG] ')
     runs-on: ubuntu-latest
     steps:
-      - name: Apply tdd-request label
+      - name: Prefix canonical StoryId (US-NNNN) if missing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          if [[ "$ISSUE_TITLE" =~ ^\[(TDD|CONFIG)\][[:space:]]+US-[0-9]{4}\b ]]; then
+            echo "Title already contains canonical StoryId."
+            exit 0
+          fi
+          PREFIX="${ISSUE_TITLE%% *}"
+          REST="${ISSUE_TITLE#* }"
+          STORY_ID=$(printf 'US-%04d' "$ISSUE_NUMBER")
+          NEW_TITLE="${PREFIX} ${STORY_ID} ${REST}"
+          gh issue edit "$ISSUE_NUMBER" --title "$NEW_TITLE"
+
+      - name: Apply tdd-request label (manual [TDD] issues only)
+        if: startsWith(github.event.issue.title, '[TDD] ') && !contains(github.event.issue.labels.*.name, 'spec-in-review') && !contains(github.event.issue.labels.*.name, 'config-only')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}

@@ -4,36 +4,25 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { loadWorkspaceEnv } from "./metadata.mjs";
+import { loadWorkspaceEnv, resolveActiveEnvironment } from "./metadata.mjs";
 
 const execFileAsync = promisify(execFile);
 const tokenCache = new Map(); // resource -> { token, expiresAt }
 
+export function clearFeaturesCaches() {
+    tokenCache.clear();
+}
+
 async function loadExtendedEnv(workspaceRoot) {
-    const base = await loadWorkspaceEnv(workspaceRoot);
-    const extra = { FNO_BASE_URL: process.env.FNO_BASE_URL || "", DATAVERSE_URL: process.env.DATAVERSE_URL || "" };
-    const envFile = path.join(workspaceRoot, ".env.local");
-    if (existsSync(envFile)) {
-        try {
-            const raw = await readFile(envFile, "utf8");
-            for (const line of raw.split(/\r?\n/)) {
-                const t = line.trim();
-                if (!t || t.startsWith("#")) continue;
-                const eq = t.indexOf("=");
-                if (eq <= 0) continue;
-                const k = t.slice(0, eq).trim();
-                if (!(k in extra)) continue;
-                let v = t.slice(eq + 1).trim();
-                if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-                    v = v.slice(1, -1);
-                }
-                if (!extra[k]) extra[k] = v.replace(/\/+$/, "");
-            }
-        } catch {
-            // ignore
-        }
-    }
-    return { ...base, ...extra };
+    const [base, active] = await Promise.all([
+        loadWorkspaceEnv(workspaceRoot),
+        resolveActiveEnvironment(workspaceRoot),
+    ]);
+    return {
+        ...base,
+        FNO_BASE_URL: active.fnoBaseUrl,
+        DATAVERSE_URL: active.dataverseUrl,
+    };
 }
 
 async function atomicWrite(filePath, content) {

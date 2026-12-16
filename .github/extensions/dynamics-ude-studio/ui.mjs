@@ -613,12 +613,98 @@ export function renderStudioHtml() {
     background: #007acc; color: #ffffff; overflow: hidden;
     font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
-  .vsc-statusbar .sb-group { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
+  .vsc-statusbar .sb-group { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
   #status-left, #status-right { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button:disabled { opacity: 0.45; cursor: not-allowed !important; }
+
+  /* Environment Switcher Status Pill & Read-Only Safety Lock Banner */
+  .env-pill {
+    height: 18px; padding: 0 7px; font-size: 11px; border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 3px; background: rgba(255,255,255,0.14); color: #ffffff;
+    max-width: 310px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .env-pill:hover { background: rgba(255,255,255,0.26); color: #ffffff; }
+  .env-pill.protected {
+    background: #9e2a2b; border-color: #f4a261; color: #fff4e6; font-weight: 600;
+  }
+  .env-pill.protected:hover { background: #b53233; color: #ffffff; }
+  .readonly-banner {
+    flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 4px 12px; font-size: 11.8px;
+    background: linear-gradient(90deg, #3c1c1c 0%, #3a2a14 100%);
+    border-bottom: 1px solid #a84832; color: #ffe0bd;
+  }
+  .readonly-banner.hidden { display: none; }
+  .readonly-banner .ro-msg { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+  .readonly-banner .ro-msg span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Environment Switcher Modal (VS Code Dark Modern) */
+  .env-modal-backdrop {
+    position: fixed; inset: 0; z-index: 1200;
+    background: rgba(0, 0, 0, 0.58);
+    display: flex; align-items: center; justify-content: center; padding: 18px;
+  }
+  .env-modal-backdrop.hidden { display: none; }
+  .env-modal {
+    width: min(680px, 94vw); max-height: min(560px, 86vh);
+    background: #252526; border: 1px solid #454545; border-radius: 6px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .env-modal-head {
+    padding: 10px 14px; background: #2d2d30; border-bottom: 1px solid #3c3c3c;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .env-modal-title { font-weight: 600; color: #ffffff; font-size: 13px; display: flex; align-items: center; gap: 7px; }
+  .env-modal-sub {
+    padding: 8px 14px; background: #1f1f21; border-bottom: 1px solid #333333;
+    font-size: 11.5px; color: #b5b5b5; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+  }
+  .env-modal-bar {
+    padding: 8px 14px; border-bottom: 1px solid #333333; display: flex; gap: 8px; align-items: center;
+  }
+  .env-modal-list {
+    flex: 1; min-height: 160px; overflow-y: auto; padding: 8px 14px 12px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .env-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 9px 11px; border: 1px solid #333333; border-left: 3px solid #3c3c3c;
+    border-radius: 4px; background: #1e1e1e;
+  }
+  .env-row:hover { background: #2a2d2e; border-color: #464646; }
+  .env-row.active { border-left-color: #4ec9b0; background: #1b2827; }
+  .env-row.protected { border-left-color: #f14c4c; }
+  .env-row.protected.base-lock { border-left-color: #cca700; }
+  .env-row-main { min-width: 0; flex: 1; }
+  .env-row-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .env-row-name { font-weight: 600; color: #ffffff; font-size: 12.5px; }
+  .env-row-meta {
+    margin-top: 3px; font-size: 11px; color: #9e9e9e;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .env-row-actions { flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
+
+  /* Floating Toast for dv-connect Sync Hint */
+  .env-toast {
+    position: fixed; right: 14px; bottom: 30px; z-index: 1300;
+    max-width: min(460px, 90vw); padding: 9px 12px;
+    background: #252526; border: 1px solid #007acc; border-left: 3px solid #4ec9b0;
+    border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    color: #e2e2e2; font-size: 11.8px; display: flex; align-items: flex-start; gap: 10px;
+  }
+  .env-toast.hidden { display: none; }
 </style>
 </head>
 <body>
 <div class="workbench">
+  <div id="readonly-banner" class="readonly-banner hidden" role="alert">
+    <div class="ro-msg">
+      <span class="badge badge-fail" style="flex-shrink:0">🔒 READ-ONLY SAFETY LOCK</span>
+      <span id="readonly-banner-text">Protected environment — writes and deployments are blocked.</span>
+    </div>
+    <button id="btn-banner-switch-env" class="tb-btn" style="border-color:#f4a261;color:#ffe0bd;height:20px;font-size:11px">Switch Environment</button>
+  </div>
   <div class="wb-body">
     <!-- Far-Left Balanced Activity Bar: 3 Shared UDE · 3 F&O (Blue) · 3 Power Platform (Teal) -->
     <nav class="actbar" role="tablist" aria-label="Dynamics UDE Studio views">
@@ -708,6 +794,7 @@ export function renderStudioHtml() {
   <footer class="vsc-statusbar" role="status" aria-live="polite">
     <div class="sb-group">
       <button id="doctor-pill" class="tb-btn" style="height:18px;padding:0 6px;font-size:11px;border:none;background:rgba(255,255,255,0.14);color:#fff" title="Open Workflow Cockpit &amp; Morning Doctor">● Doctor</button>
+      <button id="env-pill" class="tb-btn env-pill" title="Switch Active Power Platform / UDE Environment">🌐 Environment ▾</button>
       <span id="status-left">Dynamics UDE Studio · Loading…</span>
     </div>
     <div class="sb-group">
@@ -715,6 +802,32 @@ export function renderStudioHtml() {
     </div>
   </footer>
 </div>
+
+<!-- Environment Switcher Modal -->
+<div id="env-switcher-modal" class="env-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="env-modal-title">
+  <div class="env-modal">
+    <div class="env-modal-head">
+      <div class="env-modal-title" id="env-modal-title">🌐 Active Environment Switcher</div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button id="btn-env-refresh" class="tb-btn primary" type="button">↻ Refresh Environments</button>
+        <button id="btn-env-close" class="icon-btn" type="button" title="Close (Esc)">✕</button>
+      </div>
+    </div>
+    <div id="env-modal-sub" class="env-modal-sub">Loading active environment…</div>
+    <div class="env-modal-bar">
+      <input id="env-search" class="vsc-input" type="search" placeholder="Filter by environment name, URL, type, or region…" aria-label="Filter environments" />
+    </div>
+    <div id="env-list" class="env-modal-list">
+      <div style="padding:14px;color:#8b8b8b">Click <strong>Refresh Environments</strong> to query <code>pac env list</code>.</div>
+    </div>
+  </div>
+</div>
+
+<div id="env-toast" class="env-toast hidden" role="status" aria-live="polite">
+  <div id="env-toast-msg" style="flex:1;line-height:1.45"></div>
+  <button id="btn-env-toast-close" class="icon-btn" type="button" title="Dismiss" style="height:20px;min-width:20px">✕</button>
+</div>
+
 <script src="/pp-client.js"></script>
 <script src="/client.js"></script>
 </body>

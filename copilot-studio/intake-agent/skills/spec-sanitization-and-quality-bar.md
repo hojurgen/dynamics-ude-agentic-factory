@@ -25,6 +25,17 @@ Verify the sanitized GitHub issue body includes every section below:
 7. **Standard-fit Verdict & Microsoft Learn Citations:** Verdict (`Exact` | `Near` | `Related` | `None`) plus exact `learn.microsoft.com` URLs returned by the Microsoft Learn Docs MCP tool (never invented URLs).
 8. **Duplicate / Related Check:** Confirmation that existing GitHub issues were checked, listing any Related issue numbers (e.g., `#12`).
 
+## Configuration Change (`[CONFIG]` / `config-only`) quality bar
+
+When Microsoft Learn confirms standard configuration covers the need (a real system setting change — never F&O UI Custom Fields/UDFs or scheduled polling flows), apply the **same zero-leak sanitization checklist above** and verify the `[CONFIG]` issue body includes every section below:
+1. **Metadata header:** `Target platform` (`F&O` | `Power Platform` | `Both`) and `Priority` (`Must` | `Should` | `Could`).
+2. **Standard-fit Verdict & Microsoft Learn Citations:** Verdict (`Exact` | `Near`) plus exact `learn.microsoft.com` URLs returned by the Microsoft Learn Docs MCP tool.
+3. **Exact Configuration Steps:** Reproducible zero-code steps (F&O menu path, parameter, Feature Management toggle, or DMF config package; or Dataverse setting, Environment Variable, or synthetic seed-data) with no secrets, customer names, or environment URLs.
+4. **Rollback Steps:** Exact steps to safely revert the configuration if needed.
+5. **Security / Role Impact:** Affected F&O or Dataverse security roles/duties/privileges (or `None`).
+6. **Acceptance Criteria (`TC-*` Given / When / Then):** At least two UI-observable Playwright-testable scenarios using synthetic data, including **at least one negative or boundary case**.
+7. **Duplicate / Related Check:** Confirmation that existing `[TDD]` / `[CONFIG]` issues were checked, listing any Related issue numbers.
+
 ## Confirmation rule
 
-Always show the complete sanitized Functional Spec and wait for explicit user confirmation before calling `GitHub - Create Issue` (with label `["spec-in-review"]`) or `GitHub - Update Issue`.
+Always show the complete sanitized summary and wait for explicit user confirmation before calling `GitHub - Create Issue` (with labels `["spec-in-review"]` for `[TDD]`, or `["spec-in-review", "config-only"]` for `[CONFIG]`) or `GitHub - Update Issue`.

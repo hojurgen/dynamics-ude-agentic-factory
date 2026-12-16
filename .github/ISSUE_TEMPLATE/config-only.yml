@@ -1,0 +1,72 @@
+name: Configuration Change (Standard Fit)
+description: Track a standard F&O or Power Platform configuration change (zero code, verified by Playwright regression tests).
+title: "[CONFIG] "
+labels: ["config-only"]
+body:
+  - type: input
+    id: story_id
+    attributes:
+      label: StoryId
+      description: Format US-0000.
+      placeholder: US-0042
+    validations:
+      required: true
+  - type: dropdown
+    id: target_platform
+    attributes:
+      label: Target platform
+      description: Which workload(s) this configuration change applies to inside the shared UDE.
+      options:
+        - F&O
+        - Power Platform
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: standard_fit
+    attributes:
+      label: Standard-fit Microsoft Learn URL(s)
+      description: Exact learn.microsoft.com URL(s) confirming standard functionality covers the need with zero custom code.
+      placeholder: https://learn.microsoft.com/en-us/dynamics365/...
+    validations:
+      required: true
+  - type: textarea
+    id: configuration_steps
+    attributes:
+      label: Exact Configuration Steps
+      description: Reproducible steps (F&O menu path, parameter, Feature Management toggle, or DMF config package; or Dataverse setting, Environment Variable, or synthetic seed-data). No secrets, customer names, or environment URLs.
+    validations:
+      required: true
+  - type: textarea
+    id: rollback_steps
+    attributes:
+      label: Rollback Steps
+      description: Exact steps to safely revert this configuration change.
+    validations:
+      required: true
+  - type: textarea
+    id: security_role_impact
+    attributes:
+      label: Security / Role Impact
+      description: Affected F&O security roles/duties/privileges or Dataverse security roles (write "None" if unchanged).
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Given/When/Then Acceptance Criteria (TC-*)
+      description: Testable UI-observable scenarios for Playwright regression tests, including at least one negative or boundary case. Use synthetic data only.
+      placeholder: |
+        - TC-01 (Positive): Given ..., When ..., Then ...
+        - TC-02 (Negative): Given ..., When ..., Then ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: approval
+    attributes:
+      label: Approval & Guardrails
+      options:
+        - label: Confirmed zero X++ code or Dataverse schema changes (no F&O UI Custom Fields / UDFs or scheduled polling flows).
+          required: true
+        - label: Sanitized (no customer names, personal data, secrets, or environment URLs) and approved by a human.
+          required: true

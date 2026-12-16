@@ -247,9 +247,232 @@
     return res.json();
   }
 
-  async function loadAll(silent = false) {
+  let envCatalog = null;
+  let envLoading = false;
+  let envToastTimer = null;
+
+  function showEnvToast(message, durationMs = 11000) {
+    const toast = document.getElementById("env-toast");
+    const msgEl = document.getElementById("env-toast-msg");
+    if (!toast || !msgEl) return;
+    msgEl.innerHTML = message;
+    toast.classList.remove("hidden");
+    clearTimeout(envToastTimer);
+    if (durationMs > 0) {
+      envToastTimer = setTimeout(() => toast.classList.add("hidden"), durationMs);
+    }
+  }
+
+  function renderActiveEnvChrome() {
+    const pill = document.getElementById("env-pill");
+    const banner = document.getElementById("readonly-banner");
+    const bannerText = document.getElementById("readonly-banner-text");
+    const ae = data?.activeEnv || {};
+    if (pill) {
+      if (!ae.dataverseUrl) {
+        pill.className = "tb-btn env-pill";
+        pill.textContent = "🌐 No Env Configured ▾";
+        pill.title = "Click to pick a Power Platform / UDE environment via pac env list";
+      } else {
+        const label = ae.envDisplayName || ae.dataverseHost || ae.dataverseUrl;
+        const modeTag = ae.hasFno ? "F&O+PP" : "Dataverse";
+        const typeTag = ae.badge || ae.envType || "Env";
+        if (ae.isProtected) {
+          pill.className = "tb-btn env-pill protected";
+          pill.textContent = `🔒 ${label} [${typeTag} · Read-Only] ▾`;
+        } else {
+          pill.className = "tb-btn env-pill";
+          pill.textContent = `🌐 ${label} [${typeTag} · ${modeTag}] ▾`;
+        }
+        pill.title =
+          `Active Dataverse: ${ae.dataverseUrl}\n` +
+          `F&O URL: ${ae.fnoBaseUrl || "(none — Dataverse only)"}\n` +
+          (ae.isProtected ? `Read-Only Safety Lock: ${ae.protectionReason}\n` : "Writable environment\n") +
+          "Click to switch active environment";
+      }
+    }
+    if (banner && bannerText) {
+      if (ae.isProtected) {
+        const label = ae.envDisplayName || ae.dataverseHost || ae.dataverseUrl;
+        bannerText.textContent = `${ae.protectionReason || "Protected environment"} (${label}). Live writes, ALM deployments, and UDE DB syncs are blocked.`;
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
+  }
+
+  function envBadgeClass(env) {
+    if (env.type === "Production" || env.type === "Default") return "badge-fail";
+    if (env.isProtected) return "badge-warn";
+    if (env.type === "Sandbox") return "badge-teal";
+    if (env.type === "Developer") return "badge-blue";
+    if (env.type === "Trial") return "badge-purple";
+    return "";
+  }
+
+  function renderEnvModal() {
+    const subEl = document.getElementById("env-modal-sub");
+    const listEl = document.getElementById("env-list");
+    const searchEl = document.getElementById("env-search");
+    if (!subEl || !listEl) return;
+
+    const ae = envCatalog?.active || data?.activeEnv || {};
+    subEl.innerHTML =
+      `<span>Active: <strong>${esc(ae.envDisplayName || ae.dataverseHost || "(not configured)")}</strong></span>` +
+      (ae.dataverseUrl ? `<span>Dataverse: <code>${esc(ae.dataverseUrl)}</code></span>` : "") +
+      `<span>F&amp;O: ${ae.fnoBaseUrl ? `<code>${esc(ae.fnoHost || ae.fnoBaseUrl)}</code>` : '<span style="color:#8b8b8b">Dataverse-only</span>'}</span>` +
+      (ae.isProtected ? `<span class="badge badge-fail">🔒 ${esc(ae.protectionReason || "Read-Only")}</span>` : `<span class="badge badge-ok">Writable</span>`);
+
+    if (envLoading) {
+      listEl.innerHTML = '<div style="padding:18px;color:#9cdcfe">Discovering environments via <code>pac env list</code>…</div>';
+      return;
+    }
+    if (!envCatalog) {
+      listEl.innerHTML = '<div style="padding:14px;color:#8b8b8b">Click <strong>↻ Refresh Environments</strong> to discover environments.</div>';
+      return;
+    }
+    if (!envCatalog.ok && !envCatalog.environments?.length) {
+      listEl.innerHTML = `<div style="padding:14px;color:#f14c4c">${esc(envCatalog.error || "Unable to list environments. Check `pac auth list`.")}</div>`;
+      return;
+    }
+
+    const q = (searchEl?.value || "").trim().toLowerCase();
+    const items = (envCatalog.environments || []).filter((e) =>
+      !q ||
+      (e.displayName || "").toLowerCase().includes(q) ||
+      (e.url || "").toLowerCase().includes(q) ||
+      (e.type || "").toLowerCase().includes(q) ||
+      (e.badge || "").toLowerCase().includes(q) ||
+      (e.region || "").toLowerCase().includes(q)
+    );
+
+    if (!items.length) {
+      listEl.innerHTML = '<div style="padding:14px;color:#8b8b8b">No matching environments found.</div>';
+      return;
+    }
+
+    listEl.innerHTML = items.map((e, idx) => {
+      const cls = "env-row" + (e.isActive ? " active" : "") + (e.isProtected ? " protected" + (e.badge === "Protected Base" ? " base-lock" : "") : "");
+      return (
+        `<div class="${cls}">` +
+          `<div class="env-row-main">` +
+            `<div class="env-row-top">` +
+              `<span class="env-row-name">${esc(e.displayName)}</span>` +
+              `<span class="badge ${envBadgeClass(e)}">${esc(e.badge || e.type || "Env")}</span>` +
+              (e.isProtected ? `<span class="badge badge-fail" title="${esc(e.protectionReason)}">🔒 Read-Only</span>` : "") +
+              (e.region ? `<span class="badge">${esc(e.region)}</span>` : "") +
+              (e.isActive ? `<span class="badge badge-ok">● Active</span>` : "") +
+            `</div>` +
+            `<div class="env-row-meta"><code>${esc(e.url)}</code>${e.id ? `<span>ID: <code>${esc(e.id)}</code></span>` : ""}</div>` +
+            (e.isProtected && e.protectionReason ? `<div style="margin-top:3px;font-size:10.8px;color:#f4a261">Safety Lock: ${esc(e.protectionReason)}</div>` : "") +
+          `</div>` +
+          `<div class="env-row-actions">` +
+            (e.isActive
+              ? `<button class="tb-btn" type="button" disabled>Active</button>`
+              : `<button class="tb-btn ${e.isProtected ? "" : "primary"}" type="button" style="${e.isProtected ? "border-color:#cca700;color:#ffe0bd" : ""}" data-switch-env-idx="${idx}">${e.isProtected ? "Switch (Read-Only)" : "Switch"}</button>`) +
+          `</div>` +
+        `</div>`
+      );
+    }).join("");
+
+    listEl.querySelectorAll("[data-switch-env-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = items[Number(btn.dataset.switchEnvIdx)];
+        if (target) handleSwitchEnvironment(target, btn);
+      });
+    });
+  }
+
+  async function refreshEnvironmentList() {
+    envLoading = true;
+    renderEnvModal();
+    try {
+      envCatalog = await api("/api/environments");
+      if (envCatalog.active && data) {
+        data.activeEnv = envCatalog.active;
+        renderActiveEnvChrome();
+      }
+    } catch (err) {
+      envCatalog = { ok: false, active: data?.activeEnv || {}, environments: [], error: err?.message || String(err) };
+    } finally {
+      envLoading = false;
+      renderEnvModal();
+    }
+  }
+
+  function openEnvSwitcher() {
+    const modal = document.getElementById("env-switcher-modal");
+    if (!modal) return;
+    modal.classList.remove("hidden");
+    renderEnvModal();
+    if (!envCatalog && !envLoading) {
+      refreshEnvironmentList();
+    }
+  }
+
+  function closeEnvSwitcher() {
+    document.getElementById("env-switcher-modal")?.classList.add("hidden");
+  }
+
+  async function handleSwitchEnvironment(target, btnEl) {
+    const lockNotice = target.isProtected
+      ? `\n\nNOTE: Read-Only Safety Lock will activate (${target.protectionReason}). All live writes & deployments will be blocked.`
+      : "";
+    const msg =
+      `Switch active environment to "${target.displayName}"?\n\n` +
+      `URL:  ${target.url}\n` +
+      `Type: ${target.badge || target.type}\n\n` +
+      `This will update .env.local (DATAVERSE_URL, FNO_BASE_URL, ACTIVE_ENV_NAME, ACTIVE_ENV_TYPE) and run \`pac env select\`.` +
+      lockNotice;
+    if (!window.confirm(msg)) return;
+
+    const origText = btnEl ? btnEl.textContent : "";
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Switching…"; }
+    setStatus(`Dynamics UDE Studio · Switching to ${target.displayName}…`);
+    try {
+      const res = await api("/api/environments/switch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          environmentId: target.id || "",
+          dataverseUrl: target.url,
+          displayName: target.displayName,
+          envType: target.type || "",
+          confirm: true,
+        }),
+      });
+      if (!res.ok) {
+        setStatus("Switch environment failed: " + (res.error || "Unknown error"));
+        if (btnEl && btnEl.isConnected) { btnEl.disabled = false; btnEl.textContent = origText; }
+        return;
+      }
+      window.UdeStudioPP?.resetLiveCaches?.();
+      dataQueryState.result = null;
+      lastUdeOp = null;
+      envCatalog = null;
+      closeEnvSwitcher();
+      await loadAll(true, true);
+      window.UdeStudioPP?.refreshDoctorBadge?.(api, true);
+      const fnoSummary = res.fnoBaseUrl ? `F&O linked (${res.fnoBaseUrl})` : "Dataverse-only (no F&O URL)";
+      const lockSuffix = res.isProtected ? ` · 🔒 Read-Only (${res.protectionReason})` : "";
+      setStatus(`Switched to ${res.displayName} · ${fnoSummary}${lockSuffix}`);
+      showEnvToast(
+        `<strong style="color:#fff">Switched to ${esc(res.displayName)}</strong> ` +
+        `<span class="badge ${res.isProtected ? "badge-fail" : "badge-teal"}">${esc(res.isProtected ? "🔒 Read-Only" : res.envType)}</span>` +
+        `<div style="margin-top:3px;color:#b5b5b5">${esc(fnoSummary)} · ${res.pacOk ? "PAC CLI synced" : "PAC CLI select note: " + esc(res.pacOutput || "check pac auth")}</div>` +
+        `<div style="margin-top:4px;color:#9cdcfe">${esc(res.dvConnectHint || "Run `dv-connect` if you also want the local Dataverse MCP server pointed at this environment.")}</div>`
+      );
+    } catch (err) {
+      setStatus("Switch environment failed: " + (err?.message || String(err)));
+      if (btnEl && btnEl.isConnected) { btnEl.disabled = false; btnEl.textContent = origText; }
+    }
+  }
+
+  async function loadAll(silent = false, force = false) {
     if (!silent) setStatus("F&O Studio · Scanning metadata…");
-    data = await api("/api/snapshot");
+    data = await api(force ? "/api/snapshot?force=1" : "/api/snapshot");
+    renderActiveEnvChrome();
     if (!refModels.length && data.aot.env.D365_REF_METADATA) {
       api("/api/ref-aot/models")
         .then((r) => {
@@ -2029,17 +2252,22 @@
       );
     };
 
+    const isProtected = Boolean(data?.activeEnv?.isProtected);
+    const lockReason = data?.activeEnv?.protectionReason || "Protected environment";
+    const lockTitle = isProtected ? ` title="${esc("Blocked by Read-Only Safety Lock: " + lockReason)}"` : "";
+
     editorEl.innerHTML =
       '<div class="editor-tabbar"><div class="editor-tabs"><div class="ed-tab">' + ICONS.code + "<span>Build, Quality Gates &amp; Human-Gated UDE Deploy</span></div></div></div>" +
       '<div class="panel-scroll">' +
         sec("X++ Compiler & Best-Practice Gates (Invoke-XppBuildValidate.ps1)", lv.xpp, "xpp") +
         sec("Power Platform Hygiene & Pack (Invoke-PowerPlatformValidateDeploy.ps1)", lv.powerPlatform, "power_platform") +
-        '<div class="vsc-section"><div class="vsc-sec-head"><span>UDE Deploy, DB Sync &amp; Virtual Table Refresh (Human-Confirmed Only)</span><span class="badge badge-blue">pac package · Entra ID</span></div><div class="vsc-sec-body">' +
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>UDE Deploy, DB Sync &amp; Virtual Table Refresh (Human-Confirmed Only)</span><span class="badge ' + (isProtected ? "badge-fail" : "badge-blue") + '">' + (isProtected ? "🔒 Read-Only Locked" : "pac package · Entra ID") + '</span></div><div class="vsc-sec-body">' +
+          (isProtected ? '<div style="margin-bottom:8px;color:#f4a261;font-size:11.8px">🔒 Read-Only Safety Lock active (' + esc(lockReason) + '). Local compile remains available; UDE deploy, DB sync, and Virtual Table refresh are disabled.</div>' : "") +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
             '<button class="tb-btn primary" data-ude="compile"' + (busy ? " disabled" : "") + '>1. pac package compile</button>' +
-            '<button class="tb-btn" style="border-color:#007acc" data-ude="deploy"' + (busy ? " disabled" : "") + '>2. Deploy to UDE (--db-sync None)</button>' +
-            '<button class="tb-btn" style="border-color:#cca700" data-ude="dbsync"' + (busy ? " disabled" : "") + '>3. Full DB Sync</button>' +
-            '<button class="tb-btn" style="border-color:#4ec9b0" data-ude="refresh_vt"' + (busy ? " disabled" : "") + '>4. Refresh Virtual Table (CustCustomerV3Entity)</button>' +
+            '<button class="tb-btn" style="border-color:#007acc" data-ude="deploy"' + (busy || isProtected ? " disabled" : "") + lockTitle + '>2. Deploy to UDE (--db-sync None)</button>' +
+            '<button class="tb-btn" style="border-color:#cca700" data-ude="dbsync"' + (busy || isProtected ? " disabled" : "") + lockTitle + '>3. Full DB Sync</button>' +
+            '<button class="tb-btn" style="border-color:#4ec9b0" data-ude="refresh_vt"' + (busy || isProtected ? " disabled" : "") + lockTitle + '>4. Refresh Virtual Table (CustCustomerV3Entity)</button>' +
           "</div>" +
           (lastUdeOp
             ? '<div style="margin-top:10px"><span class="badge ' + (lastUdeOp.ok ? "badge-ok" : "badge-fail") + '">' + esc(lastUdeOp.operation) + ": " + (lastUdeOp.ok ? "OK" : "FAILED") + " (" + ((lastUdeOp.durationMs || 0) / 1000).toFixed(1) + 's)</span>' +
@@ -2102,6 +2330,20 @@
 
   /* Bind persistent shell controls */
   document.getElementById("doctor-pill")?.addEventListener("click", () => patchState({ tab: "cockpit" }));
+  document.getElementById("env-pill")?.addEventListener("click", () => openEnvSwitcher());
+  document.getElementById("btn-banner-switch-env")?.addEventListener("click", () => openEnvSwitcher());
+  document.getElementById("btn-env-close")?.addEventListener("click", () => closeEnvSwitcher());
+  document.getElementById("btn-env-refresh")?.addEventListener("click", () => refreshEnvironmentList());
+  document.getElementById("env-search")?.addEventListener("input", () => renderEnvModal());
+  document.getElementById("env-switcher-modal")?.addEventListener("click", (e) => {
+    if (e.target.id === "env-switcher-modal") closeEnvSwitcher();
+  });
+  document.getElementById("btn-env-toast-close")?.addEventListener("click", () => {
+    document.getElementById("env-toast")?.classList.add("hidden");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeEnvSwitcher();
+  });
   document.getElementById("btn-open-ref")?.addEventListener("click", () => patchState({ tab: "ref" }));
   document.getElementById("btn-open-skills")?.addEventListener("click", () => patchState({ tab: "skills" }));
   document.querySelectorAll(".act-btn[data-tab]").forEach((b) => {

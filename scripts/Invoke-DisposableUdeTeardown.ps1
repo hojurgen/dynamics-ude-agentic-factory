@@ -6,7 +6,7 @@
   hard safety guardrails (`Assert-SafeToDeleteUde`):
   1. ReleaseBranch must start with 'release/'.
   2. Environment display name must start with the configured disposable prefix (default: 'ude-rel-').
-  3. Environment type must NEVER be 'Production' or 'Default'.
+  3. Environment type must be 'Sandbox' or 'Developer' (never 'Production', 'Default', 'Trial', or other types).
   4. EnvironmentId must NEVER be in -ProtectedEnvironmentIds (e.g. BASE_ENVIRONMENT_ID).
 
   Microsoft Learn reference:
@@ -99,9 +99,16 @@ function Assert-SafeToDeleteUde {
     }
 
     $normalizedType = $EnvironmentType.Trim()
-    if ($normalizedType.Equals('Production', [System.StringComparison]::OrdinalIgnoreCase) -or
-        $normalizedType.Equals('Default', [System.StringComparison]::OrdinalIgnoreCase)) {
-        throw "Safety guardrail blocked teardown: Environment '$EnvironmentName' has protected type '$normalizedType' (Production and Default environments cannot be deleted)."
+    $allowedTypes = @('Sandbox', 'Developer')
+    $isAllowedType = $false
+    foreach ($allowed in $allowedTypes) {
+        if ($normalizedType.Equals($allowed, [System.StringComparison]::OrdinalIgnoreCase)) {
+            $isAllowedType = $true
+            break
+        }
+    }
+    if (-not $isAllowedType) {
+        throw "Safety guardrail blocked teardown: Environment '$EnvironmentName' has protected type '$normalizedType' (only prefixed Sandbox or Developer disposable environments can be deleted; Production, Default, Trial, and other types are blocked)."
     }
 
     if (-not [string]::IsNullOrWhiteSpace($EnvironmentId) -and $ProtectedEnvironmentIds) {

@@ -14,6 +14,7 @@ const PP_CLIENT_JS_PATH = path.join(EXT_DIR, "pp-client.js");
 import manifest from "./extension.json" with { type: "json" };
 import { XppDebuggerManager } from "./debugger.mjs";
 import {
+    clearDoctorCache,
     getCommitDetail,
     getGitGraph,
     getGitHubOverview,
@@ -24,6 +25,7 @@ import {
     scaffoldFromReference,
 } from "./dx-flow.mjs";
 import {
+    clearFeaturesCaches,
     createExtensionScaffold,
     findReferences,
     queryLiveUdeData,
@@ -32,16 +34,21 @@ import {
     saveLabelEntry,
 } from "./features.mjs";
 import {
+    assertEnvironmentWritable,
+    listAvailableEnvironments,
     listReferenceElements,
     listReferenceModels,
     loadReferenceElementDetail,
     queryReferenceMetadata,
+    resolveActiveEnvironment,
     runValidationSuite,
     scanCustomAot,
     scanPowerPlatformSolutions,
     searchReferenceFiles,
+    switchActiveEnvironment,
 } from "./metadata.mjs";
 import {
+    clearPowerPlatformCaches,
     executeFetchXml,
     getLivePowerPlatformExplorer,
     getPacAuthAndEnvironments,
@@ -49,6 +56,7 @@ import {
 } from "./powerplatform.mjs";
 import {
     checkPrincipalAccess,
+    clearPpToolsCaches,
     executeDataverseRequest,
     executeSqlQuery,
     generateDataverseCode,
@@ -68,6 +76,7 @@ import {
     updateEnvVarValue,
 } from "./pp-tools.mjs";
 import {
+    clearPpPlatformExtCaches,
     exportSeedData,
     getCodeAppsAndPages,
     getConnectorsAndAiPrompts,
@@ -79,6 +88,7 @@ import {
     upsertSeedData,
 } from "./pp-platform-ext.mjs";
 import {
+    clearFnoSkillsCaches,
     extractAiDescriptionProviders,
     getLiveBusinessSkillsCatalog,
     lintBusinessSkill,
@@ -152,6 +162,19 @@ function readJsonBody(req) {
 function sendJson(res, status, data) {
     res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
     res.end(JSON.stringify(data));
+}
+
+async function enforceWritableEnvironment(res, workspaceRoot) {
+    const check = await assertEnvironmentWritable(workspaceRoot);
+    if (!check.allowed) {
+        sendJson(res, 403, {
+            ok: false,
+            error: `Read-Only Safety Lock: ${check.reason}. Writes and deployments are blocked.`,
+            protectionReason: check.reason,
+        });
+        return false;
+    }
+    return true;
 }
 
 function broadcastUpdate(entry) {
@@ -322,8 +345,10 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                     }
                     entry.snapshotCache = { at: Date.now(), aot, powerPlatform, debugPrereqs };
                 }
+                const activeEnv = await resolveActiveEnvironment(entry.workspaceRoot);
                 sendJson(res, 200, {
                     state: entry.state,
+                    activeEnv,
                     aot: entry.snapshotCache.aot,
                     powerPlatform: entry.snapshotCache.powerPlatform,
                     refResult: entry.refResult,
@@ -335,6 +360,41 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                     vscodeCanOpen: entry.vscodeCanOpen,
                     vscodeCaps: entry.vscodeCaps,
                 });
+                return;
+            }
+
+            if (req.method === "GET" && u.pathname === "/api/environments") {
+                try {
+                    const environments = await listAvailableEnvironments(entry.workspaceRoot);
+                    const active = await resolveActiveEnvironment(entry.workspaceRoot);
+                    sendJson(res, 200, { ok: true, active, environments });
+                } catch (err) {
+                    const active = await resolveActiveEnvironment(entry.workspaceRoot);
+                    sendJson(res, 200, {
+                        ok: false,
+                        active,
+                        environments: [],
+                        error: err?.message || "Failed to list available environments.",
+                    });
+                }
+                return;
+            }
+
+            if (req.method === "POST" && u.pathname === "/api/environments/switch") {
+                const body = await readJsonBody(req);
+                const result = await switchActiveEnvironment(entry.workspaceRoot, body);
+                if (result.ok) {
+                    entry.snapshotCache = null;
+                    entry.fetchXmlResult = null;
+                    clearDoctorCache(entry.workspaceRoot);
+                    clearPowerPlatformCaches();
+                    clearPpToolsCaches();
+                    clearPpPlatformExtCaches();
+                    clearFnoSkillsCaches();
+                    clearFeaturesCaches();
+                    broadcastUpdate(entry);
+                }
+                sendJson(res, result.ok ? 200 : 400, result);
                 return;
             }
 
@@ -547,6 +607,9 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
 
             if (req.method === "POST" && u.pathname === "/api/pp/alm") {
                 const body = await readJsonBody(req);
+                if (body.operation === "deploy") {
+                    if (!(await enforceWritableEnvironment(res, entry.workspaceRoot))) return;
+                }
                 const result = await runHumanPowerPlatformOp(entry.workspaceRoot, body);
                 if (result.ok) broadcastUpdate(entry);
                 sendJson(res, result.ok ? 200 : 400, result);
@@ -581,6 +644,7 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                 return;
             }
             if (req.method === "POST" && u.pathname === "/api/pp/layers/remove-active") {
+                if (!(await enforceWritableEnvironment(res, entry.workspaceRoot))) return;
                 const body = await readJsonBody(req);
                 const result = await removeActiveSolutionLayer(entry.workspaceRoot, body);
                 sendJson(res, result.ok ? 200 : 400, result);
@@ -592,6 +656,7 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                 return;
             }
             if (req.method === "POST" && u.pathname === "/api/pp/envvars/update") {
+                if (!(await enforceWritableEnvironment(res, entry.workspaceRoot))) return;
                 const body = await readJsonBody(req);
                 const result = await updateEnvVarValue(entry.workspaceRoot, body);
                 sendJson(res, result.ok ? 200 : 400, result);
@@ -599,6 +664,9 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
             }
             if (req.method === "POST" && u.pathname === "/api/pp/request") {
                 const body = await readJsonBody(req);
+                if (String(body.method || "GET").trim().toUpperCase() !== "GET") {
+                    if (!(await enforceWritableEnvironment(res, entry.workspaceRoot))) return;
+                }
                 const result = await executeDataverseRequest(entry.workspaceRoot, body);
                 sendJson(res, 200, result);
                 return;
@@ -643,6 +711,7 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                 return;
             }
             if (req.method === "POST" && u.pathname === "/api/pp/webres/publish") {
+                if (!(await enforceWritableEnvironment(res, entry.workspaceRoot))) return;
                 const body = await readJsonBody(req);
                 const result = await publishWebResource(entry.workspaceRoot, body);
                 sendJson(res, result.ok ? 200 : 400, result);
@@ -676,6 +745,9 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
             }
             if (req.method === "POST" && u.pathname === "/api/pp/copilot-agents/pac") {
                 const body = await readJsonBody(req);
+                if (body.operation === "push") {
+                    if (!(await enforceWritableEnvironment(res, entry.workspaceRoot))) return;
+                }
                 const result = await runPacCopilotOp(entry.workspaceRoot, body);
                 sendJson(res, result.ok ? 200 : 400, result);
                 return;
@@ -705,6 +777,7 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                 return;
             }
             if (req.method === "POST" && u.pathname === "/api/pp/seed-data/upsert") {
+                if (!(await enforceWritableEnvironment(res, entry.workspaceRoot))) return;
                 const body = await readJsonBody(req);
                 const result = await upsertSeedData(entry.workspaceRoot, body);
                 sendJson(res, result.ok ? 200 : 400, result);
@@ -782,8 +855,11 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                 return;
             }
 
-            if (req.method === "POST" && u.pathname === "/api/ude-deploy") {
+            if (req.method === "POST" && (u.pathname === "/api/ude-deploy" || u.pathname === "/api/ude-op")) {
                 const body = await readJsonBody(req);
+                if (body.operation !== "compile") {
+                    if (!(await enforceWritableEnvironment(res, entry.workspaceRoot))) return;
+                }
                 const result = await runHumanUdeOperation(entry.workspaceRoot, body);
                 sendJson(res, result.ok ? 200 : 400, result);
                 return;

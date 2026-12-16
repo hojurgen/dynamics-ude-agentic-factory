@@ -1,34 +1,20 @@
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
-import { readFile, rm } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { loadWorkspaceEnv } from "./metadata.mjs";
+import { loadWorkspaceEnv, resolveActiveEnvironment } from "./metadata.mjs";
 
 const execFileAsync = promisify(execFile);
 const dvTokenCache = new Map();
 
+export function clearPowerPlatformCaches() {
+    dvTokenCache.clear();
+}
+
 async function loadDataverseUrl(workspaceRoot) {
-    let url = process.env.DATAVERSE_URL || "";
-    const envFile = path.join(workspaceRoot, ".env.local");
-    if (!url && existsSync(envFile)) {
-        try {
-            const raw = await readFile(envFile, "utf8");
-            for (const line of raw.split(/\r?\n/)) {
-                const t = line.trim();
-                if (!t || t.startsWith("#")) continue;
-                const m = t.match(/^DATAVERSE_URL=(.*)$/);
-                if (m) {
-                    url = m[1].trim().replace(/^["']|["']$/g, "");
-                    break;
-                }
-            }
-        } catch {
-            // ignore
-        }
-    }
-    return url.replace(/\/+$/, "");
+    const active = await resolveActiveEnvironment(workspaceRoot);
+    return active.dataverseUrl;
 }
 
 async function getDataverseToken(dvUrl) {

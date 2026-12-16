@@ -6,25 +6,18 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { loadWorkspaceEnv, scanCustomAot } from "./metadata.mjs";
+import { loadWorkspaceEnv, resolveActiveEnvironment, scanCustomAot } from "./metadata.mjs";
 
 const execFileAsync = promisify(execFile);
 const fnoTokenCache = new Map();
 const fnoTokenInFlight = new Map();
 
-function azExe() { return process.platform === "win32" ? "az.cmd" : "az"; }
-
-async function resolveEnvVar(workspaceRoot, key) {
-    let val = process.env[key] || "";
-    const envFile = path.join(workspaceRoot, ".env.local");
-    if (!val && existsSync(envFile)) {
-        const raw = await readFile(envFile, "utf8");
-        const re = new RegExp(`^${key}=(.*)$`, "m");
-        const m = raw.match(re);
-        if (m) val = m[1].trim().replace(/^["']|["']$/g, "");
-    }
-    return val.replace(/\/+$/, "");
+export function clearFnoSkillsCaches() {
+    fnoTokenCache.clear();
+    fnoTokenInFlight.clear();
 }
+
+function azExe() { return process.platform === "win32" ? "az.cmd" : "az"; }
 
 async function getFnoToken(fnoUrl) {
     const clean = String(fnoUrl || "").replace(/\/+$/, "");
@@ -207,9 +200,10 @@ export async function getLiveBusinessSkillsCatalog(workspaceRoot) {
     let liveOk = false;
     let liveError = "";
     try {
-        const fnoBase = await resolveEnvVar(workspaceRoot, "FNO_BASE_URL");
+        const active = await resolveActiveEnvironment(workspaceRoot);
+        const fnoBase = active.fnoBaseUrl;
         if (!fnoBase) {
-            liveError = "FNO_BASE_URL not configured in .env.local.";
+            liveError = "FNO_BASE_URL not configured in .env.local (active environment may be Dataverse-only).";
         } else {
             const token = await getFnoToken(fnoBase);
             const url = `${fnoBase}/data/McpBusinessSkills?$top=60`;

@@ -48,6 +48,10 @@ _Avoid_: Sign-off
 A sanitized change to an already-approved **Spec** discovered during design from post-intake stakeholder conversations, presented for developer confirmation and Product Owner re-confirmation whenever scope or acceptance criteria materially change.
 _Avoid_: Scope creep, silent edit
 
+**Config change**:
+A tracked standard-fit change satisfied purely through system configuration (zero custom code or schema edits), carrying configuration and rollback steps and verified end-to-end by a **Regression test**.
+_Avoid_: Quick tweak, untracked setting
+
 **TDD**:
 Technical Design Document: the point-in-time unified design for implementing one **Spec** (covering Finance & Operations, Power Platform, and any cross-platform integration), hosted on its `[TDD]` GitHub issue rather than committed to the evergreen `main` branch. It does not mean test-driven development.
 _Avoid_: Technical spec, design doc, test-driven development

@@ -215,4 +215,12 @@ jobs:
             echo "- **Annotated Tag:** \`${TAG_NAME}\`"
             echo "- **Merge Commit:** \`${MERGE_SHA}\`"
             echo "- **Pull Request:** #${PR_NUMBER}"
+            echo ""
+            echo "> **Golden Base Refresh Reminder:** Before cutting the next \`CopyFromBase\` release, deploy \`${TAG_NAME}\` to your protected Base Sandbox (\`BASE_FNO_ENVIRONMENT_ID\` / \`BASE_PP_ENVIRONMENT_ID\`) so future Disposable UDEs include this release."
           } >> "$GITHUB_STEP_SUMMARY"
+
+          COMMENT_BODY=$(printf '%s\n' \
+            "### Release \`${RELEASE_ID}\` Tagged (\`${TAG_NAME}\`)" \
+            "- **Annotated tag & GitHub Release:** \`${TAG_NAME}\` on \`${MERGE_SHA}\`" \
+            "- **Next step (Base Sandbox drift check):** Deploy \`${TAG_NAME}\` to your Golden Base Sandbox (\`BASE_FNO_ENVIRONMENT_ID\` / \`BASE_PP_ENVIRONMENT_ID\`) before cutting the next \`CopyFromBase\` release.")
+          gh pr comment "${PR_NUMBER}" --body "$COMMENT_BODY" || true

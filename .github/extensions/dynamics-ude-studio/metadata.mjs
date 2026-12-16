@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { open as openFile, readdir, readFile, stat } from "node:fs/promises";
+import { mkdir, open as openFile, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -659,7 +660,7 @@ export async function scanPowerPlatformSolutions(workspaceRoot) {
                             displayName: dnMatch ? decodeXml(dnMatch[1]) : phys,
                             type,
                             required: req === "required",
-                            isCustom: phys.toLowerCase().startsWith(`${prefix.toLowerCase()}_`) ,
+                            isCustom: phys.toLowerCase().startsWith(`${prefix.toLowerCase()}_`),
                         };
                     })
                     .filter((a) => a.isCustom);
@@ -1323,3 +1324,596 @@ export async function runValidationSuite(workspaceRoot, target) {
         };
     }
 }
+
+/* =========================================================================
+ * Centralized Active Environment Resolution, Switcher & Read-Only Safety Lock
+ * ========================================================================= */
+const envDirectoryCache = new Map(); // workspaceRoot -> { at, byUrl: Map, byId: Map, baseUrl: string }
+const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function azExe() {
+    return process.platform === "win32" ? "az.cmd" : "az";
+}
+
+function pacExe() {
+    return process.platform === "win32" ? "pac.exe" : "pac";
+}
+
+function sanitizeEnvValue(val) {
+    return String(val ?? "")
+        .replace(/[\r\n\x00-\x1f\x7f]/g, " ")
+        .trim();
+}
+
+function validateStrictHttpsUrl(rawUrl) {
+    const raw = String(rawUrl ?? "").trim();
+    if (!raw || /[\s\x00-\x1f\x7f]/.test(raw)) return "";
+    const stripped = raw.replace(/\/+$/, "");
+    let parsed;
+    try {
+        parsed = new URL(stripped);
+    } catch {
+        return "";
+    }
+    if (parsed.protocol !== "https:") return "";
+    if (parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) return "";
+    if (parsed.pathname && parsed.pathname !== "/") return "";
+    if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(parsed.hostname)) return "";
+    return `https://${parsed.hostname.toLowerCase()}`;
+}
+
+function extractHost(url) {
+    if (!url) return "";
+    try {
+        return new URL(url).hostname.toLowerCase();
+    } catch {
+        return "";
+    }
+}
+
+function normalizeEnvType(rawType, isDefault = false, displayName = "") {
+    if (isDefault === true) return "Default";
+    if (typeof rawType === "number") {
+        if (rawType === 0) return "Production";
+        if (rawType === 1) return "Sandbox";
+        if (rawType === 2) return "Default";
+        if (rawType === 3) return "Trial";
+        if (rawType === 4) return "Developer";
+        if (rawType === 5) return "Teams";
+        return "Other";
+    }
+    const str = String(rawType ?? "").trim();
+    if (str) {
+        const lower = str.toLowerCase();
+        if (lower === "production" || lower === "prod") return "Production";
+        if (lower === "default") return "Default";
+        if (lower === "sandbox") return "Sandbox";
+        if (lower === "developer" || lower === "dev") return "Developer";
+        if (lower === "trial" || lower === "subscriptionbasedtrial") return "Trial";
+        if (lower === "teams") return "Teams";
+        return str;
+    }
+    if (/\(default\)/i.test(String(displayName || ""))) return "Default";
+    return "";
+}
+
+function classifyProtection({ envType, envId, baseEnvironmentId, dataverseUrl, knownBaseUrl }) {
+    const type = normalizeEnvType(envType);
+    if (type === "Production") {
+        return { isProtected: true, protectionReason: "Production environment" };
+    }
+    if (type === "Default") {
+        return { isProtected: true, protectionReason: "Default environment" };
+    }
+    const cleanBaseId = String(baseEnvironmentId || "").trim().toLowerCase();
+    const cleanEnvId = String(envId || "").trim().toLowerCase();
+    if (cleanBaseId && cleanEnvId && cleanEnvId === cleanBaseId) {
+        return { isProtected: true, protectionReason: "Protected Base environment (BASE_ENVIRONMENT_ID)" };
+    }
+    const cleanDv = String(dataverseUrl || "").trim().toLowerCase();
+    const cleanKnownBase = String(knownBaseUrl || "").trim().toLowerCase();
+    if (cleanKnownBase && cleanDv && cleanDv === cleanKnownBase) {
+        return { isProtected: true, protectionReason: "Protected Base environment (BASE_ENVIRONMENT_ID)" };
+    }
+    return { isProtected: false, protectionReason: "" };
+}
+
+function computeEnvBadge(envType, isProtected, protectionReason) {
+    if (isProtected && /BASE_ENVIRONMENT_ID/i.test(protectionReason || "")) {
+        return "Protected Base";
+    }
+    if (envType) return envType;
+    return "Environment";
+}
+
+async function readDotEnvLocal(workspaceRoot) {
+    const envFile = path.join(workspaceRoot, ".env.local");
+    const map = new Map();
+    if (!existsSync(envFile)) {
+        return { exists: false, raw: "", map, envFile };
+    }
+    try {
+        const raw = await readFile(envFile, "utf8");
+        for (const line of raw.split(/\r?\n/)) {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed.startsWith("#")) continue;
+            const eq = trimmed.indexOf("=");
+            if (eq <= 0) continue;
+            const key = trimmed.slice(0, eq).trim();
+            let val = trimmed.slice(eq + 1).trim();
+            if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+                val = val.slice(1, -1);
+            }
+            map.set(key, val);
+        }
+        return { exists: true, raw, map, envFile };
+    } catch {
+        return { exists: false, raw: "", map, envFile };
+    }
+}
+
+async function atomicWriteFile(filePath, content) {
+    const dir = path.dirname(filePath);
+    await mkdir(dir, { recursive: true });
+    const tmp = path.join(dir, `.tmp-env-${randomUUID()}`);
+    try {
+        await writeFile(tmp, content, "utf8");
+        await rename(tmp, filePath);
+    } catch (err) {
+        await unlink(tmp).catch(() => {});
+        throw err;
+    }
+}
+
+export async function resolveActiveEnvironment(workspaceRoot) {
+    const { map } = await readDotEnvLocal(workspaceRoot);
+    const pick = (key, allowEmptyOverride = false) => {
+        if (map.has(key)) {
+            const v = map.get(key) ?? "";
+            if (v || allowEmptyOverride) return v;
+        }
+        return process.env[key] || "";
+    };
+
+    const rawDv = pick("DATAVERSE_URL", false);
+    const rawFno = pick("FNO_BASE_URL", true);
+    const dataverseUrl = validateStrictHttpsUrl(rawDv) || String(rawDv || "").trim().replace(/\/+$/, "");
+    const fnoBaseUrl = validateStrictHttpsUrl(rawFno) || String(rawFno || "").trim().replace(/\/+$/, "");
+    const baseEnvironmentId = sanitizeEnvValue(pick("BASE_ENVIRONMENT_ID", false));
+
+    const dirCache = envDirectoryCache.get(workspaceRoot);
+    const cachedByUrl = dataverseUrl && dirCache?.byUrl ? dirCache.byUrl.get(dataverseUrl.toLowerCase()) : null;
+
+    const envId = sanitizeEnvValue(pick("ACTIVE_ENV_ID", false)) || cachedByUrl?.id || "";
+    const rawType = sanitizeEnvValue(pick("ACTIVE_ENV_TYPE", true)) || cachedByUrl?.type || "";
+    const envDisplayName = sanitizeEnvValue(pick("ACTIVE_ENV_NAME", true)) || cachedByUrl?.displayName || extractHost(dataverseUrl);
+    const envType = normalizeEnvType(rawType, false, envDisplayName);
+
+    const { isProtected, protectionReason } = classifyProtection({
+        envType,
+        envId,
+        baseEnvironmentId,
+        dataverseUrl,
+        knownBaseUrl: dirCache?.baseUrl || "",
+    });
+
+    return {
+        dataverseUrl,
+        fnoBaseUrl,
+        baseEnvironmentId,
+        dataverseHost: extractHost(dataverseUrl),
+        fnoHost: extractHost(fnoBaseUrl),
+        hasFno: Boolean(fnoBaseUrl),
+        envId,
+        envType,
+        envDisplayName,
+        isProtected,
+        protectionReason,
+        badge: computeEnvBadge(envType, isProtected, protectionReason),
+    };
+}
+
+function parsePacEnvTextTable(stdout) {
+    const items = [];
+    for (const line of String(stdout || "").split(/\r?\n/)) {
+        const urlMatch = line.match(/(https:\/\/[^\s]+dynamics\.com\/?)/i);
+        if (!urlMatch) continue;
+        const cleanUrl = validateStrictHttpsUrl(urlMatch[1]);
+        if (!cleanUrl) continue;
+        const guidMatch = line.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+        const stripped = line.replace(/^\s*\*?\s*/, "");
+        const cols = stripped.split(/\s{2,}/).map((c) => c.trim()).filter(Boolean);
+        const displayName = cols[0] || extractHost(cleanUrl);
+        items.push({
+            id: guidMatch ? guidMatch[1] : "",
+            displayName,
+            url: cleanUrl,
+            type: normalizeEnvType("", /\(default\)/i.test(displayName), displayName) || "Sandbox",
+            region: "",
+        });
+    }
+    return items;
+}
+
+export async function listAvailableEnvironments(workspaceRoot) {
+    const active = await resolveActiveEnvironment(workspaceRoot);
+    const activeUrlLower = (active.dataverseUrl || "").toLowerCase();
+    const baseEnvId = active.baseEnvironmentId || "";
+
+    // Run `pac env list --json` (primary) and best-effort `pac admin list --json` (authoritative string Type) in parallel
+    const [envJsonRes, adminJsonRes] = await Promise.all([
+        execFileAsync(pacExe(), ["env", "list", "--json"], {
+            cwd: workspaceRoot,
+            timeout: 25_000,
+            maxBuffer: 2 * 1024 * 1024,
+            windowsHide: true,
+        }).then(
+            ({ stdout }) => ({ ok: true, stdout }),
+            (err) => ({ ok: false, stdout: err.stdout || "", error: err.stderr || err.message || "pac env list --json failed" })
+        ),
+        execFileAsync(pacExe(), ["admin", "list", "--json"], {
+            cwd: workspaceRoot,
+            timeout: 25_000,
+            maxBuffer: 2 * 1024 * 1024,
+            windowsHide: true,
+        }).then(
+            ({ stdout }) => ({ ok: true, stdout }),
+            () => ({ ok: false, stdout: "" })
+        ),
+    ]);
+
+    // Build authoritative Type lookup from `pac admin list --json` when available
+    const adminTypeById = new Map();
+    const adminTypeByUrl = new Map();
+    if (adminJsonRes.ok && adminJsonRes.stdout) {
+        try {
+            const parsedAdmin = JSON.parse(adminJsonRes.stdout.trim());
+            if (Array.isArray(parsedAdmin)) {
+                for (const item of parsedAdmin) {
+                    const t = normalizeEnvType(item.Type, false, item.DisplayName);
+                    if (item.EnvironmentId && t) adminTypeById.set(String(item.EnvironmentId).toLowerCase(), t);
+                    const u = validateStrictHttpsUrl(item.EnvironmentUrl);
+                    if (u && t) adminTypeByUrl.set(u.toLowerCase(), t);
+                }
+            }
+        } catch {
+            // Ignore non-JSON admin list output
+        }
+    }
+
+    let rawItems = [];
+    let parsedJsonOk = false;
+    if (envJsonRes.ok && envJsonRes.stdout) {
+        try {
+            const parsed = JSON.parse(envJsonRes.stdout.trim());
+            if (Array.isArray(parsed)) {
+                parsedJsonOk = true;
+                for (const item of parsed) {
+                    const cleanUrl = validateStrictHttpsUrl(item.EnvironmentUrl || item.Url || "");
+                    if (!cleanUrl) continue;
+                    const id = String(item.EnvironmentIdentifier?.Id || item.EnvironmentId || "").trim();
+                    const displayName = String(item.FriendlyName || item.DisplayName || extractHost(cleanUrl)).trim();
+                    const isDefault = Boolean(item.EnvironmentIdentifier?.IsDefault);
+                    const adminType = (id && adminTypeById.get(id.toLowerCase())) || adminTypeByUrl.get(cleanUrl.toLowerCase()) || "";
+                    const type = adminType || normalizeEnvType(item.EnvironmentIdentifier?.Type ?? item.Type, isDefault, displayName) || "Sandbox";
+                    rawItems.push({
+                        id,
+                        displayName,
+                        url: cleanUrl,
+                        type,
+                        region: String(item.Geo || item.Region || "").trim(),
+                    });
+                }
+            }
+        } catch {
+            // Fall through to text parser
+        }
+    }
+
+    if (!parsedJsonOk) {
+        try {
+            const { stdout } = await execFileAsync(pacExe(), ["env", "list"], {
+                cwd: workspaceRoot,
+                timeout: 25_000,
+                maxBuffer: 2 * 1024 * 1024,
+                windowsHide: true,
+            });
+            rawItems = parsePacEnvTextTable(stdout).map((item) => {
+                const adminType = (item.id && adminTypeById.get(item.id.toLowerCase())) || adminTypeByUrl.get(item.url.toLowerCase()) || "";
+                return { ...item, type: adminType || item.type };
+            });
+        } catch (err) {
+            throw new Error(
+                (err.stderr || err.stdout || envJsonRes.error || err.message || "Unable to list Power Platform environments via pac.").trim()
+            );
+        }
+    }
+
+    const byUrl = new Map();
+    const byId = new Map();
+    let knownBaseUrl = "";
+
+    const environments = rawItems.map((item) => {
+        const isBaseMatch = Boolean(baseEnvId && item.id && item.id.toLowerCase() === baseEnvId.toLowerCase());
+        if (isBaseMatch) knownBaseUrl = item.url;
+        const { isProtected, protectionReason } = classifyProtection({
+            envType: item.type,
+            envId: item.id,
+            baseEnvironmentId: baseEnvId,
+            dataverseUrl: item.url,
+            knownBaseUrl: isBaseMatch ? item.url : "",
+        });
+        const envObj = {
+            id: item.id,
+            displayName: item.displayName,
+            url: item.url,
+            type: item.type,
+            region: item.region,
+            isActive: Boolean(activeUrlLower && item.url.toLowerCase() === activeUrlLower),
+            isProtected,
+            protectionReason,
+            badge: computeEnvBadge(item.type, isProtected, protectionReason),
+        };
+        byUrl.set(item.url.toLowerCase(), envObj);
+        if (item.id) byId.set(item.id.toLowerCase(), envObj);
+        return envObj;
+    });
+
+    envDirectoryCache.set(workspaceRoot, {
+        at: Date.now(),
+        byUrl,
+        byId,
+        baseUrl: knownBaseUrl,
+    });
+
+    environments.sort((a, b) => {
+        if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+        if (a.isProtected !== b.isProtected) return a.isProtected ? 1 : -1;
+        return a.displayName.localeCompare(b.displayName);
+    });
+
+    return environments;
+}
+
+async function discoverLinkedFnoUrl(dataverseUrl) {
+    try {
+        const { stdout } = await execFileAsync(
+            azExe(),
+            ["account", "get-access-token", "--resource", dataverseUrl, "--query", "accessToken", "-o", "tsv"],
+            { timeout: 20_000, maxBuffer: 64 * 1024, windowsHide: true, shell: process.platform === "win32" }
+        );
+        const token = stdout.trim();
+        if (!token) return "";
+
+        const headers = {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+            "OData-Version": "4.0",
+            "OData-MaxVersion": "4.0",
+        };
+        const api = `${dataverseUrl}/api/data/v9.2`;
+        let details = null;
+
+        try {
+            const postRes = await fetch(`${api}/msprov_getfinopsapplicationdetails`, {
+                method: "POST",
+                headers: { ...headers, "Content-Type": "application/json" },
+                body: "{}",
+                signal: AbortSignal.timeout(15_000),
+            });
+            if (postRes.ok) {
+                details = await postRes.json();
+            }
+        } catch {
+            // Try GET fallback below
+        }
+
+        if (!details) {
+            try {
+                const getRes = await fetch(`${api}/msprov_getfinopsapplicationdetails()`, {
+                    method: "GET",
+                    headers,
+                    signal: AbortSignal.timeout(15_000),
+                });
+                if (getRes.ok) {
+                    details = await getRes.json();
+                }
+            } catch {
+                return "";
+            }
+        }
+
+        if (!details || typeof details !== "object") return "";
+
+        // Inspect likely URL properties returned by msprov_getfinopsapplicationdetails
+        const preferredKeys = [
+            "finopsenvironmenturl",
+            "FinOpsEnvironmentUrl",
+            "applicationurl",
+            "ApplicationUrl",
+            "environmenturl",
+            "EnvironmentUrl",
+            "finopsurl",
+            "FinOpsUrl",
+            "url",
+            "Url",
+        ];
+        const candidates = [];
+        for (const k of preferredKeys) {
+            if (typeof details[k] === "string" && details[k].trim()) {
+                candidates.push(details[k].trim());
+            }
+        }
+        for (const [k, v] of Object.entries(details)) {
+            if (typeof v === "string" && /url/i.test(k) && v.trim()) {
+                candidates.push(v.trim());
+            }
+        }
+
+        for (const rawCandidate of candidates) {
+            const valid = validateStrictHttpsUrl(rawCandidate);
+            if (!valid) continue;
+            if (valid.toLowerCase() === dataverseUrl.toLowerCase()) continue;
+            return valid;
+        }
+        return "";
+    } catch {
+        return "";
+    }
+}
+
+async function updateDotEnvLocalKeys(workspaceRoot, updates) {
+    const envFile = path.join(workspaceRoot, ".env.local");
+    let eol = "\r\n";
+    let lines = [];
+    if (existsSync(envFile)) {
+        const raw = await readFile(envFile, "utf8");
+        eol = raw.includes("\r\n") ? "\r\n" : "\n";
+        lines = raw.split(/\r?\n/);
+        // Avoid duplicating trailing empty line when appending
+        if (lines.length && lines[lines.length - 1] === "") {
+            lines.pop();
+        }
+    }
+
+    const handled = new Set();
+    const updatedLines = lines.map((line) => {
+        const m = line.match(/^(\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*=\s*)(.*)$/);
+        if (!m) return line;
+        const key = m[2];
+        if (!(key in updates)) return line;
+        handled.add(key);
+        return `${m[1]}${key}=${updates[key]}`;
+    });
+
+    for (const [key, val] of Object.entries(updates)) {
+        if (!handled.has(key)) {
+            updatedLines.push(`${key}=${val}`);
+        }
+    }
+
+    const finalContent = updatedLines.join(eol) + eol;
+    await atomicWriteFile(envFile, finalContent);
+}
+
+export async function switchActiveEnvironment(
+    workspaceRoot,
+    { environmentId = "", dataverseUrl = "", displayName = "", envType = "", confirm = false } = {}
+) {
+    if (confirm !== true) {
+        return {
+            ok: false,
+            error: "Explicit human confirmation (confirm: true) is required to switch the active environment.",
+        };
+    }
+
+    const cleanDvUrl = validateStrictHttpsUrl(dataverseUrl);
+    if (!cleanDvUrl) {
+        return {
+            ok: false,
+            error: "Invalid dataverseUrl. Must be a strict https://<hostname> URL with no path, whitespace, or control characters.",
+        };
+    }
+
+    const cleanEnvId = sanitizeEnvValue(environmentId);
+    if (cleanEnvId && !GUID_RE.test(cleanEnvId)) {
+        return {
+            ok: false,
+            error: "Invalid environmentId format (expected GUID).",
+        };
+    }
+
+    const cleanName = sanitizeEnvValue(displayName) || extractHost(cleanDvUrl);
+    const cleanType = normalizeEnvType(sanitizeEnvValue(envType), false, cleanName) || "Sandbox";
+
+    // Auto-discover linked F&O URL (returns "" cleanly for Dataverse-only sandboxes)
+    const fnoBaseUrl = await discoverLinkedFnoUrl(cleanDvUrl);
+
+    // Atomically update ONLY DATAVERSE_URL, FNO_BASE_URL, ACTIVE_ENV_NAME, ACTIVE_ENV_TYPE in .env.local
+    await updateDotEnvLocalKeys(workspaceRoot, {
+        DATAVERSE_URL: cleanDvUrl,
+        FNO_BASE_URL: fnoBaseUrl,
+        ACTIVE_ENV_NAME: cleanName,
+        ACTIVE_ENV_TYPE: cleanType,
+    });
+
+    // Keep PAC CLI aligned with .env.local
+    const pacTarget = cleanEnvId || cleanDvUrl;
+    let pacOk = false;
+    let pacOutput = "";
+    try {
+        const { stdout, stderr } = await execFileAsync(
+            pacExe(),
+            ["env", "select", "--environment", pacTarget],
+            {
+                cwd: workspaceRoot,
+                timeout: 25_000,
+                maxBuffer: 256 * 1024,
+                windowsHide: true,
+            }
+        );
+        pacOk = true;
+        pacOutput = [stdout, stderr].filter(Boolean).join("\n").trim();
+    } catch (err) {
+        pacOk = false;
+        pacOutput = [err.stdout, err.stderr, err.message].filter(Boolean).join("\n").trim();
+    }
+
+    // Update cached directory entry so resolveActiveEnvironment immediately knows the switched env's ID & protection state
+    let dirCache = envDirectoryCache.get(workspaceRoot);
+    if (!dirCache) {
+        dirCache = { at: Date.now(), byUrl: new Map(), byId: new Map(), baseUrl: "" };
+        envDirectoryCache.set(workspaceRoot, dirCache);
+    }
+    const existing = dirCache.byUrl.get(cleanDvUrl.toLowerCase()) || {};
+    const updatedEntry = {
+        ...existing,
+        id: cleanEnvId || existing.id || "",
+        displayName: cleanName,
+        url: cleanDvUrl,
+        type: cleanType,
+    };
+    dirCache.byUrl.set(cleanDvUrl.toLowerCase(), updatedEntry);
+    if (updatedEntry.id) dirCache.byId.set(updatedEntry.id.toLowerCase(), updatedEntry);
+
+    const resolved = await resolveActiveEnvironment(workspaceRoot);
+
+    return {
+        ok: true,
+        dataverseUrl: resolved.dataverseUrl,
+        fnoBaseUrl: resolved.fnoBaseUrl,
+        displayName: resolved.envDisplayName,
+        envType: resolved.envType,
+        isProtected: resolved.isProtected,
+        protectionReason: resolved.protectionReason,
+        pacOk,
+        pacOutput,
+        dvConnectHint: "Run `dv-connect` if you also want the local Dataverse MCP server pointed at this environment.",
+    };
+}
+
+export async function assertEnvironmentWritable(workspaceRoot) {
+    let active = await resolveActiveEnvironment(workspaceRoot);
+    if (active.isProtected) {
+        return { allowed: false, reason: active.protectionReason || "Protected environment" };
+    }
+
+    // On cold start before the switcher has been opened, populate the env directory cache once
+    // if BASE_ENVIRONMENT_ID is configured or envType is unknown so BASE/Production/Default can never slip through.
+    const dirCache = envDirectoryCache.get(workspaceRoot);
+    const hasCachedEntry = Boolean(active.dataverseUrl && dirCache?.byUrl?.has(active.dataverseUrl.toLowerCase()));
+    if (active.dataverseUrl && !hasCachedEntry && (active.baseEnvironmentId || !active.envType)) {
+        try {
+            await listAvailableEnvironments(workspaceRoot);
+            active = await resolveActiveEnvironment(workspaceRoot);
+        } catch {
+            // If pac is unavailable, proceed with what .env.local declares
+        }
+    }
+
+    if (active.isProtected) {
+        return { allowed: false, reason: active.protectionReason || "Protected environment" };
+    }
+    return { allowed: true, reason: "", env: active };
+}
+

@@ -10,11 +10,16 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { loadWorkspaceEnv } from "./metadata.mjs";
+import { loadWorkspaceEnv, resolveActiveEnvironment } from "./metadata.mjs";
 
 const execFileAsync = promisify(execFile);
 const tokenCache = new Map();
 const tokenInFlight = new Map();
+
+export function clearPpToolsCaches() {
+    tokenCache.clear();
+    tokenInFlight.clear();
+}
 
 function azExe() {
     return process.platform === "win32" ? "az.cmd" : "az";
@@ -25,19 +30,8 @@ function pacExe() {
 }
 
 async function resolveDataverseUrl(workspaceRoot) {
-    let url = process.env.DATAVERSE_URL || "";
-    const envFile = path.join(workspaceRoot, ".env.local");
-    if (!url && existsSync(envFile)) {
-        const raw = await readFile(envFile, "utf8");
-        for (const line of raw.split(/\r?\n/)) {
-            const m = line.trim().match(/^DATAVERSE_URL=(.*)$/);
-            if (m) {
-                url = m[1].trim().replace(/^["']|["']$/g, "");
-                break;
-            }
-        }
-    }
-    return url.replace(/\/+$/, "");
+    const active = await resolveActiveEnvironment(workspaceRoot);
+    return active.dataverseUrl;
 }
 
 async function getAccessToken(resourceUrl) {

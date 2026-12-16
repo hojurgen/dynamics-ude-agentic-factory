@@ -9,12 +9,17 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { loadWorkspaceEnv } from "./metadata.mjs";
+import { loadWorkspaceEnv, resolveActiveEnvironment } from "./metadata.mjs";
 
 const execFileAsync = promisify(execFile);
 const doctorCache = new Map();
 const githubCache = new Map();
 const CACHE_TTL_MS = 60_000;
+
+export function clearDoctorCache(workspaceRoot) {
+    if (workspaceRoot) doctorCache.delete(workspaceRoot);
+    else doctorCache.clear();
+}
 
 async function runQuick(cmd, args, cwd, { timeout = 12000, shell = false } = {}) {
     try {
@@ -70,14 +75,9 @@ export async function runDevDoctor(workspaceRoot, { force = false } = {}) {
     }
 
     // Check 2: PAC CLI active env vs .env.local DATAVERSE_URL
-    let dvUrl = process.env.DATAVERSE_URL || env.DATAVERSE_URL || "";
-    const envFile = path.join(workspaceRoot, ".env.local");
-    if (!dvUrl && existsSync(envFile)) {
-        const raw = await readFile(envFile, "utf8");
-        const m = raw.match(/^DATAVERSE_URL=(.*)$/m);
-        if (m) dvUrl = m[1].trim().replace(/^["']|["']$/g, "");
-    }
-    const dvHost = dvUrl.replace(/^https?:\/\//i, "").replace(/\/.*$/, "").toLowerCase();
+    const activeEnv = await resolveActiveEnvironment(workspaceRoot);
+    const dvUrl = activeEnv.dataverseUrl;
+    const dvHost = activeEnv.dataverseHost;
     const activePacLine = (pacRes.stdout || "").split(/\r?\n/).find((l) => l.includes("*")) || "";
     if (!pacRes.ok) {
         checks.push({ id: "pac", name: "Power Platform CLI (pac)", status: "fail", detail: "Unable to query pac auth list", fixHint: "Run `pac auth create`" });

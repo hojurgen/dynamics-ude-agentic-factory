@@ -8,6 +8,28 @@ on:
         description: 'Release branch name (must start with release/)'
         required: true
         type: string
+      environment_profile:
+        description: 'Environment profile (FnoUde for F&O/Both, DataverseSandbox for Power Platform-only, PowerPlatformDeveloper for solo opt-in)'
+        required: false
+        type: choice
+        default: 'FnoUde'
+        options:
+          - FnoUde
+          - DataverseSandbox
+          - PowerPlatformDeveloper
+      base_environment_id:
+        description: 'Optional explicit Base environment ID override (Tier 1; overrides workload-matched Golden Base)'
+        required: false
+        type: string
+        default: ''
+      source_data_profile:
+        description: 'Source data profile for Base copy (SyntheticGolden -> FullCopy, ProdLike -> MinimalCopy)'
+        required: false
+        type: choice
+        default: 'SyntheticGolden'
+        options:
+          - SyntheticGolden
+          - ProdLike
       dry_run:
         description: 'Compute plan without calling Power Platform'
         required: false
@@ -42,17 +64,33 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           CREATED_REF: ${{ github.event.ref }}
           INPUT_RELEASE_BRANCH: ${{ inputs.release_branch }}
+          INPUT_ENVIRONMENT_PROFILE: ${{ inputs.environment_profile }}
+          INPUT_BASE_ENVIRONMENT_ID: ${{ inputs.base_environment_id }}
+          INPUT_SOURCE_DATA_PROFILE: ${{ inputs.source_data_profile }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           INPUT_ENABLE_BG_OPS: ${{ inputs.enable_background_ops }}
+          VAR_ENVIRONMENT_PROFILE: ${{ vars.PP_ENVIRONMENT_PROFILE }}
+          VAR_SOURCE_DATA_PROFILE: ${{ vars.PP_SOURCE_DATA_PROFILE }}
+          VAR_BASE_ENVIRONMENT_ID: ${{ vars.BASE_ENVIRONMENT_ID }}
           PP_APP_ID: ${{ vars.PP_APP_ID }}
           PP_TENANT_ID: ${{ vars.PP_TENANT_ID }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             BRANCH="$INPUT_RELEASE_BRANCH"
+            ENV_PROFILE="${INPUT_ENVIRONMENT_PROFILE:-${VAR_ENVIRONMENT_PROFILE:-}}"
+            SRC_DATA_PROFILE="${INPUT_SOURCE_DATA_PROFILE:-${VAR_SOURCE_DATA_PROFILE:-SyntheticGolden}}"
+            BASE_ENV_ID="${INPUT_BASE_ENVIRONMENT_ID:-$VAR_BASE_ENVIRONMENT_ID}"
             DRY_RUN="${INPUT_DRY_RUN:-true}"
             ENABLE_BG_OPS="${INPUT_ENABLE_BG_OPS:-false}"
           else
             BRANCH="$CREATED_REF"
+            if [[ "$BRANCH" == release/pp-* ]]; then
+              ENV_PROFILE="DataverseSandbox"
+            else
+              ENV_PROFILE="${VAR_ENVIRONMENT_PROFILE:-}"
+            fi
+            SRC_DATA_PROFILE="${VAR_SOURCE_DATA_PROFILE:-SyntheticGolden}"
+            BASE_ENV_ID="$VAR_BASE_ENVIRONMENT_ID"
             DRY_RUN="false"
             ENABLE_BG_OPS="false"
           fi
@@ -69,6 +107,9 @@ jobs:
 
           {
             echo "release_branch=$BRANCH"
+            echo "environment_profile=$ENV_PROFILE"
+            echo "source_data_profile=$SRC_DATA_PROFILE"
+            echo "base_environment_id=$BASE_ENV_ID"
             echo "dry_run=$DRY_RUN"
             echo "enable_background_ops=$ENABLE_BG_OPS"
             echo "configured=$CONFIGURED"
@@ -113,14 +154,31 @@ jobs:
           RELEASE_BRANCH: ${{ steps.config.outputs.release_branch }}
           DRY_RUN: ${{ steps.config.outputs.dry_run }}
           ENABLE_BG_OPS: ${{ steps.config.outputs.enable_background_ops }}
+          ENVIRONMENT_PROFILE: ${{ steps.config.outputs.environment_profile }}
+          SOURCE_DATA_PROFILE: ${{ steps.config.outputs.source_data_profile }}
           PP_UDE_PREFIX: ${{ vars.PP_UDE_PREFIX }}
           PP_REGION: ${{ vars.PP_REGION }}
           PP_FNO_TEMPLATE: ${{ vars.PP_FNO_TEMPLATE }}
-          BASE_ENVIRONMENT_ID: ${{ vars.BASE_ENVIRONMENT_ID }}
+          BASE_ENVIRONMENT_ID: ${{ steps.config.outputs.base_environment_id }}
+          BASE_FNO_ENVIRONMENT_ID: ${{ vars.BASE_FNO_ENVIRONMENT_ID }}
+          BASE_PP_ENVIRONMENT_ID: ${{ vars.BASE_PP_ENVIRONMENT_ID }}
           PP_COPY_TYPE: ${{ vars.PP_COPY_TYPE }}
         run: |
           $params = @{
             ReleaseBranch = $env:RELEASE_BRANCH
+          }
+          $resolvedProfile = $env:ENVIRONMENT_PROFILE
+          if ([string]::IsNullOrWhiteSpace($resolvedProfile) -and (Test-Path './factory.config.yaml')) {
+            $cfgRaw = Get-Content -LiteralPath './factory.config.yaml' -Raw
+            if ($cfgRaw -match '(?m)^\s*default_profile:\s*(FnoUde|DataverseSandbox|PowerPlatformDeveloper)\b') {
+              $resolvedProfile = $Matches[1]
+            }
+          }
+          if (-not [string]::IsNullOrWhiteSpace($resolvedProfile)) {
+            $params['EnvironmentProfile'] = $resolvedProfile
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:SOURCE_DATA_PROFILE)) {
+            $params['SourceDataProfile'] = $env:SOURCE_DATA_PROFILE
           }
           if (-not [string]::IsNullOrWhiteSpace($env:PP_UDE_PREFIX)) {
             $params['Prefix'] = $env:PP_UDE_PREFIX
@@ -133,6 +191,12 @@ jobs:
           }
           if (-not [string]::IsNullOrWhiteSpace($env:BASE_ENVIRONMENT_ID)) {
             $params['BaseEnvironmentId'] = $env:BASE_ENVIRONMENT_ID
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:BASE_FNO_ENVIRONMENT_ID)) {
+            $params['BaseFnoEnvironmentId'] = $env:BASE_FNO_ENVIRONMENT_ID
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:BASE_PP_ENVIRONMENT_ID)) {
+            $params['BasePpEnvironmentId'] = $env:BASE_PP_ENVIRONMENT_ID
           }
           if (-not [string]::IsNullOrWhiteSpace($env:PP_COPY_TYPE)) {
             $params['CopyType'] = $env:PP_COPY_TYPE
@@ -158,6 +222,8 @@ jobs:
           UDE_ENVIRONMENT_ID: ${{ steps.provision.outputs.UDE_ENVIRONMENT_ID }}
           UDE_DATAVERSE_URL: ${{ steps.provision.outputs.UDE_DATAVERSE_URL }}
           UDE_PROVISION_MODE: ${{ steps.provision.outputs.UDE_PROVISION_MODE }}
+          UDE_ENVIRONMENT_PROFILE: ${{ steps.provision.outputs.UDE_ENVIRONMENT_PROFILE }}
+          UDE_BASE_SELECTION_TIER: ${{ steps.provision.outputs.UDE_BASE_SELECTION_TIER }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           STATUS_LABEL="Provisioned"
@@ -171,7 +237,9 @@ jobs:
           | Field | Value |
           | --- | --- |
           | Release branch | \`${RELEASE_BRANCH}\` |
+          | Environment profile | \`${UDE_ENVIRONMENT_PROFILE}\` |
           | Mode | \`${UDE_PROVISION_MODE}\` |
+          | Base selection tier | \`${UDE_BASE_SELECTION_TIER}\` |
           | Environment name | \`${UDE_ENVIRONMENT_NAME}\` |
           | Environment ID | \`${UDE_ENVIRONMENT_ID}\` |
           | Dataverse URL | ${UDE_DATAVERSE_URL:-_(n/a)_} |

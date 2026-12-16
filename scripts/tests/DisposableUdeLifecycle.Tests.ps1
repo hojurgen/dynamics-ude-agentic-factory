@@ -79,6 +79,93 @@ Describe 'Disposable UDE provision plan resolution' {
         ($plan.Commands -join "`n") | Should Match 'pac solution import'
         ($plan.Commands -join "`n") | Should Not Match 'pac admin copy'
     }
+
+    It 'uses DataverseSandbox without --templates or --enable-dev-tools and selects Tier 2 BasePpEnvironmentId for CopyFromBase' {
+        $plan = Resolve-ProvisionPlan `
+            -ReleaseBranch 'release/R-2026.04' `
+            -EnvironmentProfile 'DataverseSandbox' `
+            -Template '' `
+            -BaseFnoEnvironmentId 'synthetic-base-fno-id' `
+            -BasePpEnvironmentId 'synthetic-base-pp-id'
+
+        $plan.EnvironmentProfile | Should Be 'DataverseSandbox'
+        $plan.Mode | Should Be 'CopyFromBase'
+        $plan.BaseSelectionTier | Should Be 'WorkloadDefault'
+        $plan.EffectiveBaseEnvironmentId | Should Be 'synthetic-base-pp-id'
+        $plan.SourceDataProfile | Should Be 'SyntheticGolden'
+        $plan.CopyType | Should Be 'FullCopy'
+        $plan.Template | Should BeNullOrEmpty
+        $plan.Commands[0] | Should Match 'pac admin create .*--type Sandbox .*--domain "ude-rel-r-2026-04"'
+        $plan.Commands[0] | Should Not Match '--templates'
+        $plan.Commands[0] | Should Not Match '--enable-dev-tools'
+        $plan.Commands[1] | Should Match 'pac admin copy .*--source-env "synthetic-base-pp-id".*--type FullCopy --skip-audit-data'
+        $plan.Commands[2] | Should Match 'pac admin set-runtime-state .*--runtime-state Enabled --background-operations Disabled'
+    }
+
+    It 'auto-selects MinimalCopy when SourceDataProfile is ProdLike' {
+        $plan = Resolve-ProvisionPlan `
+            -ReleaseBranch 'release/R-2026.05' `
+            -EnvironmentProfile 'FnoUde' `
+            -SourceDataProfile 'ProdLike' `
+            -BaseFnoEnvironmentId 'synthetic-base-fno-id'
+
+        $plan.Mode | Should Be 'CopyFromBase'
+        $plan.BaseSelectionTier | Should Be 'WorkloadDefault'
+        $plan.EffectiveBaseEnvironmentId | Should Be 'synthetic-base-fno-id'
+        $plan.SourceDataProfile | Should Be 'ProdLike'
+        $plan.CopyType | Should Be 'MinimalCopy'
+        $plan.Commands[1] | Should Match 'pac admin copy .*--source-env "synthetic-base-fno-id".*--type MinimalCopy --skip-audit-data'
+    }
+
+    It 'prioritizes explicit -BaseEnvironmentId override over workload-matched defaults (Tier 1)' {
+        $selection = Resolve-BaseEnvironmentSelection `
+            -EnvironmentProfile 'DataverseSandbox' `
+            -BaseEnvironmentId 'synthetic-explicit-override-id' `
+            -BaseFnoEnvironmentId 'synthetic-base-fno-id' `
+            -BasePpEnvironmentId 'synthetic-base-pp-id'
+
+        $selection.Mode | Should Be 'CopyFromBase'
+        $selection.BaseSelectionTier | Should Be 'ExplicitOverride'
+        $selection.EffectiveBaseEnvironmentId | Should Be 'synthetic-explicit-override-id'
+
+        $plan = Resolve-ProvisionPlan `
+            -ReleaseBranch 'release/R-2026.06' `
+            -EnvironmentProfile 'FnoUde' `
+            -BaseEnvironmentId 'synthetic-explicit-override-id' `
+            -BaseFnoEnvironmentId 'synthetic-base-fno-id' `
+            -BasePpEnvironmentId 'synthetic-base-pp-id'
+
+        $plan.BaseSelectionTier | Should Be 'ExplicitOverride'
+        $plan.EffectiveBaseEnvironmentId | Should Be 'synthetic-explicit-override-id'
+        $plan.Commands[1] | Should Match '--source-env "synthetic-explicit-override-id"'
+    }
+
+    It 'uses --type Developer, forces CreateAndDeployMain with single-user/2 GB warning, and throws when a Base ID is supplied for PowerPlatformDeveloper' {
+        $plan = Resolve-ProvisionPlan `
+            -ReleaseBranch 'release/R-2026.07' `
+            -EnvironmentProfile 'PowerPlatformDeveloper' `
+            -Template '' `
+            -BasePpEnvironmentId 'synthetic-base-pp-id'
+
+        $plan.EnvironmentProfile | Should Be 'PowerPlatformDeveloper'
+        $plan.Mode | Should Be 'CreateAndDeployMain'
+        $plan.BaseSelectionTier | Should Be 'None'
+        $plan.EffectiveBaseEnvironmentId | Should BeNullOrEmpty
+        $plan.Warning | Should Match 'single-user'
+        $plan.Warning | Should Match '2 GB'
+        $plan.Warning | Should Match 'learn\.microsoft\.com/power-platform/developer/plan#faq'
+        $plan.Commands[0] | Should Match 'pac admin create .*--type Developer .*--domain "ude-rel-r-2026-07"'
+        $plan.Commands[0] | Should Not Match '--templates'
+        $plan.Commands[0] | Should Not Match '--enable-dev-tools'
+        ($plan.Commands -join "`n") | Should Not Match 'pac admin copy'
+
+        {
+            Resolve-ProvisionPlan `
+                -ReleaseBranch 'release/R-2026.07' `
+                -EnvironmentProfile 'PowerPlatformDeveloper' `
+                -BaseEnvironmentId 'synthetic-explicit-base-id'
+        } | Should Throw '2 GB'
+    }
 }
 
 Describe 'Disposable UDE teardown safety guardrails' {
@@ -91,6 +178,34 @@ Describe 'Disposable UDE teardown safety guardrails' {
             -ProtectedEnvironmentIds @('synthetic-base-use-id')
 
         $ok | Should Be $true
+    }
+
+    It 'allows a matching prefixed Developer disposable environment while blocking Trial, Production, Default, and ProtectedEnvironmentIds' {
+        $ok = Assert-SafeToDeleteUde `
+            -ReleaseBranch 'release/R-2026.07' `
+            -EnvironmentName 'ude-rel-r-2026-07' `
+            -EnvironmentType 'Developer' `
+            -EnvironmentId 'synthetic-release-dev-id' `
+            -ProtectedEnvironmentIds @('synthetic-base-pp-id')
+
+        $ok | Should Be $true
+
+        {
+            Assert-SafeToDeleteUde `
+                -ReleaseBranch 'release/R-2026.07' `
+                -EnvironmentName 'ude-rel-r-2026-07' `
+                -EnvironmentType 'Trial' `
+                -EnvironmentId 'synthetic-trial-id'
+        } | Should Throw 'protected type'
+
+        {
+            Assert-SafeToDeleteUde `
+                -ReleaseBranch 'release/R-2026.07' `
+                -EnvironmentName 'ude-rel-r-2026-07' `
+                -EnvironmentType 'Developer' `
+                -EnvironmentId 'synthetic-base-pp-id' `
+                -ProtectedEnvironmentIds @('synthetic-base-pp-id')
+        } | Should Throw 'ProtectedEnvironmentIds'
     }
 
     It 'blocks environments whose name does not start with the disposable prefix' {
@@ -236,6 +351,13 @@ print('OK')
                 ($pyOut -join '') | Should Match 'OK'
             }
         }
+
+        $provisionRaw = Get-Content -LiteralPath $provisionWorkflow -Raw
+        $provisionRaw | Should Match 'environment_profile:'
+        $provisionRaw | Should Match 'base_environment_id:'
+        $provisionRaw | Should Match 'source_data_profile:'
+        $provisionRaw | Should Match 'vars\.BASE_FNO_ENVIRONMENT_ID'
+        $provisionRaw | Should Match 'vars\.BASE_PP_ENVIRONMENT_ID'
 
         $teardownRaw = Get-Content -LiteralPath $teardownWorkflow -Raw
         $teardownRaw | Should Match 'BASE_ENVIRONMENT_ID'

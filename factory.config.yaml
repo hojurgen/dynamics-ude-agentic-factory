@@ -23,7 +23,12 @@ sanitization:
   name_blocklist: []           # add customer/vendor terms here, locally
 
 spec_approval:
-  required: true               # a human swaps GitHub label spec-in-review -> tdd-request
+  required: true               # a human swaps GitHub label spec-in-review -> tdd-request (or approves config-only)
+
+config_only:
+  label: config-only           # standard-fit behavior changes: zero code edits, verified by Playwright regression tests
+  block_code_changes: true
+  require_regression_test: true
 
 status_sync:
   mode: none                   # ADR 0008: GitHub Issues/Projects are the single source of truth (no polling flows)
@@ -48,7 +53,9 @@ xpp:
 
 disposable_ude:
   name_prefix: ude-rel-       # teardown strictly refuses to delete environments without this prefix
-  default_mode: copy-from-base # copy-from-base (Transactionless FullCopy from Base environment) | deploy-main
+  default_profile: FnoUde      # FnoUde (F&O / Both) | DataverseSandbox (PP-only / no F&O) | PowerPlatformDeveloper (solo opt-in)
+  default_mode: copy-from-base # 3-tier base selection: explicit override -> workload base -> deploy-main
+  source_data_profile: SyntheticGolden # SyntheticGolden (FullCopy) | ProdLike (MinimalCopy truncating PII tables)
   copy_type: FullCopy
   transactionless: true
   background_operations: Disabled

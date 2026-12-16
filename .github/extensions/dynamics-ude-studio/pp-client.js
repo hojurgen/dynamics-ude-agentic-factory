@@ -285,6 +285,13 @@
   // =========================================================================
   function renderPowerPlatformStudio(ctx) {
     const { editorEl, data, api, setStatus, askChat, reloadAll, iconHtml } = ctx;
+    const isProtected = Boolean(data?.activeEnv?.isProtected);
+    const lockReason = data?.activeEnv?.protectionReason || "Protected environment";
+    const lockAttr = isProtected ? ` disabled title="${esc("Blocked by Read-Only Safety Lock: " + lockReason)}"` : "";
+    if (isProtected) {
+      st.reqAllowWrite = false;
+      if (st.reqMethod !== "GET") st.reqMethod = "GET";
+    }
     if (data.fetchXmlResult && !st.queryResult) st.queryResult = data.fetchXmlResult;
     const sols = data.powerPlatform?.solutions || [];
     const sol = (st.ppSelectedSolution ? sols.find((s) => s.uniqueName === st.ppSelectedSolution) : null) || sols[0];
@@ -498,7 +505,7 @@
               "<tr><td><code>" + esc(c.name) + "</code></td><td>" + esc(c.typeLabel) + "</td><td>" +
               (c.layers.length ? c.layers.map((l) => '<span class="badge ' + (l.solution.toLowerCase() === "active" ? "badge-fail" : "badge-blue") + '">' + l.order + ": " + esc(l.solution) + "</span>").join(" → ") : '<span style="color:#8b8b8b">—</span>') +
               "</td><td>" + c.dependencyCount + "</td><td>" +
-              (c.hasActiveLayer ? '<button class="tb-btn" style="border-color:#f14c4c" data-rm-layer="' + esc(c.objectId) + '" data-rm-type="' + esc(c.layerComponentName) + '">Remove Active Layer</button>' : "") +
+              (c.hasActiveLayer ? '<button class="tb-btn" style="border-color:#f14c4c" data-rm-layer="' + esc(c.objectId) + '" data-rm-type="' + esc(c.layerComponentName) + '"' + lockAttr + '>Remove Active Layer</button>' : "") +
               "</td></tr>"
             ).join("") + "</tbody></table></div>") +
         "</div></div>";
@@ -518,7 +525,7 @@
           : '<div style="font-weight:600;color:#fff;margin-bottom:6px">Environment Variables (' + ec.envVars.length + ')</div>' +
             '<div class="tbl-wrap" style="margin-bottom:14px"><table class="vsc-tbl"><thead><tr><th>Schema Name</th><th>Type</th><th>Default</th><th>Live Current Value</th><th></th></tr></thead><tbody>' +
             ec.envVars.slice(0, 25).map((v, i) =>
-              "<tr><td><code>" + esc(v.schemaName) + "</code>" + (v.managed ? "" : ' <span class="badge badge-teal">Unmanaged</span>') + "</td><td>" + esc(v.type) + "</td><td><code>" + esc(v.defaultValue) + '</code></td><td><input class="vsc-input" id="ev-val-' + i + '" value="' + esc(v.currentValue) + '" placeholder="(inherits default)" /></td><td><button class="tb-btn" data-save-ev="' + i + '">Save Live</button></td></tr>'
+              "<tr><td><code>" + esc(v.schemaName) + "</code>" + (v.managed ? "" : ' <span class="badge badge-teal">Unmanaged</span>') + "</td><td>" + esc(v.type) + "</td><td><code>" + esc(v.defaultValue) + '</code></td><td><input class="vsc-input" id="ev-val-' + i + '" value="' + esc(v.currentValue) + '" placeholder="(inherits default)"' + (isProtected ? " disabled" : "") + ' /></td><td><button class="tb-btn" data-save-ev="' + i + '"' + lockAttr + '>Save Live</button></td></tr>'
             ).join("") + "</tbody></table></div>" +
             '<div style="font-weight:600;color:#fff;margin-bottom:6px">Connection References (' + ec.connectionReferences.length + ')</div>' +
             '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Logical Name</th><th>Connector</th><th>Status</th><th>Connection ID</th></tr></thead><tbody>' +
@@ -533,13 +540,13 @@
       const r = st.reqResult;
       const snippet = buildRequestSnippet(st.reqCodeLang, st.reqMethod, st.reqPath, st.reqBody);
       body =
-        '<div class="vsc-section"><div class="vsc-sec-head"><span>Dataverse Request Studio / REST Builder (OData · Custom APIs · Actions · Functions)</span><span class="badge ' + (st.reqAllowWrite ? "badge-fail" : "badge-ok") + '">' + (st.reqAllowWrite ? "Writes Unlocked (Human Confirm)" : "Read-Only GET Mode") + '</span></div><div class="vsc-sec-body">' +
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Dataverse Request Studio / REST Builder (OData · Custom APIs · Actions · Functions)</span><span class="badge ' + (isProtected ? "badge-fail" : st.reqAllowWrite ? "badge-fail" : "badge-ok") + '">' + (isProtected ? "🔒 Read-Only Locked (GET Only)" : st.reqAllowWrite ? "Writes Unlocked (Human Confirm)" : "Read-Only GET Mode") + '</span></div><div class="vsc-sec-body">' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
             '<button class="tb-btn" data-req-preset="/WhoAmI">WhoAmI</button>' +
             '<button class="tb-btn" data-req-preset="/solutions?$select=uniquename,friendlyname,version&$filter=isvisible eq true&$top=10">Solutions</button>' +
             '<button class="tb-btn" data-req-preset="/customapis?$select=uniquename,displayname,bindingtype&$top=15">Custom APIs</button>' +
             '<button class="tb-btn" data-req-preset="/mserp_custcustomerv3entities?$select=mserp_customeraccount,mserp_organizationname&$filter=mserp_dataareaid eq \'usmf\'&$top=5">F&amp;O Virtual Customers</button>' +
-            '<label style="margin-left:auto;font-size:11.5px;display:flex;gap:4px;align-items:center;color:#dcdcaa"><input type="checkbox" id="req-allow-w"' + (st.reqAllowWrite ? " checked" : "") + '/> Allow POST/PATCH/DELETE</label>' +
+            '<label style="margin-left:auto;font-size:11.5px;display:flex;gap:4px;align-items:center;color:' + (isProtected ? "#8b8b8b" : "#dcdcaa") + '"' + (isProtected ? ` title="${esc("Blocked by Read-Only Safety Lock: " + lockReason)}"` : "") + '><input type="checkbox" id="req-allow-w"' + (st.reqAllowWrite && !isProtected ? " checked" : "") + (isProtected ? " disabled" : "") + '/> Allow POST/PATCH/DELETE</label>' +
           "</div>" +
           '<form id="pp-req-form">' +
             '<div style="display:flex;gap:6px;margin-bottom:6px">' +
@@ -790,7 +797,7 @@
           "</form>" +
           (gv?.seedFiles?.length
             ? '<div class="tbl-wrap"><table class="vsc-tbl"><thead><tr><th>Seed File</th><th>Entity Set</th><th>Records</th><th></th></tr></thead><tbody>' +
-              gv.seedFiles.map((sf) => "<tr><td><code>" + esc(sf.relativePath) + "</code></td><td><code>" + esc(sf.entitySet) + "</code></td><td>" + sf.recordCount + '</td><td><button class="tb-btn" data-upsert-seed="' + esc(sf.fileName) + '">Upsert to UDE</button></td></tr>').join("") + "</tbody></table></div>"
+              gv.seedFiles.map((sf) => "<tr><td><code>" + esc(sf.relativePath) + "</code></td><td><code>" + esc(sf.entitySet) + "</code></td><td>" + sf.recordCount + '</td><td><button class="tb-btn" data-upsert-seed="' + esc(sf.fileName) + '"' + lockAttr + '>Upsert to UDE</button></td></tr>').join("") + "</tbody></table></div>"
             : '<div style="color:#8b8b8b">No <code>*.seed.json</code> files under <code>src/power-platform/seed-data/</code> yet.</div>') +
         "</div></div>";
     }
@@ -915,12 +922,13 @@
         "</div></div>";
     } else if (st.ppSubTab === "alm") {
       body =
-        '<div class="vsc-section"><div class="vsc-sec-head"><span>Power Platform Solution ALM (Human-Confirmed Only)</span><span class="badge badge-blue">pac solution</span></div><div class="vsc-sec-body">' +
+        '<div class="vsc-section"><div class="vsc-sec-head"><span>Power Platform Solution ALM (Human-Confirmed Only)</span><span class="badge ' + (isProtected ? "badge-fail" : "badge-blue") + '">' + (isProtected ? "🔒 Read-Only Locked" : "pac solution") + '</span></div><div class="vsc-sec-body">' +
+          (isProtected ? '<div style="margin-bottom:8px;color:#f4a261;font-size:11.8px">🔒 Read-Only Safety Lock active (' + esc(lockReason) + '). Local pack, export/unpack, and Solution Checker remain available; importing into this environment is blocked.</div>' : "") +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
             '<button class="tb-btn primary" data-pp-alm="validate_pack">Hygiene Scan &amp; Pack</button>' +
             '<button class="tb-btn" style="border-color:#4ec9b0" data-pp-alm="export_unpack">Export &amp; Unpack from UDE</button>' +
             '<button class="tb-btn" style="border-color:#cca700" data-pp-alm="solution_checker">Run Solution Checker</button>' +
-            '<button class="tb-btn" style="border-color:#007acc" data-pp-alm="deploy">Pack &amp; Import to UDE</button>' +
+            '<button class="tb-btn" style="border-color:#007acc" data-pp-alm="deploy"' + lockAttr + '>Pack &amp; Import to UDE</button>' +
             '<a class="tb-btn" href="https://make.powerapps.com" target="_blank" rel="noreferrer">Open Maker Portal ↗</a>' +
           "</div>" +
           (st.almOp ? '<div style="margin-top:10px"><span class="badge ' + (st.almOp.ok ? "badge-ok" : "badge-fail") + '">' + esc(st.almOp.operation) + ": " + (st.almOp.ok ? "OK" : "FAILED") + '</span><div class="code-scroll" style="max-height:240px;margin-top:6px">' + esc(st.almOp.output || st.almOp.error || "") + "</div></div>" : "") +
@@ -1355,20 +1363,57 @@
     pill.innerHTML = `<span style="color:${color}">●</span> Doctor: ${label}`;
   }
 
-  async function refreshDoctorBadge(api) {
-    if (st.doctor) {
+  async function refreshDoctorBadge(api, force = false) {
+    if (!force && st.doctor) {
       applyDoctorBadge(st.doctor);
       return;
     }
     const pill = document.getElementById("doctor-pill");
     if (!pill) return;
     try {
-      const doc = await api("/api/dx/doctor");
+      const doc = await api(force ? "/api/dx/doctor?force=1" : "/api/dx/doctor");
       st.doctor = doc;
       applyDoctorBadge(doc);
     } catch {
       pill.textContent = "● Doctor";
     }
+  }
+
+  function resetLiveCaches() {
+    st.explorer = null;
+    st.authEnvs = null;
+    st.almOp = null;
+    st.metaTables = null;
+    st.metaDetail = null;
+    st.traces = null;
+    st.selectedTraceId = "";
+    st.layers = null;
+    st.layerMsg = "";
+    st.envConns = null;
+    st.envMsg = "";
+    st.reqAllowWrite = false;
+    st.reqMethod = "GET";
+    st.reqResult = null;
+    st.queryResult = null;
+    st.secRoleId = "";
+    st.secData = null;
+    st.secAccess.result = null;
+    st.flowId = "";
+    st.flowData = null;
+    st.ribbonWeb = null;
+    st.webResMsg = "";
+    st.codegenResult = null;
+    st.agentsData = null;
+    st.selectedAgentId = "";
+    st.pacAgentOp = null;
+    st.pagesData = null;
+    st.connAiData = null;
+    st.govData = null;
+    st.seedMsg = "";
+    st.erpSkillsData = null;
+    st.erpSkillMsg = "";
+    st.doctor = null;
+    st.doctorFixMsg = "";
   }
 
   const DOC_ICONS = {
@@ -1914,6 +1959,7 @@
     renderErpSkillsTab,
     renderSkillElementDesigner,
     refreshDoctorBadge,
+    resetLiveCaches,
     setPpSubTab,
     syncPpActivitySelection,
   };

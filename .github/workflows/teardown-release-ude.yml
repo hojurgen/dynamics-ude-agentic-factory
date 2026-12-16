@@ -17,7 +17,7 @@ on:
 
 permissions:
   id-token: write
-  contents: read
+  contents: write
   issues: write
   pull-requests: write
 
@@ -160,3 +160,59 @@ jobs:
           if [ -n "$TARGET_PR" ]; then
             gh pr comment "$TARGET_PR" --body "$SUMMARY" || true
           fi
+
+  tag-release:
+    if: >
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.base.ref == 'main' &&
+      startsWith(github.event.pull_request.head.ref, 'release/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout merge commit on main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+
+      - name: Create annotated Release tag and GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          set -euo pipefail
+          RELEASE_ID="${PR_HEAD_REF#release/}"
+          TAG_NAME="rel/${RELEASE_ID}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git rev-parse -q --verify "refs/tags/${TAG_NAME}" >/dev/null; then
+            echo "::notice::Release tag ${TAG_NAME} already exists; skipping tag creation."
+          else
+            git tag -a "${TAG_NAME}" "${MERGE_SHA}" -m "Release ${RELEASE_ID} (merged via PR #${PR_NUMBER}: ${PR_TITLE})"
+            git push origin "refs/tags/${TAG_NAME}"
+          fi
+
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            echo "::notice::GitHub Release ${TAG_NAME} already exists; skipping release creation."
+          else
+            gh release create "${TAG_NAME}" \
+              --title "Release ${RELEASE_ID}" \
+              --generate-notes \
+              --notes "Merged from \`${PR_HEAD_REF}\` via PR #${PR_NUMBER}."
+          fi
+
+          {
+            echo "### Release Tag & GitHub Release Created"
+            echo ""
+            echo "- **Release:** \`${RELEASE_ID}\`"
+            echo "- **Annotated Tag:** \`${TAG_NAME}\`"
+            echo "- **Merge Commit:** \`${MERGE_SHA}\`"
+            echo "- **Pull Request:** #${PR_NUMBER}"
+          } >> "$GITHUB_STEP_SUMMARY"

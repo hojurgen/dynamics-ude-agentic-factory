@@ -18,6 +18,6 @@ A **Release** groups one or more approved **Specs** (and their resulting Technic
    - Title: `[RELEASE] <ReleaseId>`
    - Label: `release`
    - Body: Release ID, base branch (`main`), included `StoryId`s with Target platform (`F&O` / `Power Platform` / `Both`) and links to each `[TDD]` GitHub issue (`#<n>`), Disposable UDE mode (`copy-from-base` or `deploy-main`), implementation order, and overlap/integration risks.
-4. Create branch `release/<ReleaseId>` from up-to-date `main` and push it to `origin`.
+4. Create branch `release/<ReleaseId>` from up-to-date `main`, synchronize the 4-part version across all unpacked Dataverse `Solution.xml` files and custom F&O `AxModelInfo` descriptors using `pwsh -NoProfile -File scripts\Set-ReleaseVersion.ps1 -ReleaseId <ReleaseId>`, commit that version bump (`chore(release): set <ReleaseId> version to <M.m.b.r>`), and push `release/<ReleaseId>` to `origin`.
 5. Pushing `release/<ReleaseId>` triggers `.github/workflows/provision-release-ude.yml`, which provisions a dedicated **Disposable UDE** (copied from the Base environment or built from `main`) and posts the Disposable UDE URL as a comment on the `[RELEASE] <ReleaseId>` issue. Never commit environment URLs or GUIDs to the repository.
-6. Return the Release issue link and branch name.
+6. Return the Release issue link, branch name, synchronized 4-part version, and expected **Release tag** (`rel/<ReleaseId>`, created automatically along with a GitHub Release by `.github/workflows/teardown-release-ude.yml` when the Release PR merges into `main`).

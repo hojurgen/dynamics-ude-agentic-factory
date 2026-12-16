@@ -97,7 +97,7 @@ Describe 'Disposable UDE teardown safety guardrails' {
         {
             Assert-SafeToDeleteUde `
                 -ReleaseBranch 'release/R-2026.01' `
-                -EnvironmentName 'my-shared-sandbox' `
+                -EnvironmentName 'myfactory-shared-sandbox' `
                 -EnvironmentType 'Sandbox' `
                 -EnvironmentId 'synthetic-other-id'
         } | Should Throw 'does not start with required disposable prefix'
@@ -241,5 +241,9 @@ print('OK')
         $teardownRaw | Should Match 'BASE_ENVIRONMENT_ID'
         $teardownRaw | Should Match 'ProtectedEnvironmentIds'
         $teardownRaw | Should Match 'teardown-ude'
+        $teardownRaw | Should Match 'tag-release:'
+        $teardownRaw | Should Match 'pull_request\.merged == true'
+        $teardownRaw | Should Match 'TAG_NAME="rel/\$\{RELEASE_ID\}"'
+        $teardownRaw | Should Match 'gh release create'
     }
 }

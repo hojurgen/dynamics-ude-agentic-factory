@@ -60,6 +60,10 @@ _Avoid_: Design ticket
 A named bundle of approved **Specs** (and their resulting **TDDs**) that ships together on one release branch, develops and tests against one dedicated **Disposable UDE**, and merges through one release pull request. Replaces the former *Implementation bundle*.
 _Avoid_: Implementation bundle, batch, sprint
 
+**Release tag**:
+The immutable version marker applied to the main branch when a **Release** merges, paired with a matching four-part version across Finance & Operations and Power Platform artifacts for traceability and promotion.
+_Avoid_: Build label, snapshot
+
 ### Agents and flow
 
 **Agent step**:

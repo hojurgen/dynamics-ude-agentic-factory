@@ -54,4 +54,9 @@ disposable_ude:
   background_operations: Disabled
   teardown_label: teardown-ude
 
+releases:
+  branch_prefix: release/
+  tag_prefix: rel/             # annotated git tag rel/<ReleaseId> + GitHub Release created automatically on merge to main
+  sync_four_part_version: true # scripts/Set-ReleaseVersion.ps1 aligns Solution.xml and AxModelInfo 4-part versions
+
 extra_reference_metadata: []   # ISV or partner module folders, local paths only

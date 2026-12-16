@@ -2,10 +2,12 @@ $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $xppScript = Join-Path $repoRoot 'scripts\Invoke-XppBuildValidate.ps1'
 $ppScript = Join-Path $repoRoot 'scripts\Invoke-PowerPlatformValidateDeploy.ps1'
 $unifiedScript = Join-Path $repoRoot 'scripts\Invoke-UnifiedPackageBuild.ps1'
+$releaseVerScript = Join-Path $repoRoot 'scripts\Set-ReleaseVersion.ps1'
 
 . $xppScript
 . $ppScript
 . $unifiedScript
+. $releaseVerScript
 
 Describe 'Multi-Model X++ topological dependency DAG (Resolve-XppModelBuildOrder)' {
     BeforeEach {
@@ -105,5 +107,56 @@ Describe 'Unified Deployable Package Plan (F&O + Dataverse)' {
         $plan.Solutions.Count | Should BeGreaterThan 0
         ($plan.PlannedCommands -join "`n") | Should Match 'pac package init'
         ($plan.PlannedCommands -join "`n") | Should Match 'pac package add-solution'
+    }
+}
+
+Describe 'Release Tagging & 4-Part Version Sync (Set-ReleaseVersion.ps1)' {
+    BeforeEach {
+        $script:tmpRel = Join-Path $env:TEMP ('pester-rel-ver-' + [guid]::NewGuid().ToString('N'))
+        $solDir = Join-Path $script:tmpRel 'src\power-platform\solutions\SampleCore\src\Other'
+        $xppDir = Join-Path $script:tmpRel 'src\xpp\Metadata\SampleModel\Descriptor'
+        New-Item -ItemType Directory -Path $solDir -Force | Out-Null
+        New-Item -ItemType Directory -Path $xppDir -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $solDir 'Solution.xml') -Value '<ImportExportXml><SolutionManifest><UniqueName>SampleCore</UniqueName><Version>1.0.0.0</Version></SolutionManifest></ImportExportXml>' -Encoding utf8
+        Set-Content -LiteralPath (Join-Path $xppDir 'SampleModel.xml') -Value '<AxModelInfo><Name>SampleModel</Name><VersionMajor>1</VersionMajor><VersionMinor>0</VersionMinor><VersionBuild>0</VersionBuild><VersionRevision>0</VersionRevision></AxModelInfo>' -Encoding utf8
+    }
+    AfterEach {
+        if (Test-Path -LiteralPath $script:tmpRel) { Remove-Item -LiteralPath $script:tmpRel -Recurse -Force }
+    }
+
+    It 'derives 4-part versions and rel/<ReleaseId> tag names from CalVer, SemVer, and explicit -Version' {
+        $cal = Resolve-ReleaseFourPartVersion -ReleaseId 'R-2026-01'
+        $cal.TagName | Should Be 'rel/R-2026-01'
+        $cal.Version | Should Be '2026.1.0.0'
+
+        $calPatch = Resolve-ReleaseFourPartVersion -ReleaseId 'R-2026.02-3'
+        $calPatch.Version | Should Be '2026.2.3.0'
+
+        $sem = Resolve-ReleaseFourPartVersion -ReleaseId 'v1.4.2'
+        $sem.TagName | Should Be 'rel/v1.4.2'
+        $sem.Version | Should Be '1.4.2.0'
+
+        $exp = Resolve-ReleaseFourPartVersion -ReleaseId 'hotfix-tax' -Version '2026.1.1.5'
+        $exp.TagName | Should Be 'rel/hotfix-tax'
+        $exp.Version | Should Be '2026.1.1.5'
+
+        { Resolve-ReleaseFourPartVersion -ReleaseId 'custom-name' } | Should Throw 'Cannot derive a 4-part numeric version'
+        { Resolve-ReleaseFourPartVersion -ReleaseId 'R-2026-01' -Version '1.2' } | Should Throw '4-part numeric version'
+    }
+
+    It 'honors -DryRun and synchronizes Solution.xml + AxModelInfo descriptors atomically when applied' {
+        $dry = Set-ReleaseVersionFiles -RepoRoot $script:tmpRel -ReleaseId 'R-2026-01' -DryRun
+        $dry.Version | Should Be '2026.1.0.0'
+        $dry.UpdatedFiles.Count | Should Be 2
+        (Get-Content -LiteralPath (Join-Path $script:tmpRel 'src\power-platform\solutions\SampleCore\src\Other\Solution.xml') -Raw) | Should Match '<Version>1\.0\.0\.0</Version>'
+
+        $live = Set-ReleaseVersionFiles -RepoRoot $script:tmpRel -ReleaseId 'R-2026-01'
+        $live.TagName | Should Be 'rel/R-2026-01'
+        (Get-Content -LiteralPath (Join-Path $script:tmpRel 'src\power-platform\solutions\SampleCore\src\Other\Solution.xml') -Raw) | Should Match '<Version>2026\.1\.0\.0</Version>'
+        $xppRaw = Get-Content -LiteralPath (Join-Path $script:tmpRel 'src\xpp\Metadata\SampleModel\Descriptor\SampleModel.xml') -Raw
+        $xppRaw | Should Match '<VersionMajor>2026</VersionMajor>'
+        $xppRaw | Should Match '<VersionMinor>1</VersionMinor>'
+        $xppRaw | Should Match '<VersionBuild>0</VersionBuild>'
+        $xppRaw | Should Match '<VersionRevision>0</VersionRevision>'
     }
 }

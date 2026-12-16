@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-labelledby="diagramTitle diagramDesc">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1980 1160" width="1980" height="1160" role="img" aria-labelledby="diagramTitle diagramDesc">
   <title id="diagramTitle">Cross-Platform Agentic Software Factory — Dynamics 365 Finance &amp; Operations + Microsoft Power Platform (Same UDE)</title>
-  <desc id="diagramDesc">Four-zone human-gated, extension-only cross-platform agentic software factory spanning GitHub-native M365 Copilot Studio intake (6 InlineAgentSkills, zero SharePoint, zero polling), Hybrid Local VS Code with built-in Dynamics UDE Studio and opt-in read-only Work IQ MCP plus GitHub Cloud Coding Agents, Disposable Sandbox UDE lifecycle with Same-UDE F&amp;O X++ (including AxSkills Business Skills and AI Descriptions) and Dataverse Virtual Tables bridge, Azure App Testing Playwright Workspaces verification, Human Approval Gates, and six optional enterprise plug-ins E1 to E6.</desc>
+  <desc id="diagramDesc">Four-zone human-gated, extension-only cross-platform agentic software factory spanning GitHub-native M365 Copilot Studio Story Intake (6 InlineAgentSkills, zero SharePoint, zero polling per ADR 0008), Issue-hosted Technical Design Documents and evergreen main plus zero-code config-only track (ADR 0007), Hybrid Local VS Code with built-in Dynamics UDE Studio and Environment Switcher with Read-Only Safety Lock on Production/Default/BASE_ENVIRONMENT_ID (ADR 0006) plus GitHub Cloud Coding Agents, 3-tier Disposable UDE profiles (FnoUde, DataverseSandbox, PowerPlatformDeveloper) with --macro-region and guarded teardown, Same-UDE F&amp;O X++ extension-only models (AxSkills and McpAiDescriptionProviderAttribute) bridged to multi-solution Power Platform (*Core and *FnoBridge zero-copy Virtual Entities mserp_*), synchronized 4-part versioning (Set-ReleaseVersion.ps1 and rel/ GitHub Release), Azure App Testing Playwright Workspaces verification, Human Approval Gates, and six optional enterprise plug-ins E1 to E6.</desc>
   <defs>
     <style>
       text { font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif; }
@@ -325,7 +325,6 @@
 <stop offset="1" stop-color="#BD96FF"/>
 </linearGradient>
 
-<linearGradient id="i_sharepoint_id1" x1="5.822" y1="11.568" x2="20.178" y2="36.432" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#058f92"/><stop offset=".5" stop-color="#038489"/><stop offset="1" stop-color="#026d71"/></linearGradient>
 <linearGradient id="i_app_testing_id1" x1=".628" y1="2.382" x2="7.329" y2="8.006" gradientUnits="userSpaceOnUse"><stop offset=".466" stop-color="#ffcd0f" /><stop offset=".991" stop-color="#e67505" /></linearGradient>
 <linearGradient id="i_storage_id1" x1="9" y1="15.83" x2="9" y2="5.79" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b3b3b3" /><stop offset="0.26" stop-color="#c1c1c1" /><stop offset="1" stop-color="#e6e6e6" /></linearGradient>
 <linearGradient id="i_dev_box_id5" x1="7.057" y1="781.481" x2="7.057" y2="791.514" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#32bedd" /><stop offset="1" stop-color="#50e6ff" /></linearGradient><linearGradient id="i_dev_box_id3" x1="11.43" y1="776.984" x2="11.43" y2="785.557" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0078d4" /><stop offset=".82" stop-color="#5ea0ef" /></linearGradient><linearGradient id="i_dev_box_id2" x1="11.43" y1="773.676" x2="11.43" y2="776.984" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="#ccc" /><stop offset="1" stop-color="#707070" /></linearGradient><linearGradient id="i_dev_box_id1" x1="7.994" y1="780.47" x2="10.144" y2="780.47" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ea0ef" /><stop offset=".372" stop-color="#9fc6f5" /><stop offset=".8" stop-color="#e4effc" /><stop offset="1" stop-color="#fff" /></linearGradient><linearGradient id="i_dev_box_id4" x1="12.719" y1="780.47" x2="14.869" y2="780.47" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" /><stop offset=".2" stop-color="#e4effc" /><stop offset=".628" stop-color="#9fc6f5" /><stop offset="1" stop-color="#5ea0ef" /></linearGradient>
@@ -412,9 +411,6 @@
 <path d="M23.7907 7.42894C33.6319 -2.41227 49.5876 -2.41226 59.4288 7.42895L91.2682 39.2684L89.5214 37.5216C83.5544 31.5545 73.88 31.5545 67.9129 37.5216L46.2401 59.1944C43.6828 61.7517 39.5366 61.7517 36.9793 59.1944L9.13269 31.3477C6.57539 28.7904 6.57539 24.6442 9.13269 22.0869L23.7907 7.42894Z" fill="url(#i_d365_fno_id7)"/>
 <path d="M36.9792 36.8051C39.5365 34.2476 43.6829 34.2476 46.2403 36.8051L57.4351 48.0006L46.24 59.195C43.6827 61.7521 39.5368 61.7521 36.9795 59.1951L25.7843 48.0006L36.9792 36.8051Z" fill="url(#i_d365_fno_id8)"/>
   </symbol>
-  <symbol id="ico-sharepoint" viewBox="0 0 48 48">
-    <circle cx="24" cy="15" r="12" fill="#036c70"/><circle cx="34" cy="26" r="11" fill="#1a9ba1"/><circle cx="25.5" cy="36.5" r="8.5" fill="#37c6d0"/><path fill="none" d="M0 0h48v48H0z"/><path d="M26 13.83v21.34a1.841 1.841 0 0 1-1.14 1.69 1.772 1.772 0 0 1-.69.14h-7.16c-.01-.17-.01-.33-.01-.5a4.18 4.18 0 0 1 .02-.5 8.473 8.473 0 0 1 5.09-7.29v-1.86A11.986 11.986 0 0 1 12.17 13a8.455 8.455 0 0 1 .21-1h11.79A1.837 1.837 0 0 1 26 13.83z" opacity=".1"/><path d="M23.17 13h-11a11.987 11.987 0 0 0 10.4 13.915c-3.1 1.47-5.359 5.645-5.551 9.085a4.18 4.18 0 0 0-.02.5c0 .17 0 .33.01.5a6.673 6.673 0 0 0 .13 1h6.03a1.841 1.841 0 0 0 1.69-1.14 1.772 1.772 0 0 0 .14-.69V14.83A1.837 1.837 0 0 0 23.17 13z" opacity=".2"/><path d="M23.17 13h-11a11.988 11.988 0 0 0 10.208 13.891c-3 1.576-5.17 5.741-5.358 9.109h6.15A1.844 1.844 0 0 0 25 34.17V14.83A1.837 1.837 0 0 0 23.17 13z" opacity=".2"/><path d="M22.17 13h-10a11.988 11.988 0 0 0 8.87 13.632A16.522 16.522 0 0 0 17.02 36h5.15A1.837 1.837 0 0 0 24 34.17V14.83A1.831 1.831 0 0 0 22.17 13z" opacity=".2"/><rect x="2" y="13" width="22" height="22" rx="1.833" fill="url(#i_sharepoint_id1)"/><path d="M10.187 23.776a3.384 3.384 0 0 1-1.049-1.109 3.018 3.018 0 0 1-.365-1.517 2.919 2.919 0 0 1 .679-1.965 4.011 4.011 0 0 1 1.806-1.178 7.629 7.629 0 0 1 2.467-.382 9.392 9.392 0 0 1 3.25.455v2.3a5.073 5.073 0 0 0-1.47-.6 7.159 7.159 0 0 0-1.719-.206 3.719 3.719 0 0 0-1.767.374 1.159 1.159 0 0 0-.7 1.062 1.076 1.076 0 0 0 .3.752 2.69 2.69 0 0 0 .8.572q.5.249 1.5.662a1.519 1.519 0 0 1 .214.086 12.341 12.341 0 0 1 1.892.933 3.387 3.387 0 0 1 1.118 1.126 3.264 3.264 0 0 1 .4 1.7 3.162 3.162 0 0 1-.636 2.046 3.557 3.557 0 0 1-1.7 1.144 7.71 7.71 0 0 1-2.424.352 12.824 12.824 0 0 1-2.2-.18 7.534 7.534 0 0 1-1.783-.524v-2.425a5.746 5.746 0 0 0 1.8.86 7.042 7.042 0 0 0 1.986.318 3.42 3.42 0 0 0 1.8-.382A1.208 1.208 0 0 0 15 26.971a1.15 1.15 0 0 0-.34-.826 3.425 3.425 0 0 0-.937-.653q-.6-.3-1.767-.791a10.044 10.044 0 0 1-1.769-.925z" fill="#fff"/>
-  </symbol>
   <symbol id="ico-github" viewBox="0 0 24 24" fill="#1E293B">
     <path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/>
   </symbol>
@@ -483,17 +479,17 @@
   </defs>
 
   <!-- Canvas Background -->
-  <rect x="0" y="0" width="1920" height="1080" fill="#F8FAFC" />
-  <rect x="0" y="84" width="1920" height="996" fill="url(#dotGrid)" />
+  <rect x="0" y="0" width="1980" height="1160" fill="#F8FAFC" />
+  <rect x="0" y="86" width="1980" height="1074" fill="url(#dotGrid)" />
 
   <!-- Top Executive Header Band -->
-  <rect x="0" y="0" width="1920" height="84" fill="url(#headerBg)" />
-  <rect x="0" y="81" width="1920" height="3" fill="#38BDF8" />
-  <text x="28" y="35" font-size="22.5" font-weight="800" fill="#FFFFFF" letter-spacing="-0.3">Cross-Platform Agentic Software Factory — Dynamics 365 F&amp;O + Microsoft Power Platform</text>
-  <text x="28" y="60" font-size="13" font-weight="400" fill="#CBD5E1">Same UDE  ·  GitHub-Native Intake (Zero Polling)  ·  Issue-Hosted TDDs  ·  Dynamics UDE Studio  ·  Human-Gated</text>
+  <rect x="0" y="0" width="1980" height="86" fill="url(#headerBg)" />
+  <rect x="0" y="83" width="1980" height="3" fill="#38BDF8" />
+  <text x="32" y="36" font-size="22.5" font-weight="800" fill="#FFFFFF" letter-spacing="-0.3">Cross-Platform Agentic Software Factory — Dynamics 365 F&amp;O + Microsoft Power Platform</text>
+  <text x="32" y="62" font-size="12.6" font-weight="400" fill="#CBD5E1">Same UDE  ·  GitHub-Native Intake (0 Polling)  ·  Issue TDDs &amp; [CONFIG]  ·  Dynamics UDE Studio  ·  4-Part Sync Versioning  ·  Human-Gated</text>
 
   <!-- Header Legend -->
-  <g transform="translate(1152, 19)">
+  <g transform="translate(1208, 20)">
     <rect x="0" y="0" width="740" height="44" rx="10" fill="#0F172A" fill-opacity="0.50" stroke="#334155" stroke-width="1" />
     <line x1="16" y1="22" x2="46" y2="22" stroke="#38BDF8" stroke-width="2.4" class="flow-fwd" />
     <circle cx="31" cy="22" r="3.4" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1" />
@@ -509,500 +505,472 @@
   </g>
 
   <!-- ========================================================= -->
-  <!-- ZONE CONTAINERS (y=98..678)                               -->
+  <!-- ZONE CONTAINERS (y=102..748, height=646)                  -->
   <!-- ========================================================= -->
 
-  <!-- ZONE 1: Intake & Backlog -->
+  <!-- ZONE 1: Intake & Backlog (x=32..454) -->
   <g>
-    <rect x="28" y="98" width="412" height="580" rx="15" fill="#F0FDFA" fill-opacity="0.90" stroke="#0F766E" stroke-width="2" />
-    <rect x="28" y="98" width="412" height="42" rx="15" fill="#0F766E" />
-    <rect x="28" y="124" width="412" height="16" fill="#0F766E" />
-    <text x="44" y="124" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 1  ·  Intake &amp; Backlog</text>
-    <g><rect x="318.0" y="109.0" width="108.0" height="19.0" rx="9.5" fill="#CCFBF1" /><text x="372.0" y="121.9" text-anchor="middle" font-size="9.4" font-weight="700" fill="#115E59">M365 + GITHUB</text></g>
+    <rect x="32" y="102" width="422" height="646" rx="15" fill="#F0FDFA" fill-opacity="0.90" stroke="#0F766E" stroke-width="2" />
+    <rect x="32" y="102" width="422" height="42" rx="15" fill="#0F766E" />
+    <rect x="32" y="128" width="422" height="16" fill="#0F766E" />
+    <text x="48" y="128" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 1  ·  Intake &amp; Backlog</text>
+    <g><rect x="332.0" y="113.0" width="108.0" height="19.0" rx="9.5" fill="#CCFBF1" /><text x="386.0" y="125.9" text-anchor="middle" font-size="9.3" font-weight="700" fill="#115E59">M365 + GITHUB</text></g>
     <!-- Inner PII Boundary wrapping M365 Copilot Studio Conversation Only (ADR 0008: Zero SharePoint) -->
-    <rect x="36" y="147" width="396" height="164" rx="12" fill="#FFF1F2" fill-opacity="0.22" stroke="#F43F5E" stroke-width="1.4" stroke-dasharray="6 4" />
-    <g><rect x="248.0" y="139.0" width="124.0" height="16.0" rx="8.0" fill="#FFE4E6" stroke="#FDA4AF" stroke-width="1" /><text x="310.0" y="149.9" text-anchor="middle" font-size="8.8" font-weight="700" fill="#9F1239">M365 PII BOUNDARY</text></g>
+    <rect x="40" y="151" width="406" height="170" rx="12" fill="#FFF1F2" fill-opacity="0.22" stroke="#F43F5E" stroke-width="1.4" stroke-dasharray="6 4" />
+    <g><rect x="256.0" y="143.0" width="128.0" height="16.0" rx="8.0" fill="#FFE4E6" stroke="#FDA4AF" stroke-width="1" /><text x="320.0" y="153.9" text-anchor="middle" font-size="8.8" font-weight="700" fill="#9F1239">M365 PII BOUNDARY</text></g>
   </g>
 
-  <!-- ZONE 2: Hybrid Agentic Engineering (Local VS Code + GitHub Cloud) -->
+  <!-- ZONE 2: Hybrid Agentic Engineering (x=494..984) -->
   <g>
-    <rect x="478" y="98" width="478" height="580" rx="15" fill="#F8FAFC" fill-opacity="0.95" stroke="#334155" stroke-width="2" />
-    <rect x="478" y="98" width="478" height="42" rx="15" fill="#1E293B" />
-    <rect x="478" y="124" width="478" height="16" fill="#1E293B" />
-    <text x="494" y="124" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 2  ·  Hybrid Agentic Engineering</text>
-    <g><rect x="842.0" y="109.0" width="102.0" height="19.0" rx="9.5" fill="#EEF2FF" /><text x="893.0" y="121.9" text-anchor="middle" font-size="9.2" font-weight="700" fill="#3730A3">LOCAL + CLOUD</text></g>
+    <rect x="494" y="102" width="490" height="646" rx="15" fill="#F8FAFC" fill-opacity="0.95" stroke="#334155" stroke-width="2" />
+    <rect x="494" y="102" width="490" height="42" rx="15" fill="#1E293B" />
+    <rect x="494" y="128" width="490" height="16" fill="#1E293B" />
+    <text x="510" y="128" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 2  ·  Hybrid Agentic Engineering</text>
+    <g><rect x="868.0" y="113.0" width="102.0" height="19.0" rx="9.5" fill="#EEF2FF" /><text x="919.0" y="125.9" text-anchor="middle" font-size="9.2" font-weight="700" fill="#3730A3">LOCAL + CLOUD</text></g>
   </g>
 
-  <!-- ZONE 3: Disposable UDE Lifecycle & Same-UDE Runtime -->
+  <!-- ZONE 3: Disposable UDE & Same-UDE Runtime (x=1024..1528) -->
   <g>
-    <rect x="996" y="98" width="486" height="580" rx="15" fill="#F0F9FF" fill-opacity="0.93" stroke="#0369A1" stroke-width="2" />
-    <rect x="996" y="98" width="486" height="42" rx="15" fill="#0369A1" />
-    <rect x="996" y="124" width="486" height="16" fill="#0369A1" />
-    <text x="1012" y="124" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 3  ·  Disposable UDE &amp; Same-UDE Runtime</text>
-    <g><rect x="1392.0" y="109.0" width="78.0" height="19.0" rx="9.5" fill="#DCFCE7" /><text x="1431.0" y="121.9" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">SAME UDE</text></g>
+    <rect x="1024" y="102" width="504" height="646" rx="15" fill="#F0F9FF" fill-opacity="0.93" stroke="#0369A1" stroke-width="2" />
+    <rect x="1024" y="102" width="504" height="42" rx="15" fill="#0369A1" />
+    <rect x="1024" y="128" width="504" height="16" fill="#0369A1" />
+    <text x="1040" y="128" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 3  ·  Disposable UDE &amp; Same-UDE Runtime</text>
+    <g><rect x="1434.0" y="113.0" width="80.0" height="19.0" rx="9.5" fill="#DCFCE7" /><text x="1474.0" y="125.9" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">SAME UDE</text></g>
   </g>
 
-  <!-- ZONE 4: Cloud Verification & Human Gates -->
+  <!-- ZONE 4: Verification & Gates (x=1568..1948) -->
   <g>
-    <rect x="1518" y="98" width="374" height="580" rx="15" fill="#EFF6FF" fill-opacity="0.93" stroke="#1D4ED8" stroke-width="2" />
-    <rect x="1518" y="98" width="374" height="42" rx="15" fill="#1D4ED8" />
-    <rect x="1518" y="124" width="374" height="16" fill="#1D4ED8" />
-    <text x="1534" y="124" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 4  ·  Verification &amp; Gates</text>
-    <g><rect x="1788.0" y="109.0" width="92.0" height="19.0" rx="9.5" fill="#DBEAFE" /><text x="1834.0" y="121.9" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1E40AF">CLOUD TESTS</text></g>
+    <rect x="1568" y="102" width="380" height="646" rx="15" fill="#EFF6FF" fill-opacity="0.93" stroke="#1D4ED8" stroke-width="2" />
+    <rect x="1568" y="102" width="380" height="42" rx="15" fill="#1D4ED8" />
+    <rect x="1568" y="128" width="380" height="16" fill="#1D4ED8" />
+    <text x="1584" y="128" font-size="13.2" font-weight="700" fill="#FFFFFF">ZONE 4  ·  Verification &amp; Gates</text>
+    <g><rect x="1842.0" y="113.0" width="92.0" height="19.0" rx="9.5" fill="#DBEAFE" /><text x="1888.0" y="125.9" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1E40AF">CLOUD TESTS</text></g>
   </g>
 
   <!-- ========================================================= -->
   <!-- ZONE 1 CARDS                                              -->
   <!-- ========================================================= -->
-<g filter="url(#cardShadow)">
-  <rect x="44" y="160" width="380" height="142" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
-  <rect x="44" y="160" width="5" height="142" rx="2.5" fill="#0F766E" />
-  <rect x="56" y="171" width="36" height="36" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-copilot-studio" x="59" y="174" width="30" height="30" />
-  <text x="103" y="187" font-size="13" font-weight="700" fill="#0F172A">M365 Copilot — Story Intake</text>
-  <text x="103" y="202" font-size="10.4" font-weight="500" fill="#475569">Teams &amp; M365 Copilot · 6 InlineAgentSkills</text>
-  <g><rect x="342.9" y="170.0" width="67.1" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="376.4" y="182.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">6 SKILLS</text></g>
-  <line x1="58" y1="214" x2="412" y2="214" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="63" cy="227.5" r="2.1" fill="#0F766E" />
-  <text x="72" y="231" font-size="10.6" fill="#334155">F&amp;O · Power Platform · CE · Pages · Copilot Studio</text>
-  <circle cx="63" cy="245.0" r="2.1" fill="#0F766E" />
-  <text x="72" y="248.5" font-size="10.6" fill="#334155">Learn MCP fit + guardrails (no F&amp;O UDFs, no polling)</text>
-  <circle cx="63" cy="262.5" r="2.1" fill="#0F766E" />
-  <text x="72" y="266.0" font-size="10.6" fill="#334155">Sanitizes PII/names/URLs in chat · GitHub dup check</text>
-  <g><circle cx="421.0" cy="163.0" r="10.5" fill="#0F766E" stroke="#FFFFFF" stroke-width="2" /><text x="421.0" y="166.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">1</text></g>
-</g>
-<g filter="url(#cardShadow)">
-  <rect x="44" y="330" width="380" height="140" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
-  <rect x="44" y="330" width="5" height="140" rx="2.5" fill="#0D9488" />
-  <rect x="56" y="341" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-github" x="59" y="344" width="24" height="24" />
-  <rect x="86" y="341" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-copilot-studio" x="89" y="344" width="24" height="24" />
-  <text x="127" y="357" font-size="13" font-weight="700" fill="#0F172A">GitHub-Native Spec Gate</text>
-  <text x="127" y="372" font-size="10.4" font-weight="500" fill="#475569">Zero SharePoint · Zero Polling (ADR 0008)</text>
-  <g><rect x="338.0" y="340.0" width="72.0" height="18.0" rx="9.0" fill="#CCFBF1" /><text x="374.0" y="352.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#115E59">0 POLLING</text></g>
-  <line x1="58" y1="384" x2="412" y2="384" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="63" cy="397.5" r="2.1" fill="#0D9488" />
-  <text x="72" y="401" font-size="10.6" fill="#334155">shared_github opens [TDD] with label spec-in-review</text>
-  <circle cx="63" cy="415.0" r="2.1" fill="#0D9488" />
-  <text x="72" y="418.5" font-size="10.6" fill="#334155">Zero idle credit burn · single GitHub source of truth</text>
-  <circle cx="63" cy="432.5" r="2.1" fill="#0D9488" />
-  <text x="72" y="436.0" font-size="10.6" fill="#334155">Human PO reviews spec → swaps to tdd-request</text>
-  <g><circle cx="421.0" cy="333.0" r="10.5" fill="#0D9488" stroke="#FFFFFF" stroke-width="2" /><text x="421.0" y="336.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">2</text></g>
-</g>
-<g filter="url(#cardShadow)">
-  <rect x="44" y="516" width="380" height="146" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
-  <rect x="44" y="516" width="5" height="146" rx="2.5" fill="#334155" />
-  <rect x="56" y="527" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-github" x="59" y="530" width="24" height="24" />
-  <rect x="86" y="527" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-github-actions" x="89" y="530" width="24" height="24" />
-  <text x="127" y="543" font-size="13" font-weight="700" fill="#0F172A">GitHub Issues &amp; Evergreen main</text>
-  <text x="127" y="558" font-size="10.4" font-weight="500" fill="#475569">Issue-Hosted TDDs (ADR 0007) · Releases</text>
-  <g><rect x="338.0" y="526.0" width="72.0" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="374.0" y="538.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">EVERGREEN</text></g>
-  <line x1="58" y1="570" x2="412" y2="570" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="63" cy="583.5" r="2.1" fill="#334155" />
-  <text x="72" y="587" font-size="10.6" fill="#334155">[TDD] hosts Spec + TDD (tdd-in-review → tdd-approved)</text>
-  <circle cx="63" cy="601.0" r="2.1" fill="#334155" />
-  <text x="72" y="604.5" font-size="10.6" fill="#334155">main = Code, Tests, Glossaries &amp; ADRs only</text>
-  <circle cx="63" cy="618.5" r="2.1" fill="#334155" />
-  <text x="72" y="622.0" font-size="10.6" fill="#334155">[RELEASE] bundles approved TDDs → release/* branch</text>
-  <g><circle cx="421.0" cy="519.0" r="10.5" fill="#334155" stroke="#FFFFFF" stroke-width="2" /><text x="421.0" y="522.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">3</text></g>
-</g>
+  <g filter="url(#cardShadow)">
+    <rect x="48" y="164" width="390" height="148" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+    <rect x="48" y="164" width="5" height="148" rx="2.5" fill="#0F766E" />
+    <rect x="60" y="175" width="36" height="36" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-copilot-studio" x="63" y="178" width="30" height="30" />
+    <text x="107" y="190" font-size="12.8" font-weight="700" fill="#0F172A">M365 Copilot — Story Intake</text>
+    <text x="107" y="205" font-size="10.2" font-weight="500" fill="#475569">Teams &amp; M365 Copilot · 6 InlineAgentSkills</text>
+    <g><rect x="354.0" y="174.0" width="68.0" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="388.0" y="186.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">6 SKILLS</text></g>
+    <line x1="62" y1="217" x2="424" y2="217" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="67" cy="230.5" r="2.1" fill="#0F766E" />
+    <text x="76" y="234.0" font-size="10.3" fill="#334155">F&amp;O · Power Platform · CE · Pages · Copilot Studio</text>
+    <circle cx="67" cy="248.5" r="2.1" fill="#0F766E" />
+    <text x="76" y="252.0" font-size="10.3" fill="#334155">Learn MCP standard-fit + anti-pattern guardrails</text>
+    <circle cx="67" cy="266.5" r="2.1" fill="#0F766E" />
+    <text x="76" y="270.0" font-size="10.3" fill="#334155">Sanitizes PII, names &amp; URLs in chat (0 SharePoint)</text>
+    <circle cx="67" cy="284.5" r="2.1" fill="#0F766E" />
+    <text x="76" y="288.0" font-size="10.3" fill="#334155">GitHub duplicate check via shared_github connector</text>
+    <g><circle cx="435.0" cy="167.0" r="10.5" fill="#0F766E" stroke="#FFFFFF" stroke-width="2" /><text x="435.0" y="170.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">1</text></g>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="48" y="344" width="390" height="152" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+    <rect x="48" y="344" width="5" height="152" rx="2.5" fill="#0D9488" />
+    <rect x="60" y="355" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-github" x="63" y="358" width="24" height="24" />
+    <rect x="92" y="355" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-copilot-studio" x="95" y="358" width="24" height="24" />
+    <text x="132" y="370" font-size="12.8" font-weight="700" fill="#0F172A">GitHub-Native Spec Gate</text>
+    <text x="132" y="385" font-size="10.2" font-weight="500" fill="#475569">Zero SharePoint · Zero Polling (ADR 0008)</text>
+    <g><rect x="350.0" y="354.0" width="72.0" height="18.0" rx="9.0" fill="#CCFBF1" /><text x="386.0" y="366.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#115E59">0 POLLING</text></g>
+    <line x1="62" y1="397" x2="424" y2="397" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="67" cy="410.5" r="2.1" fill="#0D9488" />
+    <text x="76" y="414.0" font-size="10.3" fill="#334155">shared_github opens issue with label spec-in-review</text>
+    <circle cx="67" cy="428.5" r="2.1" fill="#0D9488" />
+    <text x="76" y="432.0" font-size="10.3" fill="#334155">Zero idle credit burn · single GitHub source of truth</text>
+    <circle cx="67" cy="446.5" r="2.1" fill="#0D9488" />
+    <text x="76" y="450.0" font-size="10.3" fill="#334155">Human PO swaps spec-in-review → tdd-request</text>
+    <circle cx="67" cy="464.5" r="2.1" fill="#0D9488" />
+    <text x="76" y="468.0" font-size="10.3" fill="#334155">Standard-fit routes to [CONFIG] (config-only, 0 code)</text>
+    <g><circle cx="435.0" cy="347.0" r="10.5" fill="#0D9488" stroke="#FFFFFF" stroke-width="2" /><text x="435.0" y="350.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">2</text></g>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="48" y="548" width="390" height="180" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+    <rect x="48" y="548" width="5" height="180" rx="2.5" fill="#334155" />
+    <rect x="60" y="559" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-github" x="63" y="562" width="24" height="24" />
+    <rect x="92" y="559" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-github-actions" x="95" y="562" width="24" height="24" />
+    <text x="132" y="574" font-size="12.8" font-weight="700" fill="#0F172A">Issues &amp; Evergreen main</text>
+    <text x="132" y="589" font-size="10.2" font-weight="500" fill="#475569">Issue TDDs (ADR 0007) · [CONFIG] · Releases</text>
+    <g><rect x="348.0" y="558.0" width="74.0" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="385.0" y="570.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">EVERGREEN</text></g>
+    <line x1="62" y1="601" x2="424" y2="601" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="67" cy="614.5" r="2.1" fill="#334155" />
+    <text x="76" y="618.0" font-size="10.3" fill="#334155">[TDD] hosts Spec + TDD (tdd-in-review → tdd-approved)</text>
+    <circle cx="67" cy="632.5" r="2.1" fill="#334155" />
+    <text x="76" y="636.0" font-size="10.3" fill="#334155">[CONFIG] config-only: zero-code track → Playwright</text>
+    <circle cx="67" cy="650.5" r="2.1" fill="#334155" />
+    <text x="76" y="654.0" font-size="10.3" fill="#334155">main = Code, Tests, Glossaries &amp; ADRs only (evergreen)</text>
+    <circle cx="67" cy="668.5" r="2.1" fill="#334155" />
+    <text x="76" y="672.0" font-size="10.3" fill="#334155">[RELEASE] bundles approved TDDs → release/* branch</text>
+    <circle cx="67" cy="686.5" r="2.1" fill="#334155" />
+    <text x="76" y="690.0" font-size="10.3" fill="#334155">Set-ReleaseVersion.ps1 syncs 4-part ver → rel/* tag</text>
+    <g><circle cx="435.0" cy="551.0" r="10.5" fill="#334155" stroke="#FFFFFF" stroke-width="2" /><text x="435.0" y="554.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">3</text></g>
+  </g>
 
   <!-- ========================================================= -->
   <!-- ZONE 2 CARDS                                              -->
   <!-- ========================================================= -->
-<g filter="url(#cardShadow)">
-  <rect x="494" y="156" width="446" height="162" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
-  <rect x="494" y="156" width="5" height="162" rx="2.5" fill="#0369A1" />
-  <rect x="506" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-vscode" x="509" y="170" width="24" height="24" />
-  <rect x="536" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-github-copilot" x="539" y="170" width="24" height="24" />
-  <text x="577" y="183" font-size="13" font-weight="700" fill="#0F172A">Local Agents &amp; Dynamics UDE Studio</text>
-  <text x="577" y="198" font-size="10.4" font-weight="500" fill="#475569">tdd-author · xpp-implementer · Built-in Visual Canvas</text>
-  <g><rect x="829.4" y="166.0" width="96.6" height="18.0" rx="9.0" fill="#E0F2FE" /><text x="877.7" y="178.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#075985">target: vscode</text></g>
-  <line x1="508" y1="210" x2="928" y2="210" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="513" cy="223.5" r="2.1" fill="#0369A1" />
-  <text x="522" y="227" font-size="10.6" fill="#334155">tdd-author: grill-with-docs + opt-in Work IQ (Teams/Mail)</text>
-  <circle cx="513" cy="241.0" r="2.1" fill="#0369A1" />
-  <text x="522" y="244.5" font-size="10.6" fill="#334155">Dynamics UDE Studio: Doctor, Git Graph, AOT, 16+ PP tools</text>
-  <circle cx="513" cy="258.5" r="2.1" fill="#0369A1" />
-  <text x="522" y="262.0" font-size="10.6" fill="#334155">Bounded discovery: Get-XppMetadataView.ps1 + 2-tier rg</text>
-  <circle cx="513" cy="276.0" r="2.1" fill="#0369A1" />
-  <text x="522" y="279.5" font-size="10.6" fill="#334155">xppc / xppbp / LabelC + Multi-Model DAG (zero 3rd-party)</text>
-  <g><circle cx="937.0" cy="159.0" r="10.5" fill="#0369A1" stroke="#FFFFFF" stroke-width="2" /><text x="937.0" y="162.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">4</text></g>
-</g>
-<g filter="url(#cardShadow)">
-  <rect x="494" y="338" width="446" height="162" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
-  <rect x="494" y="338" width="5" height="162" rx="2.5" fill="#4F46E5" />
-  <rect x="506" y="349" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-github-copilot" x="509" y="352" width="24" height="24" />
-  <rect x="536" y="349" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-github-actions" x="539" y="352" width="24" height="24" />
-  <text x="577" y="365" font-size="13" font-weight="700" fill="#0F172A">GitHub Cloud Coding Agents</text>
-  <text x="577" y="380" font-size="10.4" font-weight="500" fill="#475569">copilot-setup-steps.yml · Steered from VS Code</text>
-  <g><rect x="841.2" y="348.0" width="84.8" height="18.0" rx="9.0" fill="#EEF2FF" /><text x="883.6" y="360.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#3730A3">CLOUD AGENTS</text></g>
-  <line x1="508" y1="392" x2="928" y2="392" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="513" cy="405.5" r="2.1" fill="#4F46E5" />
-  <text x="522" y="409" font-size="10.6" fill="#334155">ubuntu-latest: Node 22 + Playwright + pac + Pester</text>
-  <circle cx="513" cy="423.0" r="2.1" fill="#4F46E5" />
-  <text x="522" y="426.5" font-size="10.6" fill="#334155">Bare-domain firewall allowlist · steered in Agent Sessions</text>
-  <circle cx="513" cy="440.5" r="2.1" fill="#4F46E5" />
-  <text x="522" y="444.0" font-size="10.6" fill="#334155">power-platform-implementer · xpp-reviewer · regression-test</text>
-  <circle cx="513" cy="458.0" r="2.1" fill="#4F46E5" />
-  <text x="522" y="461.5" font-size="10.6" fill="#334155">Opens PRs targeting release/* (never main directly)</text>
-  <g><circle cx="937.0" cy="341.0" r="10.5" fill="#4F46E5" stroke="#FFFFFF" stroke-width="2" /><text x="937.0" y="344.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">5</text></g>
-</g>
-<g filter="url(#cardShadow)">
-  <rect x="494" y="520" width="446" height="142" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
-  <rect x="494" y="520" width="5" height="142" rx="2.5" fill="#0F766E" />
-  <rect x="506" y="531" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-power-platform" x="509" y="534" width="24" height="24" />
-  <rect x="536" y="531" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-dataverse" x="539" y="534" width="24" height="24" />
-  <text x="577" y="547" font-size="13" font-weight="700" fill="#0F172A">Official Microsoft MCPs &amp; Plugins</text>
-  <text x="577" y="562" font-size="10.4" font-weight="500" fill="#475569">Zero 3rd-Party MCPs · Upstream Plugins</text>
-  <g><rect x="835.3" y="530.0" width="90.7" height="18.0" rx="9.0" fill="#CCFBF1" /><text x="880.6" y="542.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#115E59">OFFICIAL ONLY</text></g>
-  <line x1="508" y1="574" x2="928" y2="574" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="513" cy="587.5" r="2.1" fill="#0F766E" />
-  <text x="522" y="591" font-size="10.6" fill="#334155">Repo MCPs: microsoft-learn · github · copilot-studio</text>
-  <circle cx="513" cy="605.0" r="2.1" fill="#0F766E" />
-  <text x="522" y="608.5" font-size="10.6" fill="#334155">Local MCPs: dataverse (dv-connect) · ERP MCP · Work IQ</text>
-  <circle cx="513" cy="622.5" r="2.1" fill="#0F766E" />
-  <text x="522" y="626.0" font-size="10.6" fill="#334155">Plugins: power-platform-skills · Dataverse-skills · work-iq</text>
-  <g><circle cx="937.0" cy="523.0" r="10.5" fill="#0F766E" stroke="#FFFFFF" stroke-width="2" /><text x="937.0" y="526.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">6</text></g>
-</g>
+  <g filter="url(#cardShadow)">
+    <rect x="510" y="158" width="458" height="176" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+    <rect x="510" y="158" width="5" height="176" rx="2.5" fill="#0369A1" />
+    <rect x="522" y="169" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-vscode" x="525" y="172" width="24" height="24" />
+    <rect x="554" y="169" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-github-copilot" x="557" y="172" width="24" height="24" />
+    <text x="594" y="184" font-size="12.8" font-weight="700" fill="#0F172A">Local Agents &amp; UDE Studio</text>
+    <text x="594" y="199" font-size="10.2" font-weight="500" fill="#475569">Dynamics UDE Studio · VS Code Agents Window (ADR 0006)</text>
+    <g><rect x="856.0" y="168.0" width="96.0" height="18.0" rx="9.0" fill="#E0F2FE" /><text x="904.0" y="180.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#075985">target: vscode</text></g>
+    <line x1="524" y1="211" x2="954" y2="211" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="529" cy="224.5" r="2.1" fill="#0369A1" />
+    <text x="538" y="228.0" font-size="10.3" fill="#334155">tdd-author: grill-with-docs + opt-in Work IQ MCP</text>
+    <circle cx="529" cy="242.5" r="2.1" fill="#0369A1" />
+    <text x="538" y="246.0" font-size="10.3" fill="#334155">Dynamics UDE Studio: AOT, Doctor, Git Graph, 16+ PP tools</text>
+    <circle cx="529" cy="260.5" r="2.1" fill="#0369A1" />
+    <text x="538" y="264.0" font-size="10.3" fill="#334155">Env Switcher + Read-Only Safety Lock (Prod/Default/Base)</text>
+    <circle cx="529" cy="278.5" r="2.1" fill="#0369A1" />
+    <text x="538" y="282.0" font-size="10.3" fill="#334155">Bounded discovery: Get-XppMetadataView.ps1 + 2-tier rg</text>
+    <circle cx="529" cy="296.5" r="2.1" fill="#0369A1" />
+    <text x="538" y="300.0" font-size="10.3" fill="#334155">xppc / xppbp / LabelC + Multi-Model DAG (0 3rd-party)</text>
+    <g><circle cx="965.0" cy="161.0" r="10.5" fill="#0369A1" stroke="#FFFFFF" stroke-width="2" /><text x="965.0" y="164.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">4</text></g>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="510" y="364" width="458" height="176" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+    <rect x="510" y="364" width="5" height="176" rx="2.5" fill="#4F46E5" />
+    <rect x="522" y="375" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-github-copilot" x="525" y="378" width="24" height="24" />
+    <rect x="554" y="375" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-github-actions" x="557" y="378" width="24" height="24" />
+    <text x="594" y="390" font-size="12.8" font-weight="700" fill="#0F172A">GitHub Cloud Coding Agents</text>
+    <text x="594" y="405" font-size="10.2" font-weight="500" fill="#475569">copilot-setup-steps.yml · Steered in Agent Sessions</text>
+    <g><rect x="864.0" y="374.0" width="88.0" height="18.0" rx="9.0" fill="#EEF2FF" /><text x="908.0" y="386.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#3730A3">CLOUD AGENTS</text></g>
+    <line x1="524" y1="417" x2="954" y2="417" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="529" cy="430.5" r="2.1" fill="#4F46E5" />
+    <text x="538" y="434.0" font-size="10.3" fill="#334155">ubuntu-latest: Node 22 + Playwright + pac + Pester</text>
+    <circle cx="529" cy="448.5" r="2.1" fill="#4F46E5" />
+    <text x="538" y="452.0" font-size="10.3" fill="#334155">Bare-domain firewall allowlist · zero secrets in repo</text>
+    <circle cx="529" cy="466.5" r="2.1" fill="#4F46E5" />
+    <text x="538" y="470.0" font-size="10.3" fill="#334155">power-platform-implementer · xpp-reviewer · regression</text>
+    <circle cx="529" cy="484.5" r="2.1" fill="#4F46E5" />
+    <text x="538" y="488.0" font-size="10.3" fill="#334155">Handles [TDD] PRs &amp; [CONFIG] Playwright test PRs</text>
+    <circle cx="529" cy="502.5" r="2.1" fill="#4F46E5" />
+    <text x="538" y="506.0" font-size="10.3" fill="#334155">Opens PRs targeting release/* (never main directly)</text>
+    <g><circle cx="965.0" cy="367.0" r="10.5" fill="#4F46E5" stroke="#FFFFFF" stroke-width="2" /><text x="965.0" y="370.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">5</text></g>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="510" y="568" width="458" height="160" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+    <rect x="510" y="568" width="5" height="160" rx="2.5" fill="#0F766E" />
+    <rect x="522" y="579" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-power-platform" x="525" y="582" width="24" height="24" />
+    <rect x="554" y="579" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-dataverse" x="557" y="582" width="24" height="24" />
+    <text x="594" y="594" font-size="12.8" font-weight="700" fill="#0F172A">Official Microsoft MCPs &amp; Plugins</text>
+    <text x="594" y="609" font-size="10.2" font-weight="500" fill="#475569">Zero 3rd-Party MCPs · Upstream Official Plugins</text>
+    <g><rect x="860.0" y="578.0" width="92.0" height="18.0" rx="9.0" fill="#CCFBF1" /><text x="906.0" y="590.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#115E59">OFFICIAL ONLY</text></g>
+    <line x1="524" y1="621" x2="954" y2="621" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="529" cy="634.5" r="2.1" fill="#0F766E" />
+    <text x="538" y="638.0" font-size="10.3" fill="#334155">Repo MCPs: microsoft-learn · github · copilot-studio</text>
+    <circle cx="529" cy="652.5" r="2.1" fill="#0F766E" />
+    <text x="538" y="656.0" font-size="10.3" fill="#334155">Local MCPs: dataverse (dv-connect) · ERP MCP · Work IQ</text>
+    <circle cx="529" cy="670.5" r="2.1" fill="#0F766E" />
+    <text x="538" y="674.0" font-size="10.3" fill="#334155">Plugins: power-platform-skills · Dataverse-skills · work-iq</text>
+    <circle cx="529" cy="688.5" r="2.1" fill="#0F766E" />
+    <text x="538" y="692.0" font-size="10.3" fill="#334155">VS Code integrated browser for interactive UI discovery</text>
+    <g><circle cx="965.0" cy="571.0" r="10.5" fill="#0F766E" stroke="#FFFFFF" stroke-width="2" /><text x="965.0" y="574.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">6</text></g>
+  </g>
 
   <!-- ========================================================= -->
   <!-- ZONE 3 CARDS                                              -->
   <!-- ========================================================= -->
-<g filter="url(#cardShadow)">
-  <rect x="1012" y="156" width="454" height="152" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
-  <rect x="1012" y="156" width="5" height="152" rx="2.5" fill="#0369A1" />
-  <rect x="1024" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-github-actions" x="1027" y="170" width="24" height="24" />
-  <rect x="1054" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-entra" x="1057" y="170" width="24" height="24" />
-  <text x="1095" y="183" font-size="13" font-weight="700" fill="#0F172A">GitHub Actions — UDE Lifecycle</text>
-  <text x="1095" y="198" font-size="10.4" font-weight="500" fill="#475569">Secretless OIDC/FIC · Release-Scoped Sandbox UDE</text>
-  <g><rect x="1379.0" y="166.0" width="73.0" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="1415.5" y="178.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">OIDC / FIC</text></g>
-  <line x1="1026" y1="210" x2="1454" y2="210" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="1031" cy="223.5" r="2.1" fill="#0369A1" />
-  <text x="1040" y="227" font-size="10.6" fill="#334155">provision-release-ude.yml: FullCopy from Base on release/*</text>
-  <circle cx="1031" cy="241.0" r="2.1" fill="#0369A1" />
-  <text x="1040" y="244.5" font-size="10.6" fill="#334155">Background ops disabled · exits AdminMode automatically</text>
-  <circle cx="1031" cy="258.5" r="2.1" fill="#0369A1" />
-  <text x="1040" y="262.0" font-size="10.6" fill="#334155">teardown-release-ude.yml: deletes on PR merge / label</text>
-  <circle cx="1031" cy="276.0" r="2.1" fill="#0369A1" />
-  <text x="1040" y="279.5" font-size="10.6" fill="#334155">Strict guard: rel-* prefix + ProtectedEnvironmentIds</text>
-  <g><circle cx="1463.0" cy="159.0" r="10.5" fill="#0369A1" stroke="#FFFFFF" stroke-width="2" /><text x="1463.0" y="162.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">7</text></g>
-</g>
-
-  <!-- Same Sandbox UDE Composite Container (y=340..662) -->
   <g filter="url(#cardShadow)">
-    <rect x="1012" y="340" width="454" height="322" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8" />
-    <rect x="1012" y="340" width="454" height="34" rx="12" fill="#0C4A6E" />
-    <rect x="1012" y="360" width="454" height="14" fill="#0C4A6E" />
-    <text x="1028" y="361" font-size="12.5" font-weight="700" fill="#FFFFFF">Same Sandbox UDE  ·  F&amp;O + Dataverse Runtime</text>
-    <g><rect x="1360.0" y="348.0" width="92.0" height="18.0" rx="9.0" fill="#E0F2FE" /><text x="1406.0" y="360.2" text-anchor="middle" font-size="8.8" font-weight="700" fill="#075985">1 ENVIRONMENT</text></g>
-    <g><circle cx="1463.0" cy="343.0" r="10.5" fill="#0284C7" stroke="#FFFFFF" stroke-width="2" /><text x="1463.0" y="346.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">8</text></g>
+    <rect x="1040" y="158" width="472" height="176" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+    <rect x="1040" y="158" width="5" height="176" rx="2.5" fill="#0369A1" />
+    <rect x="1052" y="169" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-github-actions" x="1055" y="172" width="24" height="24" />
+    <rect x="1084" y="169" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-entra" x="1087" y="172" width="24" height="24" />
+    <text x="1124" y="184" font-size="12.8" font-weight="700" fill="#0F172A">GitHub Actions — UDE Lifecycle</text>
+    <text x="1124" y="199" font-size="10.2" font-weight="500" fill="#475569">Secretless OIDC/FIC · 3-Tier Profiles &amp; Auto Release</text>
+    <g><rect x="1422.0" y="168.0" width="74.0" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="1459.0" y="180.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">OIDC / FIC</text></g>
+    <line x1="1054" y1="211" x2="1498" y2="211" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="1059" cy="224.5" r="2.1" fill="#0369A1" />
+    <text x="1068" y="228.0" font-size="10.3" fill="#334155">Profiles: FnoUde · DataverseSandbox · PowerPlatformDeveloper</text>
+    <circle cx="1059" cy="242.5" r="2.1" fill="#0369A1" />
+    <text x="1068" y="246.0" font-size="10.3" fill="#334155">--macro-region + FullCopy/MinimalCopy · BG ops disabled</text>
+    <circle cx="1059" cy="260.5" r="2.1" fill="#0369A1" />
+    <text x="1068" y="264.0" font-size="10.3" fill="#334155">teardown-release-ude.yml: deletes on PR merge or label</text>
+    <circle cx="1059" cy="278.5" r="2.1" fill="#0369A1" />
+    <text x="1068" y="282.0" font-size="10.3" fill="#334155">Guarded teardown: &lt;prefix&gt;-rel-* (ude-rel-*) + ProtectedIds</text>
+    <circle cx="1059" cy="296.5" r="2.1" fill="#0369A1" />
+    <text x="1068" y="300.0" font-size="10.3" fill="#334155">Auto-tags rel/&lt;ReleaseId&gt; &amp; GitHub Release on merge</text>
+    <g><circle cx="1509.0" cy="161.0" r="10.5" fill="#0369A1" stroke="#FFFFFF" stroke-width="2" /><text x="1509.0" y="164.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">7</text></g>
+  </g>
+
+  <!-- Same Sandbox UDE Composite Container (y=372..728, h=356) -->
+  <g filter="url(#cardShadow)">
+    <rect x="1040" y="372" width="472" height="356" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8" />
+    <rect x="1040" y="372" width="472" height="34" rx="12" fill="#0C4A6E" />
+    <rect x="1040" y="392" width="472" height="14" fill="#0C4A6E" />
+    <text x="1056" y="393" font-size="12.4" font-weight="700" fill="#FFFFFF">Same Sandbox UDE  ·  F&amp;O + Dataverse Runtime</text>
+    <g><rect x="1404.0" y="380.0" width="92.0" height="18.0" rx="9.0" fill="#E0F2FE" /><text x="1450.0" y="392.2" text-anchor="middle" font-size="8.8" font-weight="700" fill="#075985">1 ENVIRONMENT</text></g>
+    <g><circle cx="1509.0" cy="375.0" r="10.5" fill="#0284C7" stroke="#FFFFFF" stroke-width="2" /><text x="1509.0" y="378.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">8</text></g>
 
     <!-- Sub-panel A: Dynamics 365 F&O X++ Models -->
-    <rect x="1024" y="384" width="430" height="96" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1" />
-    <rect x="1024" y="384" width="4.5" height="96" rx="2" fill="#1E40AF" />
-    <rect x="1036" y="393" width="32" height="32" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.9" />
-    <use href="#ico-d365-fno" x="1039" y="396" width="26" height="26" />
-    <text x="1077" y="407" font-size="12.2" font-weight="700" fill="#0F172A">Dynamics 365 F&amp;O — X++ &amp; AI Skills</text>
-    <text x="1077" y="422" font-size="10.0" font-weight="500" fill="#475569">Extension-Only · SysTest · AxSkills &amp; AI Descriptions</text>
-    <g><rect x="1384.0" y="393.0" width="60.0" height="17.0" rx="8.5" fill="#DBEAFE" /><text x="1414.0" y="404.6" text-anchor="middle" font-size="9.0" font-weight="700" fill="#1E40AF">src/xpp/</text></g>
-    <circle cx="1040" cy="443" r="2" fill="#1E40AF" />
-    <text x="1048" y="446.5" font-size="10.2" fill="#334155">CoC, Table/Form/Entity Extensions, SysTest &amp; AxSkills</text>
-    <circle cx="1040" cy="462" r="2" fill="#1E40AF" />
-    <text x="1048" y="465.5" font-size="10.2" fill="#334155">McpAiDescriptionProvider · pac package deploy + db-sync</text>
+    <rect x="1052" y="416" width="448" height="108" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1" />
+    <rect x="1052" y="416" width="4.5" height="108" rx="2" fill="#1E40AF" />
+    <rect x="1064" y="425" width="32" height="32" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-d365-fno" x="1067" y="428" width="26" height="26" />
+    <text x="1105" y="439" font-size="12.2" font-weight="700" fill="#0F172A">Dynamics 365 F&amp;O — X++ &amp; AI Skills</text>
+    <text x="1105" y="454" font-size="10.0" font-weight="500" fill="#475569">Extension-Only · Multi-Model DAG · SysTest</text>
+    <g><rect x="1428.0" y="425.0" width="60.0" height="17.0" rx="8.5" fill="#DBEAFE" /><text x="1458.0" y="436.6" text-anchor="middle" font-size="8.9" font-weight="700" fill="#1E40AF">src/xpp/</text></g>
+    <circle cx="1068" cy="472.5" r="2" fill="#1E40AF" />
+    <text x="1076" y="476.0" font-size="10.1" fill="#334155">CoC, Table/Form/Entity Extensions + SysTest suite</text>
+    <circle cx="1068" cy="489.5" r="2" fill="#1E40AF" />
+    <text x="1076" y="493.0" font-size="10.1" fill="#334155">AxSkills Business Skills + [McpAiDescriptionProviderAttribute]</text>
+    <circle cx="1068" cy="506.5" r="2" fill="#1E40AF" />
+    <text x="1076" y="510.0" font-size="10.1" fill="#334155">4-part AxModelInfo version · pac package deploy + db-sync</text>
 
     <!-- Bidirectional Cross-Platform Bridge Banner -->
-    <rect x="1024" y="492" width="430" height="54" rx="10" fill="url(#bridgeBg)" stroke="#0D9488" stroke-width="1.5" />
-    <text x="1239" y="512" text-anchor="middle" font-size="11.2" font-weight="800" fill="#0F766E">⇄  Dataverse Virtual Tables (mserp_*) &amp; Business Events  ⇄</text>
-    <text x="1239" y="527" text-anchor="middle" font-size="9.7" font-weight="600" fill="#334155">Native Same-UDE Cross-Platform Bridge  ·  Zero Data Copy</text>
+    <rect x="1052" y="536" width="448" height="62" rx="10" fill="url(#bridgeBg)" stroke="#0D9488" stroke-width="1.5" />
+    <text x="1276" y="557" text-anchor="middle" font-size="11.1" font-weight="800" fill="#0F766E">⇄  *FnoBridge: Zero-Copy Virtual Entities (mserp_*)  ⇄</text>
+    <text x="1276" y="573" text-anchor="middle" font-size="9.7" font-weight="600" fill="#334155">Native Same-UDE Bridge · Dataverse Virtual Tables &amp; Business Events</text>
 
-    <!-- Sub-panel B: Power Platform Solution -->
-    <rect x="1024" y="558" width="430" height="94" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1" />
-    <rect x="1024" y="558" width="4.5" height="94" rx="2" fill="#7C3AED" />
-    <rect x="1036" y="567" width="30" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.9" />
-    <use href="#ico-power-apps" x="1039" y="570" width="24" height="24" />
-    <rect x="1070" y="567" width="30" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.9" />
-    <use href="#ico-dataverse" x="1073" y="570" width="24" height="24" />
-    <text x="1108" y="581" font-size="12.2" font-weight="700" fill="#0F172A">Power Platform — Core Solution</text>
-    <text x="1108" y="596" font-size="10.0" font-weight="500" fill="#475569">Unpacked Multi-Solution / .cdsproj · CE &amp; Agents</text>
-    <g><rect x="1372.0" y="567.0" width="72.0" height="17.0" rx="8.5" fill="#EDE9FE" /><text x="1408.0" y="578.6" text-anchor="middle" font-size="8.7" font-weight="700" fill="#5B21B6">UNPACKED</text></g>
-    <circle cx="1040" cy="616" r="2" fill="#7C3AED" />
-    <text x="1048" y="619.5" font-size="10.2" fill="#334155">MDA, GenPages, Canvas, PCF, Power Pages &amp; Agents</text>
-    <circle cx="1040" cy="635" r="2" fill="#7C3AED" />
-    <text x="1048" y="638.5" font-size="10.2" fill="#334155">Env Vars, Conn Refs, Security Roles · pac solution check</text>
+    <!-- Sub-panel B: Power Platform Multi-Solution -->
+    <rect x="1052" y="610" width="448" height="108" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1" />
+    <rect x="1052" y="610" width="4.5" height="108" rx="2" fill="#7C3AED" />
+    <rect x="1064" y="619" width="30" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-power-apps" x="1067" y="622" width="24" height="24" />
+    <rect x="1098" y="619" width="30" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-dataverse" x="1101" y="622" width="24" height="24" />
+    <text x="1136" y="633" font-size="12.2" font-weight="700" fill="#0F172A">Power Platform — Multi-Solution</text>
+    <text x="1136" y="648" font-size="10.0" font-weight="500" fill="#475569">Unpacked *Core + *FnoBridge · .cdsproj · CE &amp; Agents</text>
+    <g><rect x="1416.0" y="619.0" width="72.0" height="17.0" rx="8.5" fill="#EDE9FE" /><text x="1452.0" y="630.6" text-anchor="middle" font-size="8.7" font-weight="700" fill="#5B21B6">UNPACKED</text></g>
+    <circle cx="1068" cy="666.5" r="2" fill="#7C3AED" />
+    <text x="1076" y="670.0" font-size="10.1" fill="#334155">Ordered multi-solution: *Core + *FnoBridge (mserp_*)</text>
+    <circle cx="1068" cy="683.5" r="2" fill="#7C3AED" />
+    <text x="1076" y="687.0" font-size="10.1" fill="#334155">MDA, GenPages, Canvas, PCF, Power Pages &amp; Agents</text>
+    <circle cx="1068" cy="700.5" r="2" fill="#7C3AED" />
+    <text x="1076" y="704.0" font-size="10.1" fill="#334155">4-part Solution.xml · Env Vars, Conn Refs · pac check</text>
   </g>
 
   <!-- ========================================================= -->
   <!-- ZONE 4 CARDS                                              -->
   <!-- ========================================================= -->
-<g filter="url(#cardShadow)">
-  <rect x="1534" y="156" width="342" height="168" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
-  <rect x="1534" y="156" width="5" height="168" rx="2.5" fill="#1D4ED8" />
-  <rect x="1546" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-app-testing" x="1549" y="170" width="24" height="24" />
-  <rect x="1576" y="167" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-playwright" x="1579" y="170" width="24" height="24" />
-  <text x="1617" y="183" font-size="13" font-weight="700" fill="#0F172A">Playwright Workspaces</text>
-  <text x="1617" y="198" font-size="10.4" font-weight="500" fill="#475569">Azure App Testing · Cloud Browsers</text>
-  <g><rect x="1794.9" y="166.0" width="67.1" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="1828.5" y="178.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">CLOUD RUN</text></g>
-  <line x1="1548" y1="210" x2="1864" y2="210" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="1553" cy="223.5" r="2.1" fill="#1D4ED8" />
-  <text x="1562" y="227" font-size="10.6" fill="#334155">Developer-triggered (never CI on push)</text>
-  <circle cx="1553" cy="241.0" r="2.1" fill="#1D4ED8" />
-  <text x="1562" y="244.5" font-size="10.6" fill="#334155">localAuth: Disabled (Entra ID keyless)</text>
-  <circle cx="1553" cy="258.5" r="2.1" fill="#1D4ED8" />
-  <text x="1562" y="262.0" font-size="10.6" fill="#334155">Managed Linux Chromium · F&amp;O &amp; MDA</text>
-  <circle cx="1553" cy="276.0" r="2.1" fill="#1D4ED8" />
-  <text x="1562" y="279.5" font-size="10.6" fill="#334155">Verified data-dyn-controlname locators</text>
-  <g><circle cx="1873.0" cy="159.0" r="10.5" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="2" /><text x="1873.0" y="162.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">9</text></g>
-</g>
-<g filter="url(#cardShadow)">
-  <rect x="1534" y="346" width="342" height="134" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
-  <rect x="1534" y="346" width="5" height="134" rx="2.5" fill="#0369A1" />
-  <rect x="1546" y="357" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-storage" x="1549" y="360" width="24" height="24" />
-  <rect x="1576" y="357" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-entra" x="1579" y="360" width="24" height="24" />
-  <text x="1617" y="373" font-size="13" font-weight="700" fill="#0F172A">Azure Storage Reports</text>
-  <text x="1617" y="388" font-size="10.4" font-weight="500" fill="#475569">HTML Reports, Traces &amp; Screenshots</text>
-  <g><rect x="1806.7" y="356.0" width="55.3" height="18.0" rx="9.0" fill="#DBEAFE" /><text x="1834.4" y="368.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1E40AF">KEYLESS</text></g>
-  <line x1="1548" y1="400" x2="1864" y2="400" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="1553" cy="413.5" r="2.1" fill="#0369A1" />
-  <text x="1562" y="417" font-size="10.6" fill="#334155">@azure/playwright/reporter uploads runs</text>
-  <circle cx="1553" cy="431.0" r="2.1" fill="#0369A1" />
-  <text x="1562" y="434.5" font-size="10.6" fill="#334155">Entra RBAC only · shared key disabled</text>
-  <circle cx="1553" cy="448.5" r="2.1" fill="#0369A1" />
-  <text x="1562" y="452.0" font-size="10.6" fill="#334155">Portal HTML report &amp; Trace Viewer CORS</text>
-  <g><circle cx="1873.0" cy="349.0" r="10.5" fill="#0369A1" stroke="#FFFFFF" stroke-width="2" /><text x="1873.0" y="352.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">10</text></g>
-</g>
-
-  <!-- Card 11: Human Approval Gates (y=500..662) -->
   <g filter="url(#cardShadow)">
-    <rect x="1534" y="500" width="342" height="162" rx="11" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5" />
-    <rect x="1534" y="500" width="5" height="162" rx="2.5" fill="#D97706" />
-    <rect x="1547" y="511" width="30" height="30" rx="7" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1" />
-    <use href="#ico-entra" x="1550" y="514" width="24" height="24" />
-    <text x="1586" y="524" font-size="13" font-weight="700" fill="#0F172A">Human Approval Gates</text>
-    <text x="1586" y="539" font-size="10.2" font-weight="500" fill="#92400E">Zero Unattended Runs · Max 1 Rework</text>
-    <g><rect x="1778.0" y="510.0" width="82.0" height="18.0" rx="9.0" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1" /><text x="1819.0" y="522.2" text-anchor="middle" font-size="8.8" font-weight="700" fill="#92400E">HUMAN LOOP</text></g>
-    <g><circle cx="1873.0" cy="503.0" r="10.5" fill="#D97706" stroke="#FFFFFF" stroke-width="2" /><text x="1873.0" y="506.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">11</text></g>
-    <line x1="1548" y1="552" x2="1864" y2="552" stroke="#FEF3C7" stroke-width="1" />
+    <rect x="1584" y="158" width="348" height="184" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+    <rect x="1584" y="158" width="5" height="184" rx="2.5" fill="#1D4ED8" />
+    <rect x="1596" y="169" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-app-testing" x="1599" y="172" width="24" height="24" />
+    <rect x="1628" y="169" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-playwright" x="1631" y="172" width="24" height="24" />
+    <text x="1668" y="184" font-size="12.8" font-weight="700" fill="#0F172A">Playwright Workspaces</text>
+    <text x="1668" y="199" font-size="10.2" font-weight="500" fill="#475569">Azure App Testing · Cloud Browsers</text>
+    <g><rect x="1848.0" y="168.0" width="68.0" height="18.0" rx="9.0" fill="#DCFCE7" /><text x="1882.0" y="180.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">CLOUD RUN</text></g>
+    <line x1="1598" y1="211" x2="1918" y2="211" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="1603" cy="224.5" r="2.1" fill="#1D4ED8" />
+    <text x="1612" y="228.0" font-size="10.3" fill="#334155">Developer-triggered (never CI on push)</text>
+    <circle cx="1603" cy="242.5" r="2.1" fill="#1D4ED8" />
+    <text x="1612" y="246.0" font-size="10.3" fill="#334155">localAuth: Disabled (Entra ID keyless)</text>
+    <circle cx="1603" cy="260.5" r="2.1" fill="#1D4ED8" />
+    <text x="1612" y="264.0" font-size="10.3" fill="#334155">Managed Linux Chromium · F&amp;O &amp; MDA</text>
+    <circle cx="1603" cy="278.5" r="2.1" fill="#1D4ED8" />
+    <text x="1612" y="282.0" font-size="10.3" fill="#334155">Verifies [CONFIG] zero-code changes</text>
+    <circle cx="1603" cy="296.5" r="2.1" fill="#1D4ED8" />
+    <text x="1612" y="300.0" font-size="10.3" fill="#334155">Verified data-dyn-controlname locators</text>
+    <g><circle cx="1929.0" cy="161.0" r="10.5" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="2" /><text x="1929.0" y="164.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">9</text></g>
+  </g>
+  <g filter="url(#cardShadow)">
+    <rect x="1584" y="369" width="348" height="144" rx="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" />
+    <rect x="1584" y="369" width="5" height="144" rx="2.5" fill="#0369A1" />
+    <rect x="1596" y="380" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-storage" x="1599" y="383" width="24" height="24" />
+    <rect x="1628" y="380" width="30" height="30" rx="7" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-entra" x="1631" y="383" width="24" height="24" />
+    <text x="1668" y="395" font-size="12.8" font-weight="700" fill="#0F172A">Azure Storage Reports</text>
+    <text x="1668" y="410" font-size="10.2" font-weight="500" fill="#475569">HTML Reports, Traces &amp; Screenshots</text>
+    <g><rect x="1858.0" y="379.0" width="58.0" height="18.0" rx="9.0" fill="#DBEAFE" /><text x="1887.0" y="391.2" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1E40AF">KEYLESS</text></g>
+    <line x1="1598" y1="422" x2="1918" y2="422" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="1603" cy="435.5" r="2.1" fill="#0369A1" />
+    <text x="1612" y="439.0" font-size="10.3" fill="#334155">@azure/playwright/reporter uploads runs</text>
+    <circle cx="1603" cy="453.5" r="2.1" fill="#0369A1" />
+    <text x="1612" y="457.0" font-size="10.3" fill="#334155">Entra RBAC only · shared key disabled</text>
+    <circle cx="1603" cy="471.5" r="2.1" fill="#0369A1" />
+    <text x="1612" y="475.0" font-size="10.3" fill="#334155">Portal HTML report &amp; Trace Viewer CORS</text>
+    <g><circle cx="1929.0" cy="372.0" r="10.5" fill="#0369A1" stroke="#FFFFFF" stroke-width="2" /><text x="1929.0" y="375.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">10</text></g>
+  </g>
+
+  <!-- Card 11: Human Approval Gates (y=536..728, h=192) -->
+  <g filter="url(#cardShadow)">
+    <rect x="1584" y="536" width="348" height="192" rx="11" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5" />
+    <rect x="1584" y="536" width="5" height="192" rx="2.5" fill="#D97706" />
+    <rect x="1597" y="547" width="30" height="30" rx="7" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1" />
+    <use href="#ico-entra" x="1600" y="550" width="24" height="24" />
+    <text x="1636" y="560" font-size="12.8" font-weight="700" fill="#0F172A">Human Approval Gates</text>
+    <text x="1636" y="575" font-size="10.2" font-weight="500" fill="#92400E">Zero Unattended Runs · Max 1 Rework</text>
+    <g><rect x="1834.0" y="546.0" width="82.0" height="18.0" rx="9.0" fill="#FEF3C7" stroke="#FCD34D" stroke-width="1" /><text x="1875.0" y="558.2" text-anchor="middle" font-size="8.8" font-weight="700" fill="#92400E">HUMAN LOOP</text></g>
+    <g><circle cx="1929.0" cy="539.0" r="10.5" fill="#D97706" stroke="#FFFFFF" stroke-width="2" /><text x="1929.0" y="542.8" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">11</text></g>
+    <line x1="1598" y1="588" x2="1918" y2="588" stroke="#FEF3C7" stroke-width="1" />
     <g>
-      <rect x="1546" y="566" width="156" height="36" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
-      <rect x="1544.5" y="564.5" width="159" height="39" rx="9" fill="none" stroke="#F59E0B" class="gate-ring" style="animation-delay:0s" />
-      <rect x="1552" y="573" width="26" height="22" rx="5" fill="#D97706" />
-      <text x="1565" y="587.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G1</text>
-      <text x="1584" y="582.5" font-size="10.2" font-weight="700" fill="#78350F">Spec Approval</text>
-      <text x="1584" y="595.5" font-size="9.0" font-weight="500" fill="#92400E">GitHub label gate</text>
+      <rect x="1596" y="601" width="159" height="40" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
+      <rect x="1594.5" y="599.5" width="162" height="43" rx="9" fill="none" stroke="#F59E0B" class="gate-ring" style="animation-delay:0s" />
+      <rect x="1602" y="610" width="26" height="22" rx="5" fill="#D97706" />
+      <text x="1615" y="624.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G1</text>
+      <text x="1634" y="618.5" font-size="10.1" font-weight="700" fill="#78350F">Spec / Config</text>
+      <text x="1634" y="632.0" font-size="8.9" font-weight="500" fill="#92400E">tdd-req | config-only</text>
     </g>
     <g>
-      <rect x="1712" y="566" width="156" height="36" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
-      <rect x="1710.5" y="564.5" width="159" height="39" rx="9" fill="none" stroke="#F59E0B" class="gate-ring" style="animation-delay:0.7s" />
-      <rect x="1718" y="573" width="26" height="22" rx="5" fill="#D97706" />
-      <text x="1731" y="587.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G2</text>
-      <text x="1750" y="582.5" font-size="10.2" font-weight="700" fill="#78350F">TDD Approval</text>
-      <text x="1750" y="595.5" font-size="9.0" font-weight="500" fill="#92400E">Issue TDD + Delta</text>
+      <rect x="1765" y="601" width="159" height="40" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
+      <rect x="1763.5" y="599.5" width="162" height="43" rx="9" fill="none" stroke="#F59E0B" class="gate-ring" style="animation-delay:0.7s" />
+      <rect x="1771" y="610" width="26" height="22" rx="5" fill="#D97706" />
+      <text x="1784" y="624.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G2</text>
+      <text x="1803" y="618.5" font-size="10.1" font-weight="700" fill="#78350F">TDD Approval</text>
+      <text x="1803" y="632.0" font-size="8.9" font-weight="500" fill="#92400E">Issue TDD + Delta</text>
     </g>
     <g>
-      <rect x="1546" y="610" width="156" height="36" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
-      <rect x="1544.5" y="608.5" width="159" height="39" rx="9" fill="none" stroke="#F59E0B" class="gate-ring" style="animation-delay:1.4s" />
-      <rect x="1552" y="617" width="26" height="22" rx="5" fill="#D97706" />
-      <text x="1565" y="631.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G3</text>
-      <text x="1584" y="626.5" font-size="10.2" font-weight="700" fill="#78350F">Release Bundle</text>
-      <text x="1584" y="639.5" font-size="9.0" font-weight="500" fill="#92400E">/create-release</text>
+      <rect x="1596" y="651" width="159" height="40" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
+      <rect x="1594.5" y="649.5" width="162" height="43" rx="9" fill="none" stroke="#F59E0B" class="gate-ring" style="animation-delay:1.4s" />
+      <rect x="1602" y="660" width="26" height="22" rx="5" fill="#D97706" />
+      <text x="1615" y="674.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G3</text>
+      <text x="1634" y="668.5" font-size="10.1" font-weight="700" fill="#78350F">Release Bundle</text>
+      <text x="1634" y="682.0" font-size="8.9" font-weight="500" fill="#92400E">4-Part Ver + UDE</text>
     </g>
     <g>
-      <rect x="1712" y="610" width="156" height="36" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
-      <rect x="1710.5" y="608.5" width="159" height="39" rx="9" fill="none" stroke="#F59E0B" class="gate-ring" style="animation-delay:2.1s" />
-      <rect x="1718" y="617" width="26" height="22" rx="5" fill="#D97706" />
-      <text x="1731" y="631.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G4</text>
-      <text x="1750" y="626.5" font-size="10.2" font-weight="700" fill="#78350F">PR Review/Merge</text>
-      <text x="1750" y="639.5" font-size="9.0" font-weight="500" fill="#92400E">Closes TDD · UDE</text>
+      <rect x="1765" y="651" width="159" height="40" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.2" />
+      <rect x="1763.5" y="649.5" width="162" height="43" rx="9" fill="none" stroke="#F59E0B" class="gate-ring" style="animation-delay:2.1s" />
+      <rect x="1771" y="660" width="26" height="22" rx="5" fill="#D97706" />
+      <text x="1784" y="674.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">G4</text>
+      <text x="1803" y="668.5" font-size="10.1" font-weight="700" fill="#78350F">PR Merge &amp; Tag</text>
+      <text x="1803" y="682.0" font-size="8.9" font-weight="500" fill="#92400E">rel/* + Teardown</text>
     </g>
+    <text x="1760" y="714" text-anchor="middle" font-size="9.5" font-weight="600" fill="#92400E">Set-ReleaseVersion.ps1  ·  rel/&lt;ReleaseId&gt; GitHub Release</text>
   </g>
 
   <!-- ========================================================= -->
   <!-- ANIMATED PRIMARY FLOW CONNECTORS (CSS + SMIL)             -->
   <!-- ========================================================= -->
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Zone 1 vertical: 1 -> 2 across M365 PII Boundary (sanitized in chat -> CreateIssue) -->
-    <path id="p-intake-1" d="M 234 302 L 234 327" stroke="#0F766E" stroke-width="2.8" opacity="0.28" />
-    <path d="M 234 302 L 234 327" stroke="#0F766E" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowTeal)" />
+    <!-- Zone 1 vertical: 1 -> 2 across M365 PII Boundary -->
+    <path id="p-intake-1" d="M 243 312 L 243 341" stroke="#0F766E" stroke-width="2.8" opacity="0.28" />
+    <path d="M 243 312 L 243 341" stroke="#0F766E" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowTeal)" />
 
-    <!-- Zone 1 vertical: 2 -> 3 (Human PO Label Gate: spec-in-review -> tdd-request) -->
-    <path id="p-intake-2" d="M 104 470 L 104 513" stroke="#0F766E" stroke-width="2.8" opacity="0.28" />
-    <path d="M 104 470 L 104 513" stroke="#0F766E" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowTeal)" />
+    <!-- Zone 1 vertical: 2 -> 3 (Human PO Label Gate: spec-in-review -> tdd-request | config-only) -->
+    <path id="p-intake-2" d="M 106 496 L 106 545" stroke="#0F766E" stroke-width="2.8" opacity="0.28" />
+    <path d="M 106 496 L 106 545" stroke="#0F766E" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowTeal)" />
 
     <!-- Channel 1->2: GitHub Issues -> Local VS Code (Card 4) & GitHub Cloud (Card 5) -->
-    <path id="p-gh-to-local" d="M 424 574 L 451 574 Q 459 574 459 566 L 459 244 Q 459 236 467 236 L 490 236" stroke="#0369A1" stroke-width="2.8" opacity="0.28" />
-    <path d="M 424 574 L 451 574 Q 459 574 459 566 L 459 244 Q 459 236 467 236 L 490 236" stroke="#0369A1" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowBlue)" />
-    <path id="p-gh-to-cloud" d="M 424 584 L 457 584 Q 465 584 465 576 L 465 426 Q 465 418 473 418 L 490 418" stroke="#4F46E5" stroke-width="2.8" opacity="0.28" />
-    <path d="M 424 584 L 457 584 Q 465 584 465 576 L 465 426 Q 465 418 473 418 L 490 418" stroke="#4F46E5" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowIndigo)" />
+    <path id="p-gh-to-local" d="M 438 610 L 464 610 Q 472 610 472 602 L 472 258 Q 472 250 480 250 L 506 250" stroke="#0369A1" stroke-width="2.8" opacity="0.28" />
+    <path d="M 438 610 L 464 610 Q 472 610 472 602 L 472 258 Q 472 250 480 250 L 506 250" stroke="#0369A1" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowBlue)" />
+    <path id="p-gh-to-cloud" d="M 438 622 L 470 622 Q 478 622 478 614 L 478 456 Q 478 448 486 448 L 506 448" stroke="#4F46E5" stroke-width="2.8" opacity="0.28" />
+    <path d="M 438 622 L 470 622 Q 478 622 478 614 L 478 456 Q 478 448 486 448 L 506 448" stroke="#4F46E5" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowIndigo)" />
 
     <!-- Zone 2 internal MCP & Steering support lines -->
-    <path d="M 620 520 L 620 503" stroke="#0F766E" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrowTeal)" />
-    <path d="M 810 520 L 810 503" stroke="#0F766E" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrowTeal)" />
-    <path d="M 634 338 L 634 321" stroke="#4F46E5" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrowIndigo)" />
-    <path d="M 800 321 L 800 336" stroke="#4F46E5" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrowIndigo)" />
+    <path d="M 640 568 L 640 543" stroke="#0F766E" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrowTeal)" />
+    <path d="M 834 568 L 834 543" stroke="#0F766E" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrowTeal)" />
+    <path d="M 654 364 L 654 337" stroke="#4F46E5" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrowIndigo)" />
+    <path d="M 824 337 L 824 361" stroke="#4F46E5" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#arrowIndigo)" />
 
-    <!-- Channel 2->3: Zero-Crossing Dual Tracks -->
-    <!-- Track 1: Local VS Code (release/*) -> GitHub Actions UDE Lifecycle -->
-    <path id="p-rel-provision" d="M 940 212 L 1008 212" stroke="#0369A1" stroke-width="2.8" opacity="0.28" />
-    <path d="M 940 212 L 1008 212" stroke="#0369A1" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowBlue)" />
+    <!-- Channel 2->3: Zero-Crossing Triple Tracks -->
+    <path id="p-rel-provision" d="M 968 218 L 1036 218" stroke="#0369A1" stroke-width="2.8" opacity="0.28" />
+    <path d="M 968 218 L 1036 218" stroke="#0369A1" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowBlue)" />
 
-    <!-- Track 2: Local VS Code (pac deploy) -> Same Sandbox UDE (F&O X++) -->
-    <path id="p-local-deploy" d="M 940 286 L 976 286 Q 984 286 984 294 L 984 422 Q 984 430 992 430 L 1020 430" stroke="#1E40AF" stroke-width="2.8" opacity="0.28" />
-    <path d="M 940 286 L 976 286 Q 984 286 984 294 L 984 422 Q 984 430 992 430 L 1020 430" stroke="#1E40AF" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowRoyal)" />
+    <path id="p-local-deploy" d="M 968 296 L 1004 296 Q 1012 296 1012 304 L 1012 462 Q 1012 470 1020 470 L 1048 470" stroke="#1E40AF" stroke-width="2.8" opacity="0.28" />
+    <path d="M 968 296 L 1004 296 Q 1012 296 1012 304 L 1012 462 Q 1012 470 1020 470 L 1048 470" stroke="#1E40AF" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowRoyal)" />
 
-    <!-- Track 3: GitHub Cloud Agents (PR -> release/*) -> Same Sandbox UDE (Power Platform) -->
-    <path id="p-cloud-pr" d="M 940 452 L 966 452 Q 974 452 974 460 L 974 596 Q 974 604 982 604 L 1020 604" stroke="#4F46E5" stroke-width="2.8" opacity="0.28" />
-    <path d="M 940 452 L 966 452 Q 974 452 974 460 L 974 596 Q 974 604 982 604 L 1020 604" stroke="#4F46E5" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowIndigo)" />
+    <path id="p-cloud-pr" d="M 968 488 L 994 488 Q 1002 488 1002 496 L 1002 656 Q 1002 664 1010 664 L 1048 664" stroke="#4F46E5" stroke-width="2.8" opacity="0.28" />
+    <path d="M 968 488 L 994 488 Q 1002 488 1002 496 L 1002 656 Q 1002 664 1010 664 L 1048 664" stroke="#4F46E5" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowIndigo)" />
 
-    <!-- Zone 3 internal UDE Lifecycle: Provision (down, left) & Teardown (up, right) clear of pills -->
-    <path id="p-ude-provision" d="M 1068 308 L 1068 336" stroke="#0284C7" stroke-width="2.8" opacity="0.28" />
-    <path d="M 1068 308 L 1068 336" stroke="#0284C7" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowBlue)" />
-    <path id="p-ude-teardown" d="M 1412 340 L 1412 312" stroke="#B45309" stroke-width="2.6" opacity="0.28" />
-    <path d="M 1412 340 L 1412 312" stroke="#B45309" stroke-width="2.0" class="flow-fwd" marker-end="url(#arrowAmber)" />
+    <!-- Zone 3 internal UDE Lifecycle: Provision (down, left) & Teardown (up, right) -->
+    <path id="p-ude-provision" d="M 1092 334 L 1092 368" stroke="#0284C7" stroke-width="2.8" opacity="0.28" />
+    <path d="M 1092 334 L 1092 368" stroke="#0284C7" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowBlue)" />
+    <path id="p-ude-teardown" d="M 1460 372 L 1460 338" stroke="#B45309" stroke-width="2.6" opacity="0.28" />
+    <path d="M 1460 372 L 1460 338" stroke="#B45309" stroke-width="2.0" class="flow-fwd" marker-end="url(#arrowAmber)" />
 
-    <!-- Zone 3 Bidirectional Same-UDE Bridge Animated Tracks (outside centered bridge text!) -->
-    <path id="p-bridge-down" d="M 1044 480 L 1044 556" stroke="#0F766E" stroke-width="2.1" class="flow-bridge-r" marker-end="url(#arrowTeal)" />
-    <path id="p-bridge-up"   d="M 1434 558 L 1434 482" stroke="#6D28D9" stroke-width="2.1" class="flow-bridge-r" marker-end="url(#arrowViolet)" />
-    <!-- Horizontal opposing live tracks along bottom of Bridge Banner -->
-    <path id="p-bridge-lr" d="M 1062 539 L 1416 539" stroke="#0D9488" stroke-width="1.8" class="flow-bridge-r" opacity="0.88" />
-    <path id="p-bridge-rl" d="M 1416 539 L 1062 539" stroke="#7C3AED" stroke-width="1.8" class="flow-bridge-l" opacity="0.0" />
+    <!-- Zone 3 Bidirectional Same-UDE Bridge Animated Tracks (outside centered text) -->
+    <path id="p-bridge-down" d="M 1072 524 L 1072 608" stroke="#0F766E" stroke-width="2.1" class="flow-bridge-r" marker-end="url(#arrowTeal)" />
+    <path id="p-bridge-up"   d="M 1480 610 L 1480 526" stroke="#6D28D9" stroke-width="2.1" class="flow-bridge-r" marker-end="url(#arrowViolet)" />
+    <path id="p-bridge-lr"   d="M 1092 588 L 1460 588" stroke="#0D9488" stroke-width="1.8" class="flow-bridge-r" opacity="0.88" />
+    <path id="p-bridge-rl"   d="M 1460 588 L 1092 588" stroke="#7C3AED" stroke-width="1.8" class="flow-bridge-l" opacity="0.0" />
 
     <!-- Channel 3->4: Zero-Crossing Verification & Human Gate Tracks -->
-    <path id="p-dev-to-pw" d="M 1466 226 L 1530 226" stroke="#1D4ED8" stroke-width="2.8" opacity="0.28" />
-    <path d="M 1466 226 L 1530 226" stroke="#1D4ED8" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowRoyal)" />
-    <path id="p-pw-to-ude" d="M 1534 294 L 1506 294 Q 1498 294 1498 302 L 1498 456 Q 1498 464 1490 464 L 1470 464" stroke="#0369A1" stroke-width="2.8" opacity="0.28" />
-    <path d="M 1534 294 L 1506 294 Q 1498 294 1498 302 L 1498 456 Q 1498 464 1490 464 L 1470 464" stroke="#0369A1" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowBlue)" />
-    <path id="p-ude-to-gates" d="M 1466 584 L 1530 584" stroke="#B45309" stroke-width="2.8" opacity="0.28" />
-    <path d="M 1466 584 L 1530 584" stroke="#B45309" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowAmber)" />
+    <path id="p-dev-to-pw" d="M 1512 232 L 1580 232" stroke="#1D4ED8" stroke-width="2.8" opacity="0.28" />
+    <path d="M 1512 232 L 1580 232" stroke="#1D4ED8" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowRoyal)" />
+    <path id="p-pw-to-ude" d="M 1584 308 L 1556 308 Q 1548 308 1548 316 L 1548 492 Q 1548 500 1540 500 L 1516 500" stroke="#0369A1" stroke-width="2.8" opacity="0.28" />
+    <path d="M 1584 308 L 1556 308 Q 1548 308 1548 316 L 1548 492 Q 1548 500 1540 500 L 1516 500" stroke="#0369A1" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowBlue)" />
+    <path id="p-ude-to-gates" d="M 1512 632 L 1580 632" stroke="#B45309" stroke-width="2.8" opacity="0.28" />
+    <path d="M 1512 632 L 1580 632" stroke="#B45309" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowAmber)" />
 
     <!-- Zone 4 vertical: Playwright Workspaces -> Azure Storage Reports -->
-    <path id="p-pw-to-storage" d="M 1705 324 L 1705 343" stroke="#1D4ED8" stroke-width="2.8" opacity="0.28" />
-    <path d="M 1705 324 L 1705 343" stroke="#1D4ED8" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowRoyal)" />
+    <path id="p-pw-to-storage" d="M 1758 342 L 1758 366" stroke="#1D4ED8" stroke-width="2.8" opacity="0.28" />
+    <path d="M 1758 342 L 1758 366" stroke="#1D4ED8" stroke-width="2.2" class="flow-fwd" marker-end="url(#arrowRoyal)" />
   </g>
 
   <!-- ========================================================= -->
   <!-- TRAVELING DATA-PACKET PULSES (PURE SVG SMIL)              -->
-  <!-- Drawn BEFORE pill labels so packets glide cleanly under!  -->
+  <!-- Drawn BEFORE pill labels so packets glide cleanly under   -->
   <!-- ========================================================= -->
   <g>
-    <!-- 1. GitHub-Native Intake & PO Label Gate (Zero Polling) -->
     <circle r="3.5" fill="#14B8A6" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="2.6s" begin="-0.9s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-intake-1" />
-      </animateMotion>
+      <animateMotion dur="2.6s" begin="-0.9s" repeatCount="indefinite" rotate="auto"><mpath href="#p-intake-1" /></animateMotion>
     </circle>
     <circle r="3.6" fill="#0F766E" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="3.0s" begin="-1.4s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-intake-2" />
-      </animateMotion>
+      <animateMotion dur="3.0s" begin="-1.4s" repeatCount="indefinite" rotate="auto"><mpath href="#p-intake-2" /></animateMotion>
     </circle>
-
-    <!-- 2. Dual Coding-Agent Tracks (Local VS Code + GitHub Cloud) -->
     <circle r="3.9" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="4.4s" begin="-1.5s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-gh-to-local" />
-      </animateMotion>
+      <animateMotion dur="4.4s" begin="-1.5s" repeatCount="indefinite" rotate="auto"><mpath href="#p-gh-to-local" /></animateMotion>
     </circle>
     <circle r="3.9" fill="#6366F1" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="3.8s" begin="-2.2s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-gh-to-cloud" />
-      </animateMotion>
+      <animateMotion dur="3.8s" begin="-2.2s" repeatCount="indefinite" rotate="auto"><mpath href="#p-gh-to-cloud" /></animateMotion>
     </circle>
     <circle r="3.8" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="3.8s" begin="-1.1s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-local-deploy" />
-      </animateMotion>
+      <animateMotion dur="3.8s" begin="-1.1s" repeatCount="indefinite" rotate="auto"><mpath href="#p-local-deploy" /></animateMotion>
     </circle>
     <circle r="3.8" fill="#6366F1" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="4.0s" begin="-2.5s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-cloud-pr" />
-      </animateMotion>
+      <animateMotion dur="4.0s" begin="-2.5s" repeatCount="indefinite" rotate="auto"><mpath href="#p-cloud-pr" /></animateMotion>
     </circle>
-
-    <!-- 3. Disposable UDE Lifecycle -->
     <circle r="3.6" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="2.8s" begin="-1.0s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-rel-provision" />
-      </animateMotion>
+      <animateMotion dur="2.8s" begin="-1.0s" repeatCount="indefinite" rotate="auto"><mpath href="#p-rel-provision" /></animateMotion>
     </circle>
     <circle r="3.4" fill="#0EA5E9" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="2.4s" begin="-0.8s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-ude-provision" />
-      </animateMotion>
+      <animateMotion dur="2.4s" begin="-0.8s" repeatCount="indefinite" rotate="auto"><mpath href="#p-ude-provision" /></animateMotion>
     </circle>
     <circle r="3.4" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="2.8s" begin="-1.3s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-ude-teardown" />
-      </animateMotion>
+      <animateMotion dur="2.8s" begin="-1.3s" repeatCount="indefinite" rotate="auto"><mpath href="#p-ude-teardown" /></animateMotion>
     </circle>
-
-    <!-- 4. Bidirectional Same-UDE Cross-Platform Bridge (F&O <-> Virtual Tables <-> PP) -->
     <circle r="3.5" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="2.8s" begin="-0.7s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-bridge-down" />
-      </animateMotion>
+      <animateMotion dur="2.8s" begin="-0.7s" repeatCount="indefinite" rotate="auto"><mpath href="#p-bridge-down" /></animateMotion>
     </circle>
     <circle r="3.5" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="2.8s" begin="-1.7s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-bridge-up" />
-      </animateMotion>
+      <animateMotion dur="2.8s" begin="-1.7s" repeatCount="indefinite" rotate="auto"><mpath href="#p-bridge-up" /></animateMotion>
     </circle>
     <circle r="3.8" fill="#14B8A6" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="3.6s" begin="-1.0s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-bridge-lr" />
-      </animateMotion>
+      <animateMotion dur="3.6s" begin="-1.0s" repeatCount="indefinite" rotate="auto"><mpath href="#p-bridge-lr" /></animateMotion>
     </circle>
     <circle r="3.4" fill="#14B8A6" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="3.6s" begin="-2.8s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-bridge-lr" />
-      </animateMotion>
+      <animateMotion dur="3.6s" begin="-2.8s" repeatCount="indefinite" rotate="auto"><mpath href="#p-bridge-lr" /></animateMotion>
     </circle>
     <circle r="3.8" fill="#8B5CF6" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="3.6s" begin="-1.9s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-bridge-rl" />
-      </animateMotion>
+      <animateMotion dur="3.6s" begin="-1.9s" repeatCount="indefinite" rotate="auto"><mpath href="#p-bridge-rl" /></animateMotion>
     </circle>
     <circle r="3.4" fill="#8B5CF6" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="3.6s" begin="-0.2s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-bridge-rl" />
-      </animateMotion>
+      <animateMotion dur="3.6s" begin="-0.2s" repeatCount="indefinite" rotate="auto"><mpath href="#p-bridge-rl" /></animateMotion>
     </circle>
-
-    <!-- 5. Cloud Verification, Storage Reports & Human Gate -->
     <circle r="3.6" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="2.6s" begin="-1.2s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-dev-to-pw" />
-      </animateMotion>
+      <animateMotion dur="2.6s" begin="-1.2s" repeatCount="indefinite" rotate="auto"><mpath href="#p-dev-to-pw" /></animateMotion>
     </circle>
     <circle r="3.8" fill="#0369A1" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="4.0s" begin="-1.8s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-pw-to-ude" />
-      </animateMotion>
+      <animateMotion dur="4.0s" begin="-1.8s" repeatCount="indefinite" rotate="auto"><mpath href="#p-pw-to-ude" /></animateMotion>
     </circle>
     <circle r="3.4" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="2.4s" begin="-0.9s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-pw-to-storage" />
-      </animateMotion>
+      <animateMotion dur="2.4s" begin="-0.9s" repeatCount="indefinite" rotate="auto"><mpath href="#p-pw-to-storage" /></animateMotion>
     </circle>
     <circle r="3.6" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.2" filter="url(#packetGlow)">
-      <animateMotion dur="2.8s" begin="-1.4s" repeatCount="indefinite" rotate="auto">
-        <mpath href="#p-ude-to-gates" />
-      </animateMotion>
+      <animateMotion dur="2.8s" begin="-1.4s" repeatCount="indefinite" rotate="auto"><mpath href="#p-ude-to-gates" /></animateMotion>
     </circle>
   </g>
 
@@ -1010,233 +978,228 @@
   <!-- CONNECTOR PILL LABELS (TOP LAYER — ZERO PACKET COLLISION) -->
   <!-- ========================================================= -->
   <g>
-    <!-- Zone 1 HG1 & Zero-Polling Label Gate pills (cleanly beside arrow) -->
-    <rect x="118" y="481" width="144" height="21" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2" />
-    <rect x="116.5" y="479.5" width="147" height="24" rx="11" fill="none" stroke="#F59E0B" class="gate-ring" />
-    <text x="190" y="495" text-anchor="middle" font-size="9.2" font-weight="700" fill="#92400E">HG1 · spec → tdd-request</text>
-    <rect x="276" y="482" width="132" height="19" rx="9" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1" />
-    <text x="342" y="494.8" text-anchor="middle" font-size="9.0" font-weight="700" fill="#0F766E">Zero Polling · 1 SoT</text>
+    <!-- Zone 1 HG1 & Zero-Polling Label Gate pills -->
+    <rect x="120" y="511" width="166" height="21" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2" />
+    <rect x="118.5" y="509.5" width="169" height="24" rx="11" fill="none" stroke="#F59E0B" class="gate-ring" />
+    <text x="203" y="525" text-anchor="middle" font-size="9.0" font-weight="700" fill="#92400E">HG1 · tdd-req | config-only</text>
+    <rect x="298" y="512" width="132" height="19" rx="9" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1" />
+    <text x="364" y="524.8" text-anchor="middle" font-size="9.0" font-weight="700" fill="#0F766E">Zero Polling · 1 SoT</text>
 
     <!-- Channel 1->2 pill -->
-    <rect x="429" y="478" width="60" height="30" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1" />
-    <text x="459" y="491" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0F172A">Sanitized</text>
-    <text x="459" y="502" text-anchor="middle" font-size="8.6" font-weight="600" fill="#475569">Spec/Rel</text>
+    <rect x="442" y="506" width="64" height="30" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1" />
+    <text x="474" y="519" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0F172A">Sanitized</text>
+    <text x="474" y="530" text-anchor="middle" font-size="8.4" font-weight="600" fill="#475569">TDD/CFG</text>
 
     <!-- Zone 2 steering pill -->
-    <rect x="652" y="320.5" width="130" height="15.5" rx="7.5" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="0.9" />
-    <text x="717" y="331.2" text-anchor="middle" font-size="8.4" font-weight="700" fill="#3730A3">Steered in VS Code</text>
+    <rect x="672" y="341" width="134" height="16" rx="8" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="0.9" />
+    <text x="739" y="352" text-anchor="middle" font-size="8.5" font-weight="700" fill="#3730A3">Steered in VS Code</text>
 
     <!-- Channel 2->3 pills -->
-    <rect x="945" y="191" width="60" height="17" rx="5" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="0.9" />
-    <text x="975" y="202.8" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0369A1">release/*</text>
-    <rect x="946" y="346" width="62" height="17" rx="5" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="0.9" />
-    <text x="977" y="357.8" text-anchor="middle" font-size="8.7" font-weight="700" fill="#1E40AF">pac deploy</text>
-    <rect x="944" y="514" width="64" height="27" rx="5" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="0.9" />
-    <text x="976" y="525.5" text-anchor="middle" font-size="8.6" font-weight="700" fill="#4338CA">PR → rel/*</text>
-    <text x="976" y="536.5" text-anchor="middle" font-size="8.2" font-weight="600" fill="#475569">PP / Rev</text>
+    <rect x="974" y="196" width="60" height="17" rx="5" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="0.9" />
+    <text x="1004" y="207.8" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0369A1">release/*</text>
+    <rect x="973" y="366" width="64" height="17" rx="5" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="0.9" />
+    <text x="1005" y="377.8" text-anchor="middle" font-size="8.7" font-weight="700" fill="#1E40AF">pac deploy</text>
+    <rect x="971" y="566" width="66" height="28" rx="5" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="0.9" />
+    <text x="1004" y="578" text-anchor="middle" font-size="8.6" font-weight="700" fill="#4338CA">PR → rel/*</text>
+    <text x="1004" y="589" text-anchor="middle" font-size="8.2" font-weight="600" fill="#475569">PP / Rev</text>
 
-    <!-- Zone 3 UDE Lifecycle pills (cleanly beside vertical tracks) -->
-    <rect x="1082" y="315" width="136" height="18" rx="9" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="0.9" />
-    <text x="1150" y="327" text-anchor="middle" font-size="8.8" font-weight="700" fill="#075985">FullCopy Provision</text>
-    <rect x="1256" y="315" width="142" height="18" rx="9" fill="#FEF3C7" stroke="#FCD34D" stroke-width="0.9" />
-    <text x="1327" y="327" text-anchor="middle" font-size="8.8" font-weight="700" fill="#92400E">Teardown (PR merge)</text>
+    <!-- Zone 3 UDE Lifecycle pills -->
+    <rect x="1108" y="344" width="150" height="19" rx="9.5" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="0.9" />
+    <text x="1183" y="356.8" text-anchor="middle" font-size="8.8" font-weight="700" fill="#075985">3-Tier Provision / Copy</text>
+    <rect x="1280" y="344" width="164" height="19" rx="9.5" fill="#FEF3C7" stroke="#FCD34D" stroke-width="0.9" />
+    <text x="1362" y="356.8" text-anchor="middle" font-size="8.8" font-weight="700" fill="#92400E">Teardown + rel/* Tag</text>
 
     <!-- Channel 3->4 pills -->
-    <rect x="1469" y="205" width="60" height="17" rx="5" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="0.9" />
-    <text x="1499" y="216.8" text-anchor="middle" font-size="8.7" font-weight="700" fill="#1D4ED8">test:cloud</text>
-    <rect x="1468" y="366" width="62" height="29" rx="6" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1" />
-    <text x="1499" y="378.5" text-anchor="middle" font-size="8.7" font-weight="700" fill="#1E40AF">HTTPS</text>
-    <text x="1499" y="389.5" text-anchor="middle" font-size="8.3" font-weight="600" fill="#334155">F&amp;O+MDA</text>
-    <rect x="1471" y="563" width="56" height="17" rx="5" fill="#FFFBEB" stroke="#FCD34D" stroke-width="0.9" />
-    <text x="1499" y="574.8" text-anchor="middle" font-size="8.7" font-weight="700" fill="#92400E">PR Gate</text>
+    <rect x="1518" y="210" width="60" height="17" rx="5" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="0.9" />
+    <text x="1548" y="221.8" text-anchor="middle" font-size="8.7" font-weight="700" fill="#1D4ED8">test:cloud</text>
+    <rect x="1516" y="396" width="64" height="30" rx="6" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1" />
+    <text x="1548" y="409" text-anchor="middle" font-size="8.7" font-weight="700" fill="#1E40AF">HTTPS</text>
+    <text x="1548" y="420" text-anchor="middle" font-size="8.3" font-weight="600" fill="#334155">F&amp;O+MDA</text>
+    <rect x="1519" y="610" width="58" height="17" rx="5" fill="#FFFBEB" stroke="#FCD34D" stroke-width="0.9" />
+    <text x="1548" y="621.8" text-anchor="middle" font-size="8.7" font-weight="700" fill="#92400E">PR Gate</text>
   </g>
 
   <!-- ========================================================= -->
-  <!-- ENTERPRISE PLUG-IN SOCKET RAIL (y=678..746)               -->
+  <!-- ENTERPRISE PLUG-IN SOCKET RAIL (y=748..818)               -->
   <!-- ========================================================= -->
   <g fill="none" stroke-width="1.9" stroke-dasharray="6 4">
-    <!-- E1 (Windows Runner) -> Zone 2 (Cloud X++ Execution) -->
-    <path d="M 190 746 L 190 718 L 716 718 L 716 682" stroke="#6D28D9" marker-end="url(#arrowViolet)" />
-
-    <!-- E2 (Multi-Stage ALM) -> Zone 3 (UDE -> UAT -> Prod) -->
-    <path d="M 498 746 L 498 727 L 1110 727 L 1110 682" stroke="#7C3AED" marker-end="url(#arrowViolet)" />
-
-    <!-- E3 (Key Vault & Managed Identities) -> Zones 3 & 4 -->
-    <path d="M 806 746 L 806 735 L 1222 735 L 1222 682" stroke="#0369A1" marker-end="url(#arrowBlue)" />
-    <path d="M 1222 735 L 1584 735 L 1584 682" stroke="#0369A1" marker-end="url(#arrowBlue)" />
-
-    <!-- E4 (Application Insights Telemetry) -> Zones 3 & 4 -->
-    <path d="M 1114 746 L 1114 709 L 1326 709 L 1326 682" stroke="#0284C7" marker-end="url(#arrowBlue)" />
-    <path d="M 1326 709 L 1696 709 L 1696 682" stroke="#0284C7" marker-end="url(#arrowBlue)" />
-
-    <!-- E5 (Purview & Defender Governance) -> Zones 1 & 2 -->
-    <path d="M 1422 746 L 1422 699 L 234 699 L 234 682" stroke="#B45309" marker-end="url(#arrowAmber)" />
-    <path d="M 852 699 L 852 682" stroke="#B45309" marker-end="url(#arrowAmber)" />
-
-    <!-- E6 (Automated Cloud SysTest Runner) -> Zones 3 & 4 -->
-    <path d="M 1730 746 L 1730 721 L 1428 721 L 1428 682" stroke="#0F766E" marker-end="url(#arrowTeal)" />
-    <path d="M 1730 721 L 1808 721 L 1808 682" stroke="#0F766E" marker-end="url(#arrowTeal)" />
+    <!-- E1 (x=200) -> Zone 2 (x=730) -->
+    <path d="M 200 818 L 200 790 L 730 790 L 730 752" stroke="#6D28D9" marker-end="url(#arrowViolet)" />
+    <!-- E2 (x=516) -> Zone 3 (x=1142) -->
+    <path d="M 516 818 L 516 799 L 1142 799 L 1142 752" stroke="#7C3AED" marker-end="url(#arrowViolet)" />
+    <!-- E3 (x=832) -> Zones 3 (x=1254) & 4 (x=1636) -->
+    <path d="M 832 818 L 832 807 L 1254 807 L 1254 752" stroke="#0369A1" marker-end="url(#arrowBlue)" />
+    <path d="M 1254 807 L 1636 807 L 1636 752" stroke="#0369A1" marker-end="url(#arrowBlue)" />
+    <!-- E4 (x=1148) -> Zones 3 (x=1364) & 4 (x=1758) -->
+    <path d="M 1148 818 L 1148 781 L 1364 781 L 1364 752" stroke="#0284C7" marker-end="url(#arrowBlue)" />
+    <path d="M 1364 781 L 1758 781 L 1758 752" stroke="#0284C7" marker-end="url(#arrowBlue)" />
+    <!-- E5 (x=1464) -> Zones 1 (x=243) & 2 (x=870) -->
+    <path d="M 1464 818 L 1464 771 L 243 771 L 243 752" stroke="#B45309" marker-end="url(#arrowAmber)" />
+    <path d="M 870 771 L 870 752" stroke="#B45309" marker-end="url(#arrowAmber)" />
+    <!-- E6 (x=1780) -> Zones 3 (x=1470) & 4 (x=1868) -->
+    <path d="M 1780 818 L 1780 793 L 1470 793 L 1470 752" stroke="#0F766E" marker-end="url(#arrowTeal)" />
+    <path d="M 1780 793 L 1868 793 L 1868 752" stroke="#0F766E" marker-end="url(#arrowTeal)" />
   </g>
 
-  <!-- Socket Pills on Zone Bottom Borders -->
+  <!-- Socket Pills on Zone Bottom Borders (y=738..756) -->
   <g>
-    <g><rect x="208.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1" /><text x="234.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#92400E">E5</text></g>
-    <g><rect x="690.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1" /><text x="716.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#5B21B6">E1</text></g>
-    <g><rect x="826.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1" /><text x="852.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#92400E">E5</text></g>
-    <g><rect x="1084.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1" /><text x="1110.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#5B21B6">E2</text></g>
-    <g><rect x="1196.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1" /><text x="1222.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#075985">E3</text></g>
-    <g><rect x="1300.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1" /><text x="1326.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#075985">E4</text></g>
-    <g><rect x="1402.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#CCFBF1" stroke="#14B8A6" stroke-width="1" /><text x="1428.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#115E59">E6</text></g>
-    <g><rect x="1558.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1" /><text x="1584.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#075985">E3</text></g>
-    <g><rect x="1670.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1" /><text x="1696.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#075985">E4</text></g>
-    <g><rect x="1782.0" y="668.0" width="52.0" height="18.0" rx="9.0" fill="#CCFBF1" stroke="#14B8A6" stroke-width="1" /><text x="1808.0" y="680.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#115E59">E6</text></g>
+    <g><rect x="217.0" y="738.0" width="52.0" height="18.0" rx="9.0" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1" /><text x="243.0" y="750.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#92400E">E5</text></g>
+    <g><rect x="704.0" y="738.0" width="52.0" height="18.0" rx="9.0" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1" /><text x="730.0" y="750.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#5B21B6">E1</text></g>
+    <g><rect x="844.0" y="738.0" width="52.0" height="18.0" rx="9.0" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1" /><text x="870.0" y="750.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#92400E">E5</text></g>
+    <g><rect x="1116.0" y="738.0" width="52.0" height="18.0" rx="9.0" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1" /><text x="1142.0" y="750.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#5B21B6">E2</text></g>
+    <g><rect x="1228.0" y="738.0" width="52.0" height="18.0" rx="9.0" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1" /><text x="1254.0" y="750.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#075985">E3</text></g>
+    <g><rect x="1338.0" y="738.0" width="52.0" height="18.0" rx="9.0" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1" /><text x="1364.0" y="750.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#075985">E4</text></g>
+    <g><rect x="1444.0" y="738.0" width="52.0" height="18.0" rx="9.0" fill="#CCFBF1" stroke="#14B8A6" stroke-width="1" /><text x="1470.0" y="750.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#115E59">E6</text></g>
+    <g><rect x="1610.0" y="738.0" width="52.0" height="18.0" rx="9.0" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1" /><text x="1636.0" y="750.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#075985">E3</text></g>
+    <g><rect x="1732.0" y="738.0" width="52.0" height="18.0" rx="9.0" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1" /><text x="1758.0" y="750.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#075985">E4</text></g>
+    <g><rect x="1842.0" y="738.0" width="52.0" height="18.0" rx="9.0" fill="#CCFBF1" stroke="#14B8A6" stroke-width="1" /><text x="1868.0" y="750.2" text-anchor="middle" font-size="9.8" font-weight="700" fill="#115E59">E6</text></g>
   </g>
 
   <!-- ========================================================= -->
-  <!-- OPTIONAL ENTERPRISE PLUG-INS LANE (y=746..1040)           -->
+  <!-- OPTIONAL ENTERPRISE PLUG-INS LANE (y=818..1110)           -->
   <!-- ========================================================= -->
   <g>
-    <rect x="28" y="746" width="1864" height="292" rx="15" fill="url(#extLaneBg)" stroke="#7C3AED" stroke-width="2" stroke-dasharray="10 6" />
-    <rect x="44" y="756" width="486" height="27" rx="8" fill="#5B21B6" />
-    <text x="58" y="773.5" font-size="12.2" font-weight="700" fill="#FFFFFF">OPTIONAL ENTERPRISE PLUG-INS LANE  ·  Next Scale Modules (E1–E6)</text>
-    <text x="546" y="773.5" font-size="11.2" font-weight="500" fill="#4C1D95">Power Platform, Disposable UDEs &amp; GitHub Cloud Agents are LIVE in Zones 1–4 above — add E1–E6 without rewriting specs, skills, or extensions.</text>
+    <rect x="32" y="818" width="1916" height="292" rx="15" fill="url(#extLaneBg)" stroke="#7C3AED" stroke-width="2" stroke-dasharray="10 6" />
+    <rect x="50" y="828" width="490" height="27" rx="8" fill="#5B21B6" />
+    <text x="64" y="845.5" font-size="12.2" font-weight="700" fill="#FFFFFF">OPTIONAL ENTERPRISE PLUG-INS LANE  ·  Next Scale Modules (E1–E6)</text>
+    <text x="556" y="845.5" font-size="11.2" font-weight="500" fill="#4C1D95">Power Platform, 3-Tier Disposable UDEs &amp; GitHub Cloud Agents are LIVE in Zones 1–4 — add E1–E6 without rewriting specs, skills, or extensions.</text>
   </g>
 
-  <!-- 6 Enterprise Plug-In Cards (w=292, gap=16 -> x=44..1876) -->
-<g filter="url(#extShadow)">
-  <rect x="44" y="795" width="292" height="228" rx="11" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.5" stroke-dasharray="6 4" />
-  <rect x="56" y="806" width="32" height="21" rx="6" fill="#6D28D9" />
-  <text x="72" y="820.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E1</text>
-  <rect x="265" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-dev-box" x="268" y="806" width="23" height="23" />
-  <rect x="294" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-managed-devops" x="297" y="806" width="23" height="23" />
-  <text x="57" y="847" font-size="12.6" font-weight="700" fill="#0F172A">Self-Hosted Windows Runner</text>
-  <text x="57" y="863" font-size="10.1" font-weight="600" fill="#6D28D9">Plugs into Zone 2 · Cloud X++ Build</text>
-  <line x1="57" y1="873" x2="323" y2="873" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="62" cy="887.5" r="2" fill="#6D28D9" />
-  <text x="70" y="891" font-size="10.4" fill="#334155">Managed DevOps Pools / Dev Box image</text>
-  <circle cx="62" cy="905.0" r="2" fill="#6D28D9" />
-  <text x="70" y="908.5" font-size="10.4" fill="#334155">Runs xppc, xppbp &amp; LabelC in cloud</text>
-  <circle cx="62" cy="922.5" r="2" fill="#6D28D9" />
-  <text x="70" y="926.0" font-size="10.4" fill="#334155">Enables cloud xpp-implementer runs</text>
-  <circle cx="62" cy="940.0" r="2" fill="#6D28D9" />
-  <text x="70" y="943.5" font-size="10.4" fill="#334155">Private VNet access to ref metadata</text>
-  <circle cx="62" cy="957.5" r="2" fill="#6D28D9" />
-  <text x="70" y="961.0" font-size="10.4" fill="#334155">Zero public exposure of ERP binaries</text>
-</g>
-<g filter="url(#extShadow)">
-  <rect x="352" y="795" width="292" height="228" rx="11" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="6 4" />
-  <rect x="364" y="806" width="32" height="21" rx="6" fill="#7C3AED" />
-  <text x="380" y="820.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E2</text>
-  <rect x="573" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-azure-devops" x="576" y="806" width="23" height="23" />
-  <rect x="602" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-power-platform" x="605" y="806" width="23" height="23" />
-  <text x="365" y="847" font-size="12.6" font-weight="700" fill="#0F172A">Multi-Stage ALM Pipelines</text>
-  <text x="365" y="863" font-size="10.1" font-weight="600" fill="#7C3AED">Plugs into Zone 3 · UDE → UAT → Prod</text>
-  <line x1="365" y1="873" x2="631" y2="873" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="370" cy="887.5" r="2" fill="#7C3AED" />
-  <text x="378" y="891" font-size="10.4" fill="#334155">Signed unified F&amp;O + Dataverse pkg</text>
-  <circle cx="370" cy="905.0" r="2" fill="#7C3AED" />
-  <text x="378" y="908.5" font-size="10.4" fill="#334155">Power Platform Pipelines promotion</text>
-  <circle cx="370" cy="922.5" r="2" fill="#7C3AED" />
-  <text x="378" y="926.0" font-size="10.4" fill="#334155">Stage approval gates before UAT/Prod</text>
-  <circle cx="370" cy="940.0" r="2" fill="#7C3AED" />
-  <text x="378" y="943.5" font-size="10.4" fill="#334155">Immutable release audit trail</text>
-  <circle cx="370" cy="957.5" r="2" fill="#7C3AED" />
-  <text x="378" y="961.0" font-size="10.4" fill="#334155">Automated post-deploy smoke checks</text>
-</g>
-<g filter="url(#extShadow)">
-  <rect x="660" y="795" width="292" height="228" rx="11" fill="#FFFFFF" stroke="#0369A1" stroke-width="1.5" stroke-dasharray="6 4" />
-  <rect x="672" y="806" width="32" height="21" rx="6" fill="#0369A1" />
-  <text x="688" y="820.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E3</text>
-  <rect x="881" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-key-vault" x="884" y="806" width="23" height="23" />
-  <rect x="910" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-managed-identity" x="913" y="806" width="23" height="23" />
-  <text x="673" y="847" font-size="12.6" font-weight="700" fill="#0F172A">Key Vault &amp; Managed Identities</text>
-  <text x="673" y="863" font-size="10.1" font-weight="600" fill="#0369A1">Plugs into Zones 3–4 · Keyless Auth</text>
-  <line x1="673" y1="873" x2="939" y2="873" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="678" cy="887.5" r="2" fill="#0369A1" />
-  <text x="686" y="891" font-size="10.4" fill="#334155">X.509 cert-backed test identity</text>
-  <circle cx="678" cy="905.0" r="2" fill="#0369A1" />
-  <text x="686" y="908.5" font-size="10.4" fill="#334155">Removes manual auth state capture</text>
-  <circle cx="678" cy="922.5" r="2" fill="#0369A1" />
-  <text x="686" y="926.0" font-size="10.4" fill="#334155">Managed identities for Azure runners</text>
-  <circle cx="678" cy="940.0" r="2" fill="#0369A1" />
-  <text x="686" y="943.5" font-size="10.4" fill="#334155">Automated secret/cert rotation</text>
-  <circle cx="678" cy="957.5" r="2" fill="#0369A1" />
-  <text x="686" y="961.0" font-size="10.4" fill="#334155">Zero passwords in repos or logs</text>
-</g>
-<g filter="url(#extShadow)">
-  <rect x="968" y="795" width="292" height="228" rx="11" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.5" stroke-dasharray="6 4" />
-  <rect x="980" y="806" width="32" height="21" rx="6" fill="#0284C7" />
-  <text x="996" y="820.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E4</text>
-  <rect x="1189" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-app-insights" x="1192" y="806" width="23" height="23" />
-  <rect x="1218" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-monitor" x="1221" y="806" width="23" height="23" />
-  <text x="981" y="847" font-size="12.6" font-weight="700" fill="#0F172A">Application Insights Telemetry</text>
-  <text x="981" y="863" font-size="10.1" font-weight="600" fill="#0284C7">Plugs into Zones 3–4 · Observability</text>
-  <line x1="981" y1="873" x2="1247" y2="873" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="986" cy="887.5" r="2" fill="#0284C7" />
-  <text x="994" y="891" font-size="10.4" fill="#334155">F&amp;O UDE &amp; Dataverse runtime traces</text>
-  <circle cx="986" cy="905.0" r="2" fill="#0284C7" />
-  <text x="994" y="908.5" font-size="10.4" fill="#334155">Agent cycle-time &amp; rework dashboards</text>
-  <circle cx="986" cy="922.5" r="2" fill="#0284C7" />
-  <text x="994" y="926.0" font-size="10.4" fill="#334155">Copilot Studio credit &amp; eval trends</text>
-  <circle cx="986" cy="940.0" r="2" fill="#0284C7" />
-  <text x="994" y="943.5" font-size="10.4" fill="#334155">Playwright pass-rate &amp; flake alerts</text>
-  <circle cx="986" cy="957.5" r="2" fill="#0284C7" />
-  <text x="994" y="961.0" font-size="10.4" fill="#334155">Unified KQL correlation across apps</text>
-</g>
-<g filter="url(#extShadow)">
-  <rect x="1276" y="795" width="292" height="228" rx="11" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5" stroke-dasharray="6 4" />
-  <rect x="1288" y="806" width="32" height="21" rx="6" fill="#B45309" />
-  <text x="1304" y="820.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E5</text>
-  <rect x="1497" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-compliance" x="1500" y="806" width="23" height="23" />
-  <rect x="1526" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-defender" x="1529" y="806" width="23" height="23" />
-  <text x="1289" y="847" font-size="12.6" font-weight="700" fill="#0F172A">Purview &amp; Defender Governance</text>
-  <text x="1289" y="863" font-size="10.1" font-weight="600" fill="#B45309">Plugs into Zones 1–2 · Security &amp; DLP</text>
-  <line x1="1289" y1="873" x2="1555" y2="873" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="1294" cy="887.5" r="2" fill="#B45309" />
-  <text x="1302" y="891" font-size="10.4" fill="#334155">Microsoft Purview DLP &amp; labels</text>
-  <circle cx="1294" cy="905.0" r="2" fill="#B45309" />
-  <text x="1302" y="908.5" font-size="10.4" fill="#334155">Defender for Cloud &amp; DevOps scans</text>
-  <circle cx="1294" cy="922.5" r="2" fill="#B45309" />
-  <text x="1302" y="926.0" font-size="10.4" fill="#334155">Entra Conditional Access &amp; PIM</text>
-  <circle cx="1294" cy="940.0" r="2" fill="#B45309" />
-  <text x="1302" y="943.5" font-size="10.4" fill="#334155">GitHub Branch Protection &amp; CODEOWNERS</text>
-  <circle cx="1294" cy="957.5" r="2" fill="#B45309" />
-  <text x="1302" y="961.0" font-size="10.4" fill="#334155">Automated secret &amp; PII push blocking</text>
-</g>
-<g filter="url(#extShadow)">
-  <rect x="1584" y="795" width="292" height="228" rx="11" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="6 4" />
-  <rect x="1596" y="806" width="32" height="21" rx="6" fill="#0F766E" />
-  <text x="1612" y="820.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E6</text>
-  <rect x="1805" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-cloud-test" x="1808" y="806" width="23" height="23" />
-  <rect x="1834" y="803" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
-  <use href="#ico-d365-fno" x="1837" y="806" width="23" height="23" />
-  <text x="1597" y="847" font-size="12.6" font-weight="700" fill="#0F172A">Automated Cloud SysTest Runner</text>
-  <text x="1597" y="863" font-size="10.1" font-weight="600" fill="#0F766E">Plugs into Zones 3–4 · X++ Unit Gates</text>
-  <line x1="1597" y1="873" x2="1863" y2="873" stroke="#F1F5F9" stroke-width="1" />
-  <circle cx="1602" cy="887.5" r="2" fill="#0F766E" />
-  <text x="1610" y="891" font-size="10.4" fill="#334155">Executes SysTest model suite on UDE</text>
-  <circle cx="1602" cy="905.0" r="2" fill="#0F766E" />
-  <text x="1610" y="908.5" font-size="10.4" fill="#334155">Publishes TRX results to PR checks</text>
-  <circle cx="1602" cy="922.5" r="2" fill="#0F766E" />
-  <text x="1610" y="926.0" font-size="10.4" fill="#334155">Verifies CoC &amp; data-contract rules</text>
-  <circle cx="1602" cy="940.0" r="2" fill="#0F766E" />
-  <text x="1610" y="943.5" font-size="10.4" fill="#334155">Pairs with Playwright UI regression</text>
-  <circle cx="1602" cy="957.5" r="2" fill="#0F766E" />
-  <text x="1610" y="961.0" font-size="10.4" fill="#334155">Catches X++ regressions pre-merge</text>
-</g>
+  <!-- 6 Enterprise Plug-In Cards (w=300, gap=16 -> x=50..1930) -->
+  <g filter="url(#extShadow)">
+    <rect x="50" y="867" width="300" height="228" rx="11" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.5" stroke-dasharray="6 4" />
+    <rect x="62" y="878" width="32" height="21" rx="6" fill="#6D28D9" />
+    <text x="78" y="892.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E1</text>
+    <rect x="279" y="875" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-dev-box" x="282" y="878" width="23" height="23" />
+    <rect x="310" y="875" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-managed-devops" x="313" y="878" width="23" height="23" />
+    <text x="63" y="919" font-size="12.5" font-weight="700" fill="#0F172A">Self-Hosted Windows Runner</text>
+    <text x="63" y="935" font-size="10.0" font-weight="600" fill="#6D28D9">Plugs into Zone 2 · Cloud X++ Build</text>
+    <line x1="63" y1="945" x2="337" y2="945" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="68" cy="959.5" r="2" fill="#6D28D9" />
+    <text x="76" y="963.0" font-size="10.3" fill="#334155">Managed DevOps Pools / Dev Box image</text>
+    <circle cx="68" cy="977.5" r="2" fill="#6D28D9" />
+    <text x="76" y="981.0" font-size="10.3" fill="#334155">Runs xppc, xppbp &amp; LabelC in cloud</text>
+    <circle cx="68" cy="995.5" r="2" fill="#6D28D9" />
+    <text x="76" y="999.0" font-size="10.3" fill="#334155">Enables cloud xpp-implementer runs</text>
+    <circle cx="68" cy="1013.5" r="2" fill="#6D28D9" />
+    <text x="76" y="1017.0" font-size="10.3" fill="#334155">Private VNet access to ref metadata</text>
+    <circle cx="68" cy="1031.5" r="2" fill="#6D28D9" />
+    <text x="76" y="1035.0" font-size="10.3" fill="#334155">Zero public exposure of ERP binaries</text>
+  </g>
+  <g filter="url(#extShadow)">
+    <rect x="366" y="867" width="300" height="228" rx="11" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="6 4" />
+    <rect x="378" y="878" width="32" height="21" rx="6" fill="#7C3AED" />
+    <text x="394" y="892.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E2</text>
+    <rect x="595" y="875" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-azure-devops" x="598" y="878" width="23" height="23" />
+    <rect x="626" y="875" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-power-platform" x="629" y="878" width="23" height="23" />
+    <text x="379" y="919" font-size="12.5" font-weight="700" fill="#0F172A">Multi-Stage ALM Pipelines</text>
+    <text x="379" y="935" font-size="10.0" font-weight="600" fill="#7C3AED">Plugs into Zone 3 · UDE → UAT → Prod</text>
+    <line x1="379" y1="945" x2="653" y2="945" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="384" cy="959.5" r="2" fill="#7C3AED" />
+    <text x="392" y="963.0" font-size="10.3" fill="#334155">Signed unified F&amp;O + Dataverse pkg</text>
+    <circle cx="384" cy="977.5" r="2" fill="#7C3AED" />
+    <text x="392" y="981.0" font-size="10.3" fill="#334155">Power Platform Pipelines promotion</text>
+    <circle cx="384" cy="995.5" r="2" fill="#7C3AED" />
+    <text x="392" y="999.0" font-size="10.3" fill="#334155">Stage approval gates before UAT/Prod</text>
+    <circle cx="384" cy="1013.5" r="2" fill="#7C3AED" />
+    <text x="392" y="1017.0" font-size="10.3" fill="#334155">Immutable release audit trail (rel/*)</text>
+    <circle cx="384" cy="1031.5" r="2" fill="#7C3AED" />
+    <text x="392" y="1035.0" font-size="10.3" fill="#334155">Automated post-deploy smoke checks</text>
+  </g>
+  <g filter="url(#extShadow)">
+    <rect x="682" y="867" width="300" height="228" rx="11" fill="#FFFFFF" stroke="#0369A1" stroke-width="1.5" stroke-dasharray="6 4" />
+    <rect x="694" y="878" width="32" height="21" rx="6" fill="#0369A1" />
+    <text x="710" y="892.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E3</text>
+    <rect x="911" y="875" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-key-vault" x="914" y="878" width="23" height="23" />
+    <rect x="942" y="875" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-managed-identity" x="945" y="878" width="23" height="23" />
+    <text x="695" y="919" font-size="12.5" font-weight="700" fill="#0F172A">Key Vault &amp; Managed Identities</text>
+    <text x="695" y="935" font-size="10.0" font-weight="600" fill="#0369A1">Plugs into Zones 3–4 · Keyless Auth</text>
+    <line x1="695" y1="945" x2="969" y2="945" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="700" cy="959.5" r="2" fill="#0369A1" />
+    <text x="708" y="963.0" font-size="10.3" fill="#334155">X.509 cert-backed test identity</text>
+    <circle cx="700" cy="977.5" r="2" fill="#0369A1" />
+    <text x="708" y="981.0" font-size="10.3" fill="#334155">Removes manual auth state capture</text>
+    <circle cx="700" cy="995.5" r="2" fill="#0369A1" />
+    <text x="708" y="999.0" font-size="10.3" fill="#334155">Managed identities for Azure runners</text>
+    <circle cx="700" cy="1013.5" r="2" fill="#0369A1" />
+    <text x="708" y="1017.0" font-size="10.3" fill="#334155">Automated secret/cert rotation</text>
+    <circle cx="700" cy="1031.5" r="2" fill="#0369A1" />
+    <text x="708" y="1035.0" font-size="10.3" fill="#334155">Zero passwords in repos or logs</text>
+  </g>
+  <g filter="url(#extShadow)">
+    <rect x="998" y="867" width="300" height="228" rx="11" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.5" stroke-dasharray="6 4" />
+    <rect x="1010" y="878" width="32" height="21" rx="6" fill="#0284C7" />
+    <text x="1026" y="892.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E4</text>
+    <rect x="1227" y="875" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-app-insights" x="1230" y="878" width="23" height="23" />
+    <rect x="1258" y="875" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-monitor" x="1261" y="878" width="23" height="23" />
+    <text x="1011" y="919" font-size="12.5" font-weight="700" fill="#0F172A">Application Insights Telemetry</text>
+    <text x="1011" y="935" font-size="10.0" font-weight="600" fill="#0284C7">Plugs into Zones 3–4 · Observability</text>
+    <line x1="1011" y1="945" x2="1285" y2="945" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="1016" cy="959.5" r="2" fill="#0284C7" />
+    <text x="1024" y="963.0" font-size="10.3" fill="#334155">F&amp;O UDE &amp; Dataverse runtime traces</text>
+    <circle cx="1016" cy="977.5" r="2" fill="#0284C7" />
+    <text x="1024" y="981.0" font-size="10.3" fill="#334155">Agent cycle-time &amp; rework dashboards</text>
+    <circle cx="1016" cy="995.5" r="2" fill="#0284C7" />
+    <text x="1024" y="999.0" font-size="10.3" fill="#334155">Copilot Studio credit &amp; eval trends</text>
+    <circle cx="1016" cy="1013.5" r="2" fill="#0284C7" />
+    <text x="1024" y="1017.0" font-size="10.3" fill="#334155">Playwright pass-rate &amp; flake alerts</text>
+    <circle cx="1016" cy="1031.5" r="2" fill="#0284C7" />
+    <text x="1024" y="1035.0" font-size="10.3" fill="#334155">Unified KQL correlation across apps</text>
+  </g>
+  <g filter="url(#extShadow)">
+    <rect x="1314" y="867" width="300" height="228" rx="11" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5" stroke-dasharray="6 4" />
+    <rect x="1326" y="878" width="32" height="21" rx="6" fill="#B45309" />
+    <text x="1342" y="892.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E5</text>
+    <rect x="1543" y="875" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-compliance" x="1546" y="878" width="23" height="23" />
+    <rect x="1574" y="875" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-defender" x="1577" y="878" width="23" height="23" />
+    <text x="1327" y="919" font-size="12.5" font-weight="700" fill="#0F172A">Purview &amp; Defender Governance</text>
+    <text x="1327" y="935" font-size="10.0" font-weight="600" fill="#B45309">Plugs into Zones 1–2 · Security &amp; DLP</text>
+    <line x1="1327" y1="945" x2="1601" y2="945" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="1332" cy="959.5" r="2" fill="#B45309" />
+    <text x="1340" y="963.0" font-size="10.3" fill="#334155">Microsoft Purview DLP &amp; labels</text>
+    <circle cx="1332" cy="977.5" r="2" fill="#B45309" />
+    <text x="1340" y="981.0" font-size="10.3" fill="#334155">Defender for Cloud &amp; DevOps scans</text>
+    <circle cx="1332" cy="995.5" r="2" fill="#B45309" />
+    <text x="1340" y="999.0" font-size="10.3" fill="#334155">Entra Conditional Access &amp; PIM</text>
+    <circle cx="1332" cy="1013.5" r="2" fill="#B45309" />
+    <text x="1340" y="1017.0" font-size="10.3" fill="#334155">GitHub Branch Protection &amp; CODEOWNERS</text>
+    <circle cx="1332" cy="1031.5" r="2" fill="#B45309" />
+    <text x="1340" y="1035.0" font-size="10.3" fill="#334155">Automated secret &amp; PII push blocking</text>
+  </g>
+  <g filter="url(#extShadow)">
+    <rect x="1630" y="867" width="300" height="228" rx="11" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="6 4" />
+    <rect x="1642" y="878" width="32" height="21" rx="6" fill="#0F766E" />
+    <text x="1658" y="892.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">E6</text>
+    <rect x="1859" y="875" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-cloud-test" x="1862" y="878" width="23" height="23" />
+    <rect x="1890" y="875" width="29" height="29" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.9" />
+    <use href="#ico-d365-fno" x="1893" y="878" width="23" height="23" />
+    <text x="1643" y="919" font-size="12.5" font-weight="700" fill="#0F172A">Automated Cloud SysTest Runner</text>
+    <text x="1643" y="935" font-size="10.0" font-weight="600" fill="#0F766E">Plugs into Zones 3–4 · X++ Unit Gates</text>
+    <line x1="1643" y1="945" x2="1917" y2="945" stroke="#F1F5F9" stroke-width="1" />
+    <circle cx="1648" cy="959.5" r="2" fill="#0F766E" />
+    <text x="1656" y="963.0" font-size="10.3" fill="#334155">Executes SysTest model suite on UDE</text>
+    <circle cx="1648" cy="977.5" r="2" fill="#0F766E" />
+    <text x="1656" y="981.0" font-size="10.3" fill="#334155">Publishes TRX results to PR checks</text>
+    <circle cx="1648" cy="995.5" r="2" fill="#0F766E" />
+    <text x="1656" y="999.0" font-size="10.3" fill="#334155">Verifies CoC &amp; data-contract rules</text>
+    <circle cx="1648" cy="1013.5" r="2" fill="#0F766E" />
+    <text x="1656" y="1017.0" font-size="10.3" fill="#334155">Pairs with Playwright UI regression</text>
+    <circle cx="1648" cy="1031.5" r="2" fill="#0F766E" />
+    <text x="1656" y="1035.0" font-size="10.3" fill="#334155">Catches X++ regressions pre-merge</text>
+  </g>
 
   <!-- Footer -->
-  <text x="28" y="1064" font-size="10.8" fill="#64748B">100% self-contained animated vector SVG (pure CSS + SMIL, zero JS) · 25 official Microsoft Power Platform, Dynamics 365, Azure, Entra, SharePoint, GitHub, VS Code &amp; Playwright SVG icons embedded</text>
-  <text x="1892" y="1064" text-anchor="end" font-size="10.8" font-weight="600" fill="#475569">Cross-Platform Agentic Software Factory  ·  Dynamics 365 F&amp;O + Power Platform</text>
+  <text x="32" y="1138" font-size="10.6" fill="#64748B">100% self-contained animated vector SVG (pure CSS + SMIL, zero JS) · Official Microsoft Power Platform, Dynamics 365, Azure, Entra, GitHub, VS Code &amp; Playwright SVG icons embedded</text>
+  <text x="1948" y="1138" text-anchor="end" font-size="10.6" font-weight="600" fill="#475569">Cross-Platform Agentic Software Factory  ·  Dynamics 365 F&amp;O + Power Platform</text>
 </svg>

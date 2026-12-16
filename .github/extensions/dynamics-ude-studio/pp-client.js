@@ -1613,24 +1613,29 @@
     let doctorHtml = '<div class="doc-hero" style="color:#8b8b8b">Running Morning Doctor preflight…</div>';
     if (doc) {
       const statusText = doc.overall === "pass" ? "All Systems Ready for Development" : doc.overall === "warn" ? "Ready with Minor Warnings" : "Environment Needs Attention";
+      const recActions = gh?.recommendedActions || [];
       doctorHtml =
         '<div class="doc-hero">' +
-          renderReadinessGauge(doc) +
-          '<div style="flex:1;min-width:0">' +
-            '<div style="font-size:15px;font-weight:700;color:#ffffff;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-              '<span>' + esc(statusText) + '</span>' +
-              '<span class="badge ' + (doc.overall === "pass" ? "badge-ok" : doc.overall === "warn" ? "badge-warn" : "badge-fail") + '">' + doc.overall.toUpperCase() + '</span>' +
-            '</div>' +
-            '<div style="font-size:12px;color:#9e9e9e;margin-top:3px;display:flex;gap:14px;flex-wrap:wrap">' +
-              '<span>Branch: <code>' + esc(doc.branch) + '</code></span>' +
-              (doc.refVersion ? '<span>F&amp;O Metadata: <code>' + esc(doc.refVersion) + '</code></span>' : "") +
-              (gg && gg.ahead > 0 ? '<span style="color:#75beff">↑ ' + gg.ahead + ' outgoing</span>' : "") +
-              (st.doctorFixMsg ? '<span style="color:#73c991">✓ ' + esc(st.doctorFixMsg) + '</span>' : "") +
+          '<div class="doc-hero-top">' +
+            renderReadinessGauge(doc) +
+            '<div class="doc-hero-status">' +
+              '<div class="doc-hero-title-row">' +
+                '<span class="doc-hero-title">' + esc(statusText) + '</span>' +
+                '<span class="badge ' + (doc.overall === "pass" ? "badge-ok" : doc.overall === "warn" ? "badge-warn" : "badge-fail") + '">' + doc.overall.toUpperCase() + '</span>' +
+              '</div>' +
+              '<div class="doc-hero-meta">' +
+                '<span class="doc-hero-pill">Branch: <code>' + esc(doc.branch) + '</code></span>' +
+                (doc.refVersion ? '<span class="doc-hero-pill">F&amp;O Metadata: <code>' + esc(doc.refVersion) + '</code></span>' : "") +
+                (gg && gg.ahead > 0 ? '<span class="doc-hero-pill doc-hero-outgoing">↑ ' + gg.ahead + ' outgoing</span>' : "") +
+              '</div>' +
+              (st.doctorFixMsg ? '<div class="doc-hero-toast" title="' + esc(st.doctorFixMsg) + '">✓ ' + esc(st.doctorFixMsg) + '</div>' : "") +
             '</div>' +
           '</div>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-            (gh?.recommendedActions || []).map((a, idx) => '<button class="tb-btn' + (a.primary ? " primary" : "") + '" data-cp-act="' + idx + '">' + esc(a.label) + "</button>").join("") +
-          '</div>' +
+          (recActions.length
+            ? '<div class="doc-hero-actions">' +
+                recActions.map((a, idx) => '<button class="tb-btn' + (a.primary ? " primary" : "") + '" data-cp-act="' + idx + '">' + esc(a.label) + "</button>").join("") +
+              '</div>'
+            : "") +
         '</div>' +
         '<div class="doc-grid">' +
           doc.checks.map((c, idx) => {

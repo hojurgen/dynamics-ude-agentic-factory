@@ -514,10 +514,80 @@ export function renderStudioHtml() {
   }
   .doc-hero {
     flex-shrink: 0;
-    display: flex; align-items: center; gap: 16px;
+    display: flex; flex-direction: column; gap: 10px;
     padding: 12px 16px; border-radius: 6px;
     background: linear-gradient(135deg, #23272e 0%, #1e2329 100%);
     border: 1px solid #343a44;
+    min-width: 0;
+  }
+  .doc-hero-top {
+    display: flex; align-items: center; gap: 16px;
+    min-width: 0; width: 100%;
+  }
+  .doc-hero-status {
+    flex: 1 1 280px; min-width: 0;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .doc-hero-title-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    line-height: 1.3;
+  }
+  .doc-hero-title {
+    font-size: 15px; font-weight: 700; color: #ffffff;
+    letter-spacing: -0.01em;
+  }
+  .doc-hero-meta {
+    display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap;
+    font-size: 12px; color: #9e9e9e;
+  }
+  .doc-hero-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    white-space: nowrap;
+    padding: 2px 8px; border-radius: 4px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid #30363f;
+    color: #b4b4b4;
+  }
+  .doc-hero-pill code { color: #9cdcfe; font-size: 11.5px; }
+  .doc-hero-outgoing {
+    color: #75beff;
+    border-color: rgba(117, 190, 255, 0.28);
+    background: rgba(55, 148, 255, 0.1);
+  }
+  .doc-hero-toast {
+    display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+    max-width: 100%;
+    padding: 3px 9px; border-radius: 4px;
+    background: rgba(115, 201, 145, 0.12);
+    border: 1px solid rgba(115, 201, 145, 0.3);
+    color: #73c991; font-size: 11.5px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .doc-hero-actions {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    width: 100%; min-width: 0;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .doc-hero-actions .tb-btn {
+    height: 26px; padding: 0 10px; font-size: 11.5px; font-weight: 500;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid #3c424d;
+    color: #e2e2e2;
+  }
+  .doc-hero-actions .tb-btn:hover {
+    background: rgba(255, 255, 255, 0.11);
+    border-color: #525b6a;
+    color: #ffffff;
+  }
+  .doc-hero-actions .tb-btn.primary {
+    background: var(--vsc-blue);
+    border-color: #1f8ad2;
+    color: #ffffff;
+  }
+  .doc-hero-actions .tb-btn.primary:hover {
+    background: #118ad8;
+    border-color: #3794ff;
   }
   .doc-grid {
     flex-shrink: 0;
@@ -530,7 +600,7 @@ export function renderStudioHtml() {
   @media (max-width: 780px) {
     .doc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  @media (max-height: 620px) {
+  @media (max-height: 680px) {
     .cockpit-shell { overflow-y: auto; }
     .cockpit-lower { min-height: 320px; }
   }

@@ -35,7 +35,7 @@
     reqCodeLang: "js",
     // 6. FetchXML & SQL Studio
     queryMode: "fetchxml", // fetchxml | sql
-    fetchEntitySet: "myf_samplevisits",
+    fetchEntitySet: "std_sampleitems",
     fetchXml: "<fetch top='25'><entity name='mserp_custcustomerv3entity'><attribute name='mserp_customeraccount'/><attribute name='mserp_organizationname'/><attribute name='mserp_dataareaid'/><filter><condition attribute='mserp_dataareaid' operator='eq' value='usmf'/></filter></entity></fetch>",
     sqlText: "SELECT TOP 10 mserp_customeraccount, mserp_organizationname, mserp_dataareaid FROM mserp_custcustomerv3entity WHERE mserp_dataareaid = 'usmf' ORDER BY mserp_customeraccount ASC",
     queryResult: null,
@@ -43,9 +43,15 @@
     secRoleId: "",
     secData: null,
     secAccess: { userId: "", entitySet: "accounts", recordId: "", result: null },
-    // 8. Cloud Flow Run History
+    // 8. Cloud Flow Run History & Solution Flows Design Panel
     flowId: "",
     flowData: null,
+    flowRunsScope: "all", // all | solution
+    ppSelectedFlowKey: "",
+    flowCatalog: null,
+    flowCatalogFilter: "all", // all | solution | drift | cloud | agent
+    flowCatalogIncludeSecondary: false,
+    flowCatalogDetail: null,
     // 9. Ribbon & Web Resources
     ribbonWeb: null,
     webResMsg: "",
@@ -135,27 +141,82 @@
     return `<span title="${esc(d.title)}" style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:${d.bg};color:#1e1e1e;font-size:10px;font-weight:700">${d.txt}</span>`;
   }
 
+  function renderFlowGraphHtml(triggers, actions) {
+    const trigs = triggers || [];
+    const acts = actions || [];
+    if (!trigs.length && !acts.length) {
+      return '<div style="color:#8b8b8b;font-size:12px">No JSON trigger/action definition available for this flow yet.</div>';
+    }
+    let out = '<div style="display:flex;flex-direction:column;gap:0;max-width:680px">';
+    trigs.forEach((t, i) => {
+      if (i > 0) out += '<div style="height:12px;margin-left:22px;border-left:2px dashed #3794ff"></div>';
+      out +=
+        '<div style="border:1px solid #3794ff;border-left:4px solid #3794ff;border-radius:4px;padding:8px 10px;background:#1a2634">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+            '<span style="font-weight:600;color:#fff">⚡ ' + esc(t.name.replace(/_/g, " ")) + '</span>' +
+            '<span style="display:flex;gap:4px;flex-wrap:wrap"><span class="badge badge-blue">Trigger</span>' +
+            (t.connector ? '<span class="badge">' + esc(t.connector) + '</span>' : "") +
+            (t.operationId ? '<span class="badge badge-teal">' + esc(t.operationId) + '</span>' : "") + '</span>' +
+          '</div>' +
+          (t.entityName ? '<div style="font-size:11px;color:#9cdcfe;margin-top:3px">Table: <code>' + esc(t.entityName) + '</code></div>' : "") +
+        '</div>';
+    });
+    acts.forEach((a) => {
+      const borderCol = a.isBranch ? "#cca700" : "#4ec9b0";
+      const bgCol = a.isBranch ? "#2a2719" : "#1d2625";
+      out += '<div style="height:16px;margin-left:22px;border-left:2px solid #555;display:flex;align-items:center;padding-left:8px;font-size:10px;color:#8b8b8b">' +
+        (a.runAfter && a.runAfter.length ? "after: " + esc(a.runAfter.join(", ").replace(/_/g, " ")) : "↓") + '</div>';
+      out +=
+        '<div style="border:1px solid #3c3c3c;border-left:4px solid ' + borderCol + ';border-radius:4px;padding:7px 10px;background:' + bgCol + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+            '<span style="font-weight:600;color:#e5e5e5">' + (a.isBranch ? "⑂ " : "▸ ") + esc(a.name.replace(/_/g, " ")) + '</span>' +
+            '<span style="display:flex;gap:4px;flex-wrap:wrap">' +
+              '<span class="badge">' + esc(a.type) + '</span>' +
+              (a.connector && a.connector !== a.type ? '<span class="badge badge-blue">' + esc(a.connector) + '</span>' : "") +
+              (a.operationId ? '<span class="badge badge-teal">' + esc(a.operationId) + '</span>' : "") +
+              (a.childCount ? '<span class="badge badge-warn">' + a.childCount + ' nested</span>' : "") +
+            '</span>' +
+          '</div>' +
+        '</div>';
+    });
+    out += "</div>";
+    return out;
+  }
+
   function renderErdSvg(sol) {
     const vts = sol.entities.filter((e) => e.isVirtual);
     const natives = sol.entities.filter((e) => !e.isVirtual);
+    const flows = (sol.flows || []).filter((f) => !f.isSecondary);
     const app = sol.apps[0];
     const role = sol.roles[0];
     const ev = sol.envVars[0];
-    const rows = Math.max(natives.length, vts.length, 2);
-    const h = Math.max(195, 56 + rows * 58);
+    const leftCards = 1 + (role ? 1 : 0) + (ev ? 1 : 0) + Math.min(flows.length, 3);
+    const rows = Math.max(natives.length, vts.length, leftCards, 2);
+    const h = Math.max(195, 48 + rows * 58);
     let svg = `<svg viewBox="0 0 860 ${h}" width="100%" style="max-width:860px;height:auto" xmlns="http://www.w3.org/2000/svg">`;
     svg += `<defs><marker id="ppArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L8 5 L0 9 Z" fill="#c586c0"/></marker></defs>`;
     svg += `<rect x="18" y="24" width="215" height="52" rx="6" fill="#04395e" stroke="#3794ff" stroke-width="1.4"/>`;
     svg += `<text x="125" y="45" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${esc(app ? app.displayName : sol.uniqueName)}</text>`;
     svg += `<text x="125" y="62" text-anchor="middle" fill="#9cdcfe" font-size="10">Model-Driven App · ${esc(sol.prefix)}_</text>`;
+    let leftY = 92;
     if (role) {
-      svg += `<rect x="18" y="92" width="215" height="36" rx="4" fill="#252526" stroke="#73c991" stroke-width="1.1"/>`;
-      svg += `<text x="125" y="114" text-anchor="middle" fill="#73c991" font-size="10">Role: ${esc(role.name.slice(0, 34))}</text>`;
+      svg += `<rect x="18" y="${leftY}" width="215" height="36" rx="4" fill="#252526" stroke="#73c991" stroke-width="1.1"/>`;
+      svg += `<text x="125" y="${leftY + 22}" text-anchor="middle" fill="#73c991" font-size="10">Role: ${esc(role.name.slice(0, 34))}</text>`;
+      leftY += 46;
     }
     if (ev) {
-      svg += `<rect x="18" y="138" width="215" height="34" rx="4" fill="#252526" stroke="#cca700" stroke-width="1"/>`;
-      svg += `<text x="125" y="159" text-anchor="middle" fill="#dcdcaa" font-size="10">EnvVar: ${esc(ev.schemaName)} = ${esc(ev.defaultValue)}</text>`;
+      svg += `<rect x="18" y="${leftY}" width="215" height="34" rx="4" fill="#252526" stroke="#cca700" stroke-width="1"/>`;
+      svg += `<text x="125" y="${leftY + 21}" text-anchor="middle" fill="#dcdcaa" font-size="10">EnvVar: ${esc(ev.schemaName)} = ${esc(ev.defaultValue)}</text>`;
+      leftY += 44;
     }
+    flows.slice(0, 3).forEach((fl) => {
+      svg += `<rect x="18" y="${leftY}" width="215" height="36" rx="4" fill="#182534" stroke="#3794ff" stroke-width="1.2"/>`;
+      svg += `<text x="125" y="${leftY + 22}" text-anchor="middle" fill="#75beff" font-size="10">⚡ ${esc(fl.flowKind)}: ${esc(fl.name.slice(0, 26))}</text>`;
+      if (natives.length) {
+        svg += `<line x1="233" y1="${leftY + 18}" x2="296" y2="62" stroke="#3794ff" stroke-width="1.1" stroke-dasharray="3 3" marker-end="url(#ppArr)"/>`;
+      }
+      leftY += 44;
+    });
     natives.forEach((ent, i) => {
       const y = 38 + i * 64;
       svg += `<line x1="233" y1="54" x2="296" y2="${y + 24}" stroke="#c586c0" stroke-width="1.4" marker-end="url(#ppArr)"/>`;
@@ -189,6 +250,7 @@
     envconns: '<svg viewBox="0 0 16 16" fill="#73c991"><path d="M6.2 2.5L2.5 6.2a2.5 2.5 0 0 0 3.5 3.5l1.2-1.2-.9-.9-1.2 1.2a1.2 1.2 0 1 1-1.7-1.7l3.7-3.7a1.2 1.2 0 1 1 1.7 1.7l-.7.7.9.9.7-.7a2.5 2.5 0 0 0-3.5-3.5zm3.6 3.8l-1.2 1.2.9.9 1.2-1.2a1.2 1.2 0 1 1 1.7 1.7l-3.7 3.7a1.2 1.2 0 1 1-1.7-1.7l.7-.7-.9-.9-.7.7a2.5 2.5 0 1 0 3.5 3.5l3.7-3.7a2.5 2.5 0 0 0-3.5-3.5z"/></svg>',
     security: '<svg viewBox="0 0 16 16" fill="#73c991"><path d="M8 1.5L13.5 3.8v4.1c0 3.4-2.3 5.8-5.5 6.8-3.2-1-5.5-3.4-5.5-6.8V3.8L8 1.5zm0 1.4L3.8 4.7v3.2c0 2.6 1.7 4.5 4.2 5.4 2.5-.9 4.2-2.8 4.2-5.4V4.7L8 2.9z"/></svg>',
     flows: '<svg viewBox="0 0 16 16" fill="#3794ff"><path d="M2.5 3h5l2 3.5-2 3.5h-5l2-3.5-2-3.5zm6.5 3h4.5l1.5 3.5-1.5 3.5H9l1.5-3.5L9 6z"/></svg>',
+    flows_design: '<svg viewBox="0 0 16 16" fill="#3794ff"><path d="M2.5 3h5l2 3.5-2 3.5h-5l2-3.5-2-3.5zm6.5 3h4.5l1.5 3.5-1.5 3.5H9l1.5-3.5L9 6z"/></svg>',
     auth: '<svg viewBox="0 0 16 16" fill="#9cdcfe"><path d="M8 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm-5 11.5c0-2.5 2.2-4.2 5-4.2s5 1.7 5 4.2V14H3v-.5z"/></svg>',
     alm: '<svg viewBox="0 0 16 16" fill="#4ec9b0"><path d="M13.4 4.3L6.5 11.2 2.6 7.3 4 5.9l2.5 2.5 5.5-5.5 1.4 1.4z"/></svg>',
     table: '<svg viewBox="0 0 16 16" fill="#c586c0"><path d="M2 2.5h12v11H2v-11zm1.2 2.5v2h4.2V5H3.2zm5.4 0v2h4.2V5H8.6zM3.2 8.2v2h4.2v-2H3.2zm5.4 0v2h4.2v-2H8.6z"/></svg>',
@@ -235,7 +297,10 @@
         const matchedEnts = (sol.entities || []).filter((e) =>
           !q || e.displayName.toLowerCase().includes(q) || e.logicalName.toLowerCase().includes(q)
         );
-        if (matchedEnts.length || !q) {
+        const matchedFlows = (sol.flows || []).filter((f) =>
+          !q || f.name.toLowerCase().includes(q) || f.flowKind.toLowerCase().includes(q) || (f.workflowId || "").toLowerCase().includes(q)
+        );
+        if (matchedEnts.length || matchedFlows.length || !q) {
           html += `<div class="pp-sec-label">Solution · ${esc(sol.uniqueName)}${sol.hasCdsProj ? " (.cdsproj)" : ""}</div>`;
           for (const e of matchedEnts) {
             const isEntSelected = st.ppSubTab === "designer" && (st.ppSelectedEntity || sol.entities[0]?.logicalName) === e.logicalName;
@@ -244,6 +309,14 @@
               `<span class="pp-ico">${e.isVirtual ? PP_ICONS.vtable : PP_ICONS.table}</span>` +
               `<span class="pp-lbl">${esc(e.displayName)}</span>` +
               `<span class="pp-cnt">${isEntSelected ? '<span style="color:#4ec9b0">●</span> ' : ""}${e.isVirtual ? "Virtual" : e.attributes.length + "c"}</span></button>`;
+          }
+          for (const f of matchedFlows) {
+            const fKey = f.workflowId || f.fileName;
+            const isFlSelected = st.ppSubTab === "flows_design" && st.ppSelectedFlowKey === fKey;
+            html += `<button class="pp-nav-row" data-pp-side-flow="${esc(fKey)}" style="${isFlSelected ? "color:#ffffff;background:rgba(255,255,255,0.05)" : ""}" title="${esc(f.name + " (" + f.flowKind + " Flow)")}">` +
+              `<span class="pp-ico">${PP_ICONS.flows_design}</span>` +
+              `<span class="pp-lbl">${esc(f.name)}</span>` +
+              `<span class="pp-cnt">${isFlSelected ? '<span style="color:#3794ff">●</span> ' : ""}${esc(f.flowKind)}</span></button>`;
           }
         }
       }
@@ -267,6 +340,9 @@
     document.getElementById("pp-sol-switch")?.addEventListener("change", (e) => {
       st.ppSelectedSolution = e.target.value;
       st.ppSelectedEntity = "";
+      st.ppSelectedFlowKey = "";
+      st.flowCatalog = null;
+      st.flowCatalogDetail = null;
       rerender();
     });
     treeEl.querySelectorAll("[data-pp-sub]").forEach((b) => b.addEventListener("click", () => {
@@ -276,6 +352,11 @@
     treeEl.querySelectorAll("[data-pp-side-ent]").forEach((b) => b.addEventListener("click", () => {
       st.ppSelectedEntity = b.dataset.ppSideEnt;
       st.ppSubTab = "designer";
+      rerender();
+    }));
+    treeEl.querySelectorAll("[data-pp-side-flow]").forEach((b) => b.addEventListener("click", () => {
+      st.ppSelectedFlowKey = b.dataset.ppSideFlow;
+      st.ppSubTab = "flows_design";
       rerender();
     }));
   }
@@ -303,6 +384,7 @@
         tabs: [
           { id: "designer", label: "MDA Designer & ERD" },
           { id: "agents", label: "Copilot Studio Agents" },
+          { id: "flows_design", label: "Flows (Cloud & Agent)" },
           { id: "metadata", label: "Metadata Browser" },
           { id: "pages", label: "Power Pages & Code Apps" },
           { id: "connectors", label: "Connectors & AI Prompts" },
@@ -359,6 +441,7 @@
             '<div class="pp-kpi purple"><div class="k-val">' + customCount + '</div><div class="k-lbl">Custom Tables</div></div>' +
             '<div class="pp-kpi"><div class="k-val">' + vtCount + '</div><div class="k-lbl">F&amp;O Virtual Tables</div></div>' +
             '<div class="pp-kpi blue"><div class="k-val">' + sol.apps.length + '</div><div class="k-lbl">Model-Driven Apps</div></div>' +
+            '<button type="button" class="pp-kpi blue" id="btn-kpi-flows" style="text-align:left;cursor:pointer" title="Open Flows (Cloud &amp; Agent)"><div class="k-val">' + (sol.flows || []).length + '</div><div class="k-lbl">Solution Flows</div></button>' +
             '<div class="pp-kpi gold"><div class="k-val">' + sol.roles.length + ' / ' + sol.envVars.length + '</div><div class="k-lbl">Roles · Env Vars</div></div>' +
           '</div>' +
           '<div class="pp-card"><div class="pp-card-head"><span>Same-UDE Solution Relationship Diagram (' + esc(sol.publisher) + ' · ' + esc(sol.prefix) + '_)</span><span class="badge badge-teal">Zero-Copy Virtual Bridge</span></div>' +
@@ -399,7 +482,7 @@
       body =
         '<div class="vsc-section card-fill"><div class="vsc-sec-head"><span>Live Dataverse Metadata Browser (EntityDefinitions · Choices · Relationships · Polymorphic Lookups · Keys)</span></div><div class="vsc-sec-body card-body-fill">' +
           '<form id="pp-meta-form" style="display:flex;gap:6px;margin-bottom:10px;flex-shrink:0;flex-wrap:wrap;align-items:center">' +
-            '<input class="vsc-input" id="pp-meta-q" style="flex:1;min-width:170px;max-width:300px" value="' + esc(st.metaFilter.startsWith("__") ? "" : st.metaFilter) + '" placeholder="Search tables (e.g. account, mserp_, myf_)…" />' +
+            '<input class="vsc-input" id="pp-meta-q" style="flex:1;min-width:170px;max-width:300px" value="' + esc(st.metaFilter.startsWith("__") ? "" : st.metaFilter) + '" placeholder="Search tables (e.g. account, mserp_, std_)…" />' +
             '<button class="tb-btn primary" id="btn-load-meta" type="submit">Load Live Tables</button>' +
             '<button class="tb-btn' + (st.metaFilter === "__workspace__" ? " active" : "") + '" type="button" data-meta-chip="__workspace__">My Unmanaged</button>' +
             '<button class="tb-btn' + (st.metaFilter === "__virtual__" ? " active" : "") + '" type="button" data-meta-chip="__virtual__">F&amp;O Virtual (mserp_)</button>' +
@@ -627,19 +710,30 @@
         "</div></div>";
     }
 
-    // --- 8. CLOUD FLOW RUN HISTORY ---
+    // --- 8. CLOUD FLOW RUN HISTORY (PP · Live Ops & Security) ---
     else if (st.ppSubTab === "flows") {
       const fd = st.flowData;
+      const solName = sol ? sol.uniqueName : "";
       body =
         '<div class="vsc-section"><div class="vsc-sec-head"><span>Power Automate Cloud Flow Run History Inspector</span>' +
-        '<button class="tb-btn primary" id="btn-load-flows">Load Live Cloud Flows</button></div><div class="vsc-sec-body">' +
+        '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+          (solName
+            ? '<button class="tb-btn' + (st.flowRunsScope === "all" ? " active" : "") + '" data-flow-runs-scope="all">All Env Flows</button>' +
+              '<button class="tb-btn' + (st.flowRunsScope === "solution" ? " active" : "") + '" data-flow-runs-scope="solution">Solution: ' + esc(solName) + '</button>'
+            : "") +
+          '<button class="tb-btn primary" id="btn-load-flows">Load Live Cloud Flows</button>' +
+        '</span></div><div class="vsc-sec-body">' +
         (!fd
-          ? '<div style="color:#8b8b8b">Click <strong>Load Live Cloud Flows</strong> to inspect activated flows and their Dataverse <code>flowruns</code> execution history.</div>'
+          ? '<div style="color:#8b8b8b">Click <strong>Load Live Cloud Flows</strong> to inspect activated flows and their Dataverse <code>flowruns</code> execution history (filterable by active solution).</div>'
           : !fd.ok
           ? '<div style="color:#f14c4c">' + esc(fd.error) + "</div>"
-          : '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><label>Cloud Flow:</label><select class="vsc-input" id="pp-flow-sel" style="max-width:380px">' +
-              fd.flows.map((f) => '<option value="' + esc(f.id) + '"' + (fd.selectedFlow?.id === f.id ? " selected" : "") + ">" + esc(f.name) + " (" + esc(f.state) + ")</option>").join("") +
-            "</select></div>" +
+          : '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><label>Cloud Flow:</label><select class="vsc-input" id="pp-flow-sel" style="max-width:380px">' +
+              (fd.flows.length
+                ? fd.flows.map((f) => '<option value="' + esc(f.id) + '"' + (fd.selectedFlow?.id === f.id ? " selected" : "") + ">" + esc(f.name) + " (" + esc(f.state) + (f.inSolution ? " · In Solution" : "") + ")</option>").join("")
+                : '<option value="">(No matching flows)</option>') +
+            '</select>' +
+            (fd.selectedFlow ? '<button class="tb-btn" id="btn-runs-to-design">Inspect Flow Design</button>' : "") +
+            '</div>' +
             (fd.note ? '<div style="color:#dcdcaa;font-size:12px;margin-bottom:8px">' + esc(fd.note) + "</div>" : "") +
             (fd.runs.length
               ? '<table class="vsc-tbl"><thead><tr><th>Start Time</th><th>Status</th><th>Trigger</th><th>Error</th><th></th></tr></thead><tbody>' +
@@ -651,6 +745,183 @@
               ? (fd.adminRunsRaw ? '<div style="font-weight:600;color:#fff;margin-bottom:4px">Admin Run History (<code>pac power-automate list-flow-runs</code>)</div><div class="code-scroll" style="max-height:200px;margin-bottom:10px">' + esc(fd.adminRunsRaw) + "</div>" : "") +
                 (fd.adminActionsRaw ? '<div style="font-weight:600;color:#fff;margin-bottom:4px">Flow Actions (<code>pac power-automate list-flow-actions</code>)</div><div class="code-scroll" style="max-height:200px">' + esc(fd.adminActionsRaw) + "</div>" : "")
               : '<div style="color:#8b8b8b">No run rows returned for this flow.</div>')) +
+        "</div></div>";
+    }
+
+    // --- 8B. FLOWS (CLOUD & AGENT) — Solution Source + Live Drift + Visual Graph (PP · Solutions & Design) ---
+    else if (st.ppSubTab === "flows_design") {
+      const localFlows = sol?.flows || [];
+      const cat = st.flowCatalog;
+      const liveFlows = cat?.ok ? cat.flows || [] : [];
+      const mergedMap = new Map();
+      for (const lf of localFlows) {
+        const key = lf.workflowId || lf.fileName;
+        mergedMap.set(key, {
+          key,
+          workflowId: lf.workflowId || "",
+          name: lf.name,
+          flowKind: lf.flowKind,
+          isSecondary: lf.isSecondary,
+          state: lf.state,
+          description: lf.description,
+          inGit: true,
+          inLiveSolution: false,
+          inLiveEnv: false,
+          managed: false,
+          relativePath: lf.relativePath,
+          inSolutionXml: lf.inSolutionXml,
+          triggers: lf.triggers || [],
+          actions: lf.actions || [],
+          connectionReferences: lf.connectionReferences || [],
+          unmappedConnectionRefs: lf.unmappedConnectionRefs || [],
+          envVarRefs: lf.envVarRefs || [],
+          hygieneIssues: lf.hygieneIssues || [],
+          local: lf,
+          live: null,
+        });
+      }
+      for (const rf of liveFlows) {
+        const key = rf.workflowId;
+        const existing = mergedMap.get(key);
+        if (existing) {
+          existing.inLiveEnv = true;
+          existing.inLiveSolution = rf.inLiveSolution;
+          existing.state = rf.state;
+          existing.managed = rf.managed;
+          existing.modifiedOn = rf.modifiedOn;
+          existing.live = rf;
+        } else {
+          mergedMap.set(key, {
+            key,
+            workflowId: rf.workflowId,
+            name: rf.name,
+            flowKind: rf.flowKind,
+            isSecondary: rf.isSecondary,
+            state: rf.state,
+            description: rf.description,
+            modifiedOn: rf.modifiedOn,
+            inGit: false,
+            inLiveSolution: rf.inLiveSolution,
+            inLiveEnv: true,
+            managed: rf.managed,
+            relativePath: "",
+            inSolutionXml: false,
+            triggers: [],
+            actions: [],
+            connectionReferences: [],
+            unmappedConnectionRefs: [],
+            envVarRefs: [],
+            hygieneIssues: rf.inLiveSolution ? ["In live Dataverse solution, not unpacked into Git yet."] : ["Environment drift: not a member of active solution."],
+            local: null,
+            live: rf,
+          });
+        }
+      }
+      const allItems = Array.from(mergedMap.values()).filter((item) => st.flowCatalogIncludeSecondary || !item.isSecondary);
+      const filteredItems = allItems.filter((item) => {
+        if (st.flowCatalogFilter === "solution") return item.inGit || item.inLiveSolution;
+        if (st.flowCatalogFilter === "drift") return item.inLiveEnv && !item.inLiveSolution && !item.inGit;
+        if (st.flowCatalogFilter === "cloud") return item.flowKind === "Cloud";
+        if (st.flowCatalogFilter === "agent") return item.flowKind === "Agent";
+        return true;
+      });
+      const selFlow = filteredItems.find((x) => x.key === st.ppSelectedFlowKey) || allItems.find((x) => x.key === st.ppSelectedFlowKey) || filteredItems[0] || null;
+      const liveDet = selFlow && st.flowCatalogDetail && st.flowCatalogDetail.workflowId === selFlow.workflowId ? st.flowCatalogDetail : null;
+      const effTriggers = selFlow ? (selFlow.triggers.length ? selFlow.triggers : liveDet?.triggers || []) : [];
+      const effActions = selFlow ? (selFlow.actions.length ? selFlow.actions : liveDet?.actions || []) : [];
+      const effConnRefs = selFlow ? (selFlow.connectionReferences.length ? selFlow.connectionReferences : liveDet?.connectionReferences || []) : [];
+      const effEnvVars = selFlow ? (selFlow.envVarRefs.length ? selFlow.envVarRefs : liveDet?.envVarRefs || []) : [];
+      const effHygiene = selFlow ? [...new Set([...(selFlow.hygieneIssues || []), ...(liveDet?.hygieneIssues || [])])] : [];
+      const effKind = liveDet?.flowKind || selFlow?.flowKind || "Cloud";
+
+      const gitCount = allItems.filter((i) => i.inGit).length;
+      const liveSolCount = allItems.filter((i) => i.inLiveSolution).length;
+      const driftCount = allItems.filter((i) => i.inLiveEnv && !i.inLiveSolution && !i.inGit).length;
+      const hygieneCount = allItems.reduce((acc, i) => acc + (i.hygieneIssues?.length || 0), 0);
+
+      const syncBadge = (item) => {
+        if (item.inGit && item.inLiveSolution) return '<span class="badge badge-ok">Git + Live</span>';
+        if (item.inGit && !item.inLiveEnv) return '<span class="badge badge-blue">In Git</span>';
+        if (item.inGit && item.inLiveEnv && !item.inLiveSolution) return '<span class="badge badge-warn">Git · Not in Live Sol</span>';
+        if (!item.inGit && item.inLiveSolution) return '<span class="badge badge-warn">Live Sol Only</span>';
+        return '<span class="badge badge-fail">Env Drift</span>';
+      };
+
+      body =
+        '<div class="pp-card card-fill"><div class="pp-card-head"><span>Flows (Cloud &amp; Agent) — Solution Source, Live Drift &amp; Step Graph' + (sol ? ' · <code>' + esc(sol.uniqueName) + '</code>' : "") + '</span>' +
+        '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+          '<label style="font-size:11.5px;color:#ccc;display:flex;align-items:center;gap:4px"><input type="checkbox" id="chk-flow-secondary"' + (st.flowCatalogIncludeSecondary ? " checked" : "") + ' /> Desktop / Classic</label>' +
+          '<button class="tb-btn primary" id="btn-load-flow-catalog">Refresh Live Flows &amp; Drift</button>' +
+          '<button class="tb-btn" id="btn-chat-cloud-flow">Author Cloud Flow</button>' +
+          '<button class="tb-btn" id="btn-chat-agent-flow" style="border-color:#4ec9b0;color:#4ec9b0">Author Agent Flow</button>' +
+        '</span></div><div class="pp-card-body card-body-fill">' +
+        (cat && !cat.ok ? '<div style="color:#f14c4c;margin-bottom:8px">' + esc(cat.error) + "</div>" : "") +
+        '<div class="pp-kpi-grid" style="flex-shrink:0">' +
+          '<div class="pp-kpi blue"><div class="k-val">' + gitCount + '</div><div class="k-lbl">In Git Solution</div></div>' +
+          '<div class="pp-kpi"><div class="k-val">' + (cat?.ok ? liveSolCount : "—") + '</div><div class="k-lbl">Live in Solution</div></div>' +
+          '<div class="pp-kpi ' + (driftCount ? "gold" : "") + '"><div class="k-val">' + (cat?.ok ? driftCount : "—") + '</div><div class="k-lbl">Env Drift</div></div>' +
+          '<div class="pp-kpi ' + (hygieneCount ? "purple" : "") + '"><div class="k-val">' + hygieneCount + '</div><div class="k-lbl">ALM / Hygiene Notes</div></div>' +
+        '</div>' +
+        (!allItems.length
+          ? '<div style="padding:18px;border:1px dashed #3c3c3c;border-radius:4px;color:#cccccc">' +
+              '<div style="font-weight:600;color:#fff;margin-bottom:6px">No flows in <code>' + esc(sol ? sol.uniqueName : "this solution") + '</code> yet</div>' +
+              '<div style="color:#9e9e9e;font-size:12px;margin-bottom:12px">Unpacked Cloud &amp; Agent Flows under <code>src/power-platform/solutions/&lt;Solution&gt;/src/Workflows/*.json</code> appear here automatically with their visual Trigger → Action step graph, Connection References, and ALM checks. Click <strong>Refresh Live Flows &amp; Drift</strong> to compare against the connected Dataverse environment, or author a new flow via Copilot Chat.</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+                '<button class="tb-btn primary" id="btn-empty-load-flows">Refresh Live Flows &amp; Drift</button>' +
+                '<button class="tb-btn" id="btn-empty-cloud-flow">Author Cloud Flow via Chat</button>' +
+                '<button class="tb-btn" id="btn-empty-agent-flow">Author Agent Flow via Copilot Studio MCP</button>' +
+              '</div></div>'
+          : '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;flex-shrink:0">' +
+              [["all", "All (" + allItems.length + ")"], ["solution", "In Solution"], ["drift", "Env Drift"], ["cloud", "Cloud"], ["agent", "Agent"]].map(([fid, flbl]) =>
+                '<button class="tb-btn' + (st.flowCatalogFilter === fid ? " active" : "") + '" data-fl-filter="' + fid + '">' + flbl + "</button>"
+              ).join("") +
+            '</div>' +
+            '<div class="grid-master-fill">' +
+              '<div class="master-list-scroll"><table class="list-tbl"><thead><tr><th>Flow</th><th style="width:96px;text-align:right">Status</th></tr></thead><tbody>' +
+              (filteredItems.length
+                ? filteredItems.map((item) =>
+                    '<tr style="cursor:pointer" class="' + (selFlow?.key === item.key ? "selected" : "") + '" data-pick-flow="' + esc(item.key) + '">' +
+                    '<td><span class="list-title">' + esc(item.name) + '</span><span class="list-sub">' + esc(item.flowKind) + ' · ' + esc(item.state) + (item.workflowId ? " · " + esc(item.workflowId.slice(0, 8)) : "") + '</span></td>' +
+                    '<td style="text-align:right">' + syncBadge(item) + '</td></tr>'
+                  ).join("")
+                : '<tr><td colspan="2" style="color:#8b8b8b;padding:10px">No flows match this filter.</td></tr>') +
+              '</tbody></table></div>' +
+              '<div class="master-detail-scroll">' +
+                (selFlow
+                  ? '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:10px">' +
+                      '<div style="min-width:0"><strong style="color:#fff;font-size:14px">' + esc(selFlow.name) + '</strong> ' + syncBadge(selFlow) +
+                        '<div style="font-size:11.5px;color:#9e9e9e;margin-top:3px">' +
+                          '<span class="badge badge-blue">' + esc(effKind) + ' Flow</span> ' +
+                          '<span class="badge ' + (selFlow.state === "Activated" ? "badge-ok" : "") + '">' + esc(selFlow.state) + '</span> ' +
+                          (selFlow.managed ? '<span class="badge">Managed</span> ' : '<span class="badge badge-teal">Unmanaged</span> ') +
+                          (selFlow.workflowId ? '<code>' + esc(selFlow.workflowId) + '</code>' : "") +
+                        '</div>' +
+                        (selFlow.relativePath ? '<div style="font-size:11px;color:#8b8b8b;margin-top:2px">Source: <code>' + esc(selFlow.relativePath) + '</code></div>' : "") +
+                      '</div>' +
+                      '<div style="display:flex;gap:5px;flex-wrap:wrap">' +
+                        (selFlow.workflowId && selFlow.inLiveEnv && !selFlow.isSecondary ? '<button class="tb-btn primary" id="btn-flow-view-runs">View Live Runs</button>' : "") +
+                        (selFlow.workflowId && !selFlow.inGit && !liveDet ? '<button class="tb-btn" id="btn-flow-load-def">Load Live Graph</button>' : "") +
+                        '<button class="tb-btn" id="btn-flow-chat-edit">Edit / Diagnose via Chat</button>' +
+                      '</div></div>' +
+                    (effHygiene.length
+                      ? '<div style="border:1px solid #cca700;background:#2a2515;border-radius:4px;padding:8px 10px;margin-bottom:10px;font-size:11.5px">' +
+                          '<strong style="color:#dcdcaa">ALM &amp; Hygiene Checks (' + effHygiene.length + ')</strong><ul style="margin:4px 0 0 16px;padding:0;color:#e5d89c">' +
+                          effHygiene.map((h) => "<li>" + esc(h) + "</li>").join("") + '</ul></div>'
+                      : '<div style="margin-bottom:10px"><span class="badge badge-ok">✓ ALM Hygiene Clean</span></div>') +
+                    '<div style="font-weight:600;color:#fff;margin-bottom:6px">Visual Flow Graph (' + effTriggers.length + ' trigger · ' + effActions.length + ' action' + (effActions.length === 1 ? "" : "s") + ')</div>' +
+                    '<div style="margin-bottom:12px">' + renderFlowGraphHtml(effTriggers, effActions) + '</div>' +
+                    '<div style="font-weight:600;color:#fff;margin-bottom:6px">Connection References (' + effConnRefs.length + ') &amp; Env Vars (' + effEnvVars.length + ')</div>' +
+                    (effConnRefs.length
+                      ? '<div class="tbl-wrap" style="margin-bottom:8px"><table class="vsc-tbl"><thead><tr><th>Key</th><th>Logical Name</th><th>Connector</th><th>Status</th></tr></thead><tbody>' +
+                        effConnRefs.map((c) => {
+                          const unmapped = (selFlow.unmappedConnectionRefs || []).includes(c.logicalName);
+                          return "<tr><td><code>" + esc(c.key) + "</code></td><td><code>" + esc(c.logicalName || "—") + "</code></td><td>" + esc(c.connector) + '</td><td>' +
+                            (!c.hasLogicalName ? '<span class="badge badge-fail">Missing Ref</span>' : unmapped ? '<span class="badge badge-warn">Not in src/connectionreferences</span>' : '<span class="badge badge-ok">Mapped</span>') + "</td></tr>";
+                        }).join("") + '</tbody></table></div>'
+                      : '<div style="color:#8b8b8b;font-size:12px;margin-bottom:8px">No Connection References declared in this flow.</div>') +
+                    (effEnvVars.length ? '<div style="font-size:11.5px;color:#ccc">Referenced Environment Variables: ' + effEnvVars.map((v) => '<code>' + esc(v) + '</code>').join(", ") + "</div>" : "")
+                  : '<div style="color:#8b8b8b;padding:12px">Select a flow on the left to inspect its Trigger → Action graph, Connection References, and ALM checks.</div>') +
+              '</div></div>') +
         "</div></div>";
     }
 
@@ -1171,22 +1442,88 @@
       rerender();
     });
 
-    // 8. Flow Runs
-    document.getElementById("btn-load-flows")?.addEventListener("click", () => withBusy("btn-load-flows", "Loading…", async () => {
+    // 8. Flow Runs & Solution Flows Design Panel
+    document.getElementById("btn-kpi-flows")?.addEventListener("click", () => {
+      st.ppSubTab = "flows_design";
+      rerender();
+    });
+    const loadLiveRuns = async () => {
       setStatus("Loading live Cloud Flows & run history…");
-      st.flowData = await api("/api/pp/flow-runs?workflowId=" + encodeURIComponent(st.flowId));
+      const solParam = st.flowRunsScope === "solution" && sol ? "&solution=" + encodeURIComponent(sol.uniqueName) : "";
+      st.flowData = await api("/api/pp/flow-runs?workflowId=" + encodeURIComponent(st.flowId) + solParam);
       rerender();
       setStatus(st.flowData.ok ? `Loaded ${st.flowData.flows.length} Cloud Flow(s)` : st.flowData.error);
+    };
+    document.getElementById("btn-load-flows")?.addEventListener("click", () => withBusy("btn-load-flows", "Loading…", loadLiveRuns));
+    editorEl.querySelectorAll("[data-flow-runs-scope]").forEach((b) => b.addEventListener("click", async () => {
+      st.flowRunsScope = b.dataset.flowRunsScope;
+      st.flowId = "";
+      await loadLiveRuns();
     }));
     document.getElementById("pp-flow-sel")?.addEventListener("change", async (e) => {
       st.flowId = e.target.value;
-      st.flowData = await api("/api/pp/flow-runs?workflowId=" + encodeURIComponent(st.flowId));
-      rerender();
+      await loadLiveRuns();
+    });
+    document.getElementById("btn-runs-to-design")?.addEventListener("click", () => {
+      if (st.flowData?.selectedFlow?.id) {
+        st.ppSelectedFlowKey = st.flowData.selectedFlow.id;
+        st.ppSubTab = "flows_design";
+        rerender();
+      }
     });
     editorEl.querySelectorAll("[data-diag-flow]").forEach((b) => b.addEventListener("click", () => {
       const rn = st.flowData?.runs?.[Number(b.dataset.diagFlow)];
       if (rn) askChat(`Diagnose this failed Power Automate Cloud Flow run for '${st.flowData.selectedFlow?.name}': status=${rn.status}, errorCode=${rn.errorCode}, errorMessage=${rn.errorMessage}`);
     }));
+
+    const loadFlowCatalog = async (workflowId = "") => {
+      setStatus("Querying Dataverse solution flows & drift…");
+      const solParam = sol ? "solution=" + encodeURIComponent(sol.uniqueName) : "";
+      const secParam = st.flowCatalogIncludeSecondary ? "&includeSecondary=1" : "";
+      const wfParam = workflowId ? "&workflowId=" + encodeURIComponent(workflowId) : "";
+      const res = await api("/api/pp/flows-catalog?" + solParam + secParam + wfParam);
+      if (workflowId && res.ok && res.detail) {
+        st.flowCatalogDetail = res.detail;
+      } else {
+        st.flowCatalog = res;
+        if (res.ok && res.detail) st.flowCatalogDetail = res.detail;
+      }
+      rerender();
+      setStatus(res.ok ? `Loaded ${res.flows?.length || 0} live flow(s)` : res.error);
+    };
+    document.getElementById("btn-load-flow-catalog")?.addEventListener("click", () => withBusy("btn-load-flow-catalog", "Loading…", () => loadFlowCatalog()));
+    document.getElementById("btn-empty-load-flows")?.addEventListener("click", () => withBusy("btn-empty-load-flows", "Loading…", () => loadFlowCatalog()));
+    document.getElementById("chk-flow-secondary")?.addEventListener("change", (e) => {
+      st.flowCatalogIncludeSecondary = e.target.checked;
+      if (st.flowCatalog) loadFlowCatalog();
+      else rerender();
+    });
+    editorEl.querySelectorAll("[data-fl-filter]").forEach((b) => b.addEventListener("click", () => {
+      st.flowCatalogFilter = b.dataset.flFilter;
+      rerender();
+    }));
+    editorEl.querySelectorAll("[data-pick-flow]").forEach((tr) => tr.addEventListener("click", () => {
+      st.ppSelectedFlowKey = tr.dataset.pickFlow;
+      rerender();
+    }));
+    document.getElementById("btn-flow-load-def")?.addEventListener("click", () => withBusy("btn-flow-load-def", "Loading…", () => loadFlowCatalog(st.ppSelectedFlowKey)));
+    document.getElementById("btn-flow-view-runs")?.addEventListener("click", async () => {
+      st.flowId = st.ppSelectedFlowKey;
+      st.flowRunsScope = "all";
+      st.ppSubTab = "flows";
+      rerender();
+      await loadLiveRuns();
+    });
+    const promptCloudFlow = () => askChat(`Author a solution-aware event-driven Power Automate Cloud Flow inside unpacked solution '${sol ? sol.uniqueName : "your active solution"}' using Microsoft's official power-automate skills (build-flow / create-flow) and portable Connection References.`);
+    const promptAgentFlow = () => askChat(`Author a Copilot Studio Agent Flow using the official Copilot Studio MCP server (manage_workflows) and link it to solution '${sol ? sol.uniqueName : "your active solution"}'.`);
+    document.getElementById("btn-chat-cloud-flow")?.addEventListener("click", promptCloudFlow);
+    document.getElementById("btn-empty-cloud-flow")?.addEventListener("click", promptCloudFlow);
+    document.getElementById("btn-chat-agent-flow")?.addEventListener("click", promptAgentFlow);
+    document.getElementById("btn-empty-agent-flow")?.addEventListener("click", promptAgentFlow);
+    document.getElementById("btn-flow-chat-edit")?.addEventListener("click", () => {
+      const fName = st.flowCatalogDetail?.name || (sol?.flows || []).find((f) => (f.workflowId || f.fileName) === st.ppSelectedFlowKey)?.name || st.ppSelectedFlowKey;
+      askChat(`Inspect, diagnose, or edit Power Automate / Agent Flow '${fName}' (solution '${sol ? sol.uniqueName : ""}') using the official flow skills (diagnose-flow / build-flow / manage_workflows).`);
+    });
 
     // 9. Ribbon & WebRes
     document.getElementById("btn-load-ribbon")?.addEventListener("click", () => withBusy("btn-load-ribbon", "Scanning…", async () => {
@@ -1400,6 +1737,9 @@
     st.secAccess.result = null;
     st.flowId = "";
     st.flowData = null;
+    st.flowCatalog = null;
+    st.flowCatalogDetail = null;
+    st.ppSelectedFlowKey = "";
     st.ribbonWeb = null;
     st.webResMsg = "";
     st.codegenResult = null;

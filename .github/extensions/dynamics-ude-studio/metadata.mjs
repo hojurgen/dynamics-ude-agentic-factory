@@ -613,6 +613,154 @@ export async function scanCustomAot(workspaceRoot) {
     return { env, models, elements, labels, gitBranch };
 }
 
+function shortConnectorName(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    const tail = s.split("/").pop() || s;
+    return tail.replace(/^shared_/i, "");
+}
+
+function orderActionsByRunAfter(actionsObj) {
+    const entries = Object.entries(actionsObj || {});
+    const byName = new Map(entries);
+    const visited = new Set();
+    const visiting = new Set();
+    const ordered = [];
+
+    function visit(name) {
+        if (visited.has(name) || visiting.has(name)) return;
+        const def = byName.get(name);
+        if (!def) return;
+        visiting.add(name);
+        const deps = Object.keys(def.runAfter || {});
+        for (const d of deps) {
+            if (byName.has(d)) visit(d);
+        }
+        visiting.delete(name);
+        visited.add(name);
+        ordered.push([name, def]);
+    }
+    for (const [name] of entries) visit(name);
+    return ordered;
+}
+
+export function parseFlowDefinitionJson(rawJsonOrObj) {
+    let parsed = rawJsonOrObj;
+    if (typeof rawJsonOrObj === "string") {
+        try {
+            parsed = JSON.parse(rawJsonOrObj);
+        } catch (err) {
+            return {
+                parseError: err.message,
+                flowKind: "Cloud",
+                triggers: [],
+                actions: [],
+                connectionReferences: [],
+                envVarRefs: [],
+                hygieneIssues: ["Invalid flow JSON: " + err.message],
+            };
+        }
+    }
+    const props = parsed?.properties || parsed || {};
+    const def = props.definition || parsed?.definition || {};
+    const rawConnRefs = props.connectionReferences || {};
+
+    const connectionReferences = Object.entries(rawConnRefs).map(([key, ref]) => {
+        const apiName = ref?.api?.name || "";
+        const logicalName = ref?.connection?.connectionReferenceLogicalName || "";
+        return {
+            key,
+            logicalName,
+            apiName,
+            connector: shortConnectorName(apiName || key),
+            runtimeSource: ref?.runtimeSource || "",
+            hasLogicalName: Boolean(logicalName),
+        };
+    });
+
+    const triggersObj = def.triggers || {};
+    const triggers = Object.entries(triggersObj).map(([name, t]) => {
+        const host = t?.inputs?.host || {};
+        const connName = host.connectionName || host.connectionReferenceName || "";
+        const opId = host.operationId || "";
+        const entityName = t?.inputs?.parameters?.["subscriptionRequest/entityname"] || t?.inputs?.parameters?.entityName || "";
+        return {
+            name,
+            type: t?.type || "Unknown",
+            kind: t?.kind || "",
+            connector: shortConnectorName(connName || t?.type || ""),
+            operationId: opId,
+            entityName,
+        };
+    });
+
+    const actions = orderActionsByRunAfter(def.actions || {}).map(([name, a]) => {
+        const host = a?.inputs?.host || {};
+        const connName = host.connectionName || host.connectionReferenceName || "";
+        const opId = host.operationId || "";
+        const runAfter = Object.keys(a?.runAfter || {});
+        const type = a?.type || "Unknown";
+        const isBranch = ["If", "Switch", "Scope", "Foreach", "Until"].includes(type);
+        const childCount =
+            Object.keys(a?.actions || {}).length +
+            Object.keys(a?.else?.actions || {}).length +
+            Object.values(a?.cases || {}).reduce((acc, c) => acc + Object.keys(c?.actions || {}).length, 0);
+        return {
+            name,
+            type,
+            kind: a?.kind || "",
+            connector: shortConnectorName(connName || type),
+            operationId: opId,
+            runAfter,
+            isBranch,
+            childCount,
+        };
+    });
+
+    // Detect Copilot Studio Agent Flow vs standard Cloud Flow
+    const isAgentFlow =
+        triggers.some(
+            (t) =>
+                String(t.kind).toLowerCase() === "skills" ||
+                String(t.kind).toLowerCase() === "agent" ||
+                String(t.connector).toLowerCase().includes("powervirtualagents") ||
+                String(t.connector).toLowerCase().includes("copilotstudio") ||
+                String(t.name).toLowerCase().includes("when_an_agent_calls")
+        ) ||
+        actions.some(
+            (a) =>
+                String(a.kind).toLowerCase() === "skills" ||
+                String(a.connector).toLowerCase().includes("powervirtualagents") ||
+                String(a.connector).toLowerCase().includes("copilotstudio")
+        );
+
+    const rawText = typeof rawJsonOrObj === "string" ? rawJsonOrObj : JSON.stringify(parsed || {});
+    const envVarRefs = [...new Set([...rawText.matchAll(/@?parameters\(\s*['"][^'"]*\(([a-z0-9_]+)\)['"]\s*\)/gi)].map((m) => m[1]))];
+
+    const hygieneIssues = [];
+    for (const cr of connectionReferences) {
+        if (!cr.hasLogicalName) {
+            hygieneIssues.push(`Connection '${cr.key}' is missing connectionReferenceLogicalName (not portable across environments).`);
+        }
+    }
+    if (/https:\/\/[a-z0-9-]+\.crm\d*\.dynamics\.com/i.test(rawText)) {
+        hygieneIssues.push("Hardcoded Dataverse environment URL detected in flow JSON; use an Environment Variable or Connection Reference.");
+    }
+    if (!triggers.length && !actions.length) {
+        hygieneIssues.push("Flow definition contains no triggers or actions.");
+    }
+
+    return {
+        parseError: "",
+        flowKind: isAgentFlow ? "Agent" : "Cloud",
+        triggers,
+        actions,
+        connectionReferences,
+        envVarRefs,
+        hygieneIssues,
+    };
+}
+
 export async function scanPowerPlatformSolutions(workspaceRoot) {
     const solRoot = path.join(workspaceRoot, "src", "power-platform", "solutions");
     const solutions = [];
@@ -633,6 +781,15 @@ export async function scanPowerPlatformSolutions(workspaceRoot) {
         const publisher = firstTag(pubBlock, "UniqueName");
         const prefix = firstTag(pubBlock, "CustomizationPrefix");
         const optPrefix = firstTag(pubBlock, "CustomizationOptionValuePrefix");
+
+        // <RootComponent type="29" id="{...}" /> workflow IDs declared in Solution.xml
+        const rootFlowIds = new Set();
+        for (const m of solXml.matchAll(/<RootComponent\s+([^>]+?)\/?>/gi)) {
+            if (attrValue(m[1], "type") === "29") {
+                const rid = attrValue(m[1], "id").replace(/[{}]/g, "").toLowerCase();
+                if (rid) rootFlowIds.add(rid);
+            }
+        }
 
         // Entities
         const entities = [];
@@ -660,7 +817,7 @@ export async function scanPowerPlatformSolutions(workspaceRoot) {
                             displayName: dnMatch ? decodeXml(dnMatch[1]) : phys,
                             type,
                             required: req === "required",
-                            isCustom: phys.toLowerCase().startsWith(`${prefix.toLowerCase()}_`),
+                            isCustom: phys.toLowerCase().startsWith(`${prefix.toLowerCase()}_`) || phys.toLowerCase().includes("tkx"),
                         };
                     })
                     .filter((a) => a.isCustom);
@@ -814,6 +971,120 @@ export async function scanPowerPlatformSolutions(workspaceRoot) {
             }
         }
 
+        // Connection References (src/connectionreferences/)
+        const connectionReferences = [];
+        const crRoot = path.join(srcDir, "connectionreferences");
+        if (existsSync(crRoot)) {
+            for (const crd of await readdir(crRoot, { withFileTypes: true })) {
+                if (!crd.isDirectory()) continue;
+                const crPath = path.join(crRoot, crd.name, "connectionreference.xml");
+                if (!existsSync(crPath)) continue;
+                const crXml = await readFile(crPath, "utf8");
+                const logicalName = attrValue(crXml.match(/<connectionreference\s+([^>]+)>/i)?.[1] || "", "connectionreferencelogicalname") || crd.name;
+                const displayName = firstTag(crXml, "connectionreferencedisplayname") || logicalName;
+                const connectorId = firstTag(crXml, "connectorid");
+                const stateCode = firstTag(crXml, "statecode");
+                connectionReferences.push({
+                    logicalName,
+                    displayName: decodeXml(displayName),
+                    connectorId,
+                    connector: shortConnectorName(connectorId),
+                    state: stateCode === "0" ? "Active" : stateCode || "Active",
+                    relativePath: path.relative(workspaceRoot, crPath).replace(/\\/g, "/"),
+                });
+            }
+        }
+        const knownConnRefSet = new Set(connectionReferences.map((c) => c.logicalName.toLowerCase()));
+
+        // Workflows / Flows (src/Workflows/*.json for Cloud/Agent/Desktop flows; *.xaml for Classic/BPF, excluding Business Rules category=2)
+        const flows = [];
+        const wfRoot = path.join(srcDir, "Workflows");
+        if (existsSync(wfRoot)) {
+            const wfFiles = (await readdir(wfRoot, { withFileTypes: true })).filter((d) => d.isFile());
+            const CATEGORY_MAP = { 0: "Classic", 4: "BPF", 5: "Cloud", 6: "Desktop" };
+
+            for (const wf of wfFiles) {
+                const lower = wf.name.toLowerCase();
+                if (!lower.endsWith(".json") && !lower.endsWith(".xaml")) continue;
+                const fullPath = path.join(wfRoot, wf.name);
+                const metaPath = `${fullPath}.data.xml`;
+                let metaXml = "";
+                if (existsSync(metaPath)) {
+                    metaXml = await readFile(metaPath, "utf8");
+                }
+                const wfTagAttrs = metaXml.match(/<Workflow\s+([^>]+)>/i)?.[1] || "";
+                const categoryNum = Number(firstTag(metaXml, "Category") || (lower.endsWith(".json") ? "5" : "0"));
+                // Exclude Business Rules (category = 2) and Classic Dialogs (category = 1) per Q1
+                if (categoryNum === 2 || categoryNum === 1) continue;
+
+                const guidFromFile = wf.name.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(json|xaml)$/i)?.[1]?.toLowerCase() || "";
+                const workflowId = (attrValue(wfTagAttrs, "WorkflowId").replace(/[{}]/g, "").toLowerCase() || guidFromFile);
+                const baseName = wf.name
+                    .replace(/-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(json|xaml)$/i, "")
+                    .replace(/\.(json|xaml)$/i, "");
+                const displayName = decodeXml(attrValue(wfTagAttrs, "Name") || firstTag(metaXml, "Name") || baseName);
+                const stateRaw = firstTag(metaXml, "StateCode");
+                const state = stateRaw === "1" ? "Activated" : stateRaw === "0" ? "Draft" : "Unknown";
+                const description = decodeXml(firstTag(metaXml, "Description"));
+                const inSolutionXml = workflowId ? rootFlowIds.has(workflowId) : false;
+
+                if (lower.endsWith(".json")) {
+                    const rawJson = await readFile(fullPath, "utf8");
+                    const parsed = parseFlowDefinitionJson(rawJson);
+                    const flowKind = categoryNum === 6 ? "Desktop" : parsed.flowKind;
+                    const unmappedConnectionRefs = parsed.connectionReferences
+                        .filter((c) => c.hasLogicalName && !knownConnRefSet.has(c.logicalName.toLowerCase()))
+                        .map((c) => c.logicalName);
+                    const hygieneIssues = [...parsed.hygieneIssues];
+                    for (const u of unmappedConnectionRefs) {
+                        hygieneIssues.push(`Connection Reference '${u}' is not declared under src/connectionreferences/.`);
+                    }
+                    if (workflowId && rootFlowIds.size > 0 && !inSolutionXml) {
+                        hygieneIssues.push("Flow GUID is not registered as <RootComponent type=\"29\"> in Solution.xml.");
+                    }
+                    flows.push({
+                        workflowId,
+                        name: displayName,
+                        fileName: wf.name,
+                        category: categoryNum,
+                        flowKind,
+                        isSecondary: categoryNum !== 5,
+                        state,
+                        description,
+                        inSolutionXml,
+                        triggers: parsed.triggers,
+                        actions: parsed.actions,
+                        connectionReferences: parsed.connectionReferences,
+                        unmappedConnectionRefs,
+                        envVarRefs: parsed.envVarRefs,
+                        hygieneIssues,
+                        relativePath: path.relative(workspaceRoot, fullPath).replace(/\\/g, "/"),
+                    });
+                } else {
+                    const flowKind = CATEGORY_MAP[categoryNum] || "Classic";
+                    flows.push({
+                        workflowId,
+                        name: displayName,
+                        fileName: wf.name,
+                        category: categoryNum,
+                        flowKind,
+                        isSecondary: true,
+                        state,
+                        description,
+                        inSolutionXml,
+                        triggers: [],
+                        actions: [],
+                        connectionReferences: [],
+                        unmappedConnectionRefs: [],
+                        envVarRefs: [],
+                        hygieneIssues: [],
+                        relativePath: path.relative(workspaceRoot, fullPath).replace(/\\/g, "/"),
+                    });
+                }
+            }
+            flows.sort((a, b) => Number(a.isSecondary) - Number(b.isSecondary) || a.name.localeCompare(b.name));
+        }
+
         // Detect optional .cdsproj + pro-code <ProjectReference> (C# plug-ins .csproj / PCF .pcfproj)
         const solFolderPath = path.join(solRoot, entry.name);
         const solFiles = await readdir(solFolderPath, { withFileTypes: true });
@@ -840,6 +1111,8 @@ export async function scanPowerPlatformSolutions(workspaceRoot) {
             siteMapGroups,
             roles,
             envVars,
+            connectionReferences,
+            flows,
         });
     }
 
@@ -1237,7 +1510,7 @@ function parseTableRows(text) {
     const rows = [];
     const lines = text.split(/\r?\n/);
     for (const line of lines) {
-        // Matches: LabelC MyFactory 0 0 0 Pass  OR  HygieneScan MyFactoryCore 0 Pass ...
+        // Matches: LabelC StdFactory 0 0 0 Pass  OR  HygieneScan StdFactoryCore 0 Pass ...
         const xppMatch = line.match(/^(LabelC|xppc|xppbp)\s+(\S+)\s+(-?\d+)\s+(\d+)\s+(\d+)\s+(Pass|Fail)\s*$/);
         if (xppMatch) {
             rows.push({

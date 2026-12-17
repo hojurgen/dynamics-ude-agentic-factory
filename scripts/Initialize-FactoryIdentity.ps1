@@ -13,15 +13,18 @@
   Lowercase disposable UDE prefix ending with `-` (e.g. `nwf-rel-`).
 .PARAMETER WorkspaceRoot
   Repository root (defaults to parent of `scripts\`).
+.PARAMETER SyncGitHubLabels
+  When set, creates or updates the canonical factory GitHub labels (`spec-in-review`, `tdd-request`, `tdd-in-review`, `tdd-approved`, `config-only`, `release`, `teardown-ude`) via `gh label create --force`.
 .EXAMPLE
-  pwsh -NoProfile -File scripts\Initialize-FactoryIdentity.ps1 -FactoryName NorthwindFactory -Prefix nwf -DisposablePrefix nwf-rel-
+  pwsh -NoProfile -File scripts\Initialize-FactoryIdentity.ps1 -FactoryName NorthwindFactory -Prefix nwf -DisposablePrefix nwf-rel- -SyncGitHubLabels
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^[A-Z][A-Za-z0-9]{2,30}$')][string]$FactoryName,
     [Parameter(Mandatory)][ValidatePattern('^[a-z]{2,5}$')][string]$Prefix,
     [Parameter(Mandatory)][ValidatePattern('^[a-z0-9]+-[a-z0-9-]+-$')][string]$DisposablePrefix,
-    [string]$WorkspaceRoot = ''
+    [string]$WorkspaceRoot = '',
+    [switch]$SyncGitHubLabels
 )
 
 $ErrorActionPreference = 'Stop'
@@ -102,10 +105,8 @@ $mainXml = @"
     <d2p1:string>ApplicationCommon</d2p1:string>
     <d2p1:string>ApplicationSuite</d2p1:string>
     <d2p1:string>ContactPerson</d2p1:string>
-    <d2p1:string>Currency</d2p1:string>
-    <d2p1:string>Directory</d2p1:string>
-    <d2p1:string>ContactPerson</d2p1:string>
     <d2p1:string>CreditManagement</d2p1:string>
+    <d2p1:string>Currency</d2p1:string>
     <d2p1:string>Dimensions</d2p1:string>
     <d2p1:string>Directory</d2p1:string>
     <d2p1:string>Ledger</d2p1:string>
@@ -164,7 +165,7 @@ $lblDesc = @"
 </AxLabelFile>
 "@
 [System.IO.File]::WriteAllText((Join-Path $mainModDir "AxLabelFile\${labelFile}_en-US.xml"), $lblDesc, [System.Text.UTF8Encoding]::new($false))
-[System.IO.File]::WriteAllText((Join-Path $mainModDir "AxLabelFile\LabelResources\en-US\${labelFile}.en-US.label.txt"), "ModelReady=Northwind factory model initialized.`r`n ;Base label entry.`r`n", [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText((Join-Path $mainModDir "AxLabelFile\LabelResources\en-US\${labelFile}.en-US.label.txt"), "ModelReady=$FactoryName model initialized.`r`n ;Base label entry.`r`n", [System.Text.UTF8Encoding]::new($false))
 
 # 5. Update .erp/xpp.json for pac package compile/deploy
 $erpDir = Join-Path $root '.erp'
@@ -174,5 +175,29 @@ $erpJson = @{
     sourceRoot = './src/xpp/Metadata'
 } | ConvertTo-Json -Depth 4
 [System.IO.File]::WriteAllText((Join-Path $erpDir 'xpp.json'), $erpJson, [System.Text.UTF8Encoding]::new($false))
+
+# 6. Optionally bootstrap canonical factory GitHub labels (GitHub Use-this-template does not copy labels)
+if ($SyncGitHubLabels) {
+    $ghCmd = Get-Command gh -ErrorAction SilentlyContinue
+    if (-not $ghCmd) { throw "gh CLI not found on PATH; cannot sync GitHub labels." }
+    $factoryLabels = @(
+        @{ Name = 'spec-in-review'; Color = '0E8A16'; Desc = 'Sanitized Story Spec awaiting Product Owner approval' },
+        @{ Name = 'tdd-request';    Color = '1D76DB'; Desc = 'Approved Spec ready for Technical Design Document authoring' },
+        @{ Name = 'tdd-in-review';  Color = 'FBCA04'; Desc = 'Technical Design Document posted on issue and awaiting review' },
+        @{ Name = 'tdd-approved';   Color = '5319E7'; Desc = 'Approved Technical Design Document ready to bundle into a Release' },
+        @{ Name = 'config-only';    Color = '006B75'; Desc = 'Standard-fit configuration change (zero custom code)' },
+        @{ Name = 'release';        Color = 'D93F0B'; Desc = 'Release tracker bundling approved TDDs and Config changes' },
+        @{ Name = 'teardown-ude';   Color = 'B60205'; Desc = 'Trigger guarded teardown of the Release Disposable UDE' }
+    )
+    Push-Location $root
+    try {
+        foreach ($lbl in $factoryLabels) {
+            & gh label create $lbl.Name --color $lbl.Color --description $lbl.Desc --force | Out-Null
+        }
+        Write-Host "Synced $($factoryLabels.Count) canonical factory GitHub labels."
+    } finally {
+        Pop-Location
+    }
+}
 
 Write-Host "Initialized $FactoryName (prefix=$Prefix, solution=$solutionName, label=$labelFile, disposable=$DisposablePrefix)"

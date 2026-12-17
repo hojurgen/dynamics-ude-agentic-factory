@@ -118,6 +118,14 @@ _Avoid_: Customization
 
 **Power Platform solution**:
 The unpacked Dataverse solution in this repo holding Power Platform and Customer Engagement customizations deployed into the same **UDE** alongside the **Custom model**.
+
+**Cloud flow**:
+A solution-aware, event-driven, instant, or scheduled automation flow tracked in a **Power Platform solution** and bound through portable Connection References rather than personal connections.
+_Avoid_: My flow, personal flow
+
+**Agent flow**:
+A deterministic, solution-aware workflow authored for or invoked by a Microsoft Copilot Studio agent to perform repeatable multi-step business actions.
+_Avoid_: Bot script, macro
 _Avoid_: Unmanaged zip, CRM customization
 
 **Dynamics UDE Studio**:

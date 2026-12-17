@@ -10,7 +10,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { loadWorkspaceEnv, resolveActiveEnvironment } from "./metadata.mjs";
+import { loadWorkspaceEnv, parseFlowDefinitionJson, resolveActiveEnvironment } from "./metadata.mjs";
 
 const execFileAsync = promisify(execFile);
 const tokenCache = new Map();
@@ -103,7 +103,7 @@ export async function listDataverseTables(workspaceRoot, filter = "") {
         );
         if (!res.ok) return { ok: false, error: `HTTP ${res.status}: ${res.text.slice(0, 300)}`, tables: [] };
 
-        // Detect workspace publisher prefix (e.g. myf_) from .env.local if configured
+        // Detect workspace publisher prefix (e.g. std_) from .env.local if configured
         let wsPrefix = (process.env.PP_PREFIX || "").trim().toLowerCase();
         const envFile = path.join(workspaceRoot, ".env.local");
         if (!wsPrefix && existsSync(envFile)) {
@@ -753,24 +753,143 @@ export async function checkPrincipalAccess(workspaceRoot, { userId, entitySet, r
 }
 
 // =========================================================================
-// 8. CLOUD FLOW RUN HISTORY INSPECTOR
+// 8. CLOUD & AGENT FLOW CATALOG (SOLUTION MEMBERSHIP + DRIFT) & RUN HISTORY
 // =========================================================================
-export async function getCloudFlowRuns(workspaceRoot, { workflowId = "" } = {}) {
+async function resolveSolutionFlowIds(workspaceRoot, solutionUniqueName) {
+    const cleanSol = String(solutionUniqueName || "").replace(/'/g, "''").trim();
+    if (!cleanSol) return { solutionFound: false, ids: new Set() };
+    const solRes = await dvFetch(
+        workspaceRoot,
+        `/solutions?$select=solutionid,uniquename,friendlyname&$filter=uniquename eq '${cleanSol}'&$top=1`
+    );
+    const solRow = solRes.ok ? solRes.json?.value?.[0] : null;
+    if (!solRow?.solutionid) return { solutionFound: false, ids: new Set() };
+    const compRes = await dvFetch(
+        workspaceRoot,
+        `/solutioncomponents?$select=objectid&$filter=_solutionid_value eq ${solRow.solutionid} and componenttype eq 29&$top=500`
+    );
+    const ids = new Set(
+        (compRes.ok ? compRes.json?.value || [] : [])
+            .map((c) => String(c.objectid || "").replace(/[{}]/g, "").toLowerCase())
+            .filter(Boolean)
+    );
+    return { solutionFound: true, solutionId: solRow.solutionid, ids };
+}
+
+export async function getSolutionFlowsCatalog(workspaceRoot, { solutionUniqueName = "", workflowId = "", includeSecondary = false } = {}) {
     try {
-        const flowsRes = await dvFetch(
-            workspaceRoot,
-            "/workflows?$select=workflowid,name,statecode,modifiedon,workflowidunique&$filter=category eq 5&$orderby=modifiedon desc&$top=40"
-        );
+        const catFilter = includeSecondary
+            ? "(category eq 5 or category eq 6 or category eq 0 or category eq 4)"
+            : "category eq 5";
+        const [solMembership, wfRes] = await Promise.all([
+            resolveSolutionFlowIds(workspaceRoot, solutionUniqueName),
+            dvFetch(
+                workspaceRoot,
+                `/workflows?$select=workflowid,workflowidunique,name,category,statecode,ismanaged,modifiedon,description&$filter=${catFilter} and type eq 1&$orderby=modifiedon desc&$top=100`
+            ),
+        ]);
+        if (!wfRes.ok) return { ok: false, error: `HTTP ${wfRes.status}: ${wfRes.text.slice(0, 260)}` };
+        const CAT_LABEL = { 0: "Classic", 4: "BPF", 5: "Cloud", 6: "Desktop" };
+        const flows = (wfRes.json?.value || []).map((f) => {
+            const id = String(f.workflowid || "").toLowerCase();
+            return {
+                workflowId: id,
+                uniqueId: String(f.workflowidunique || f.workflowid || "").toLowerCase(),
+                name: f.name || id,
+                category: f.category,
+                flowKind: CAT_LABEL[f.category] || "Cloud",
+                isSecondary: f.category !== 5,
+                state: f.statecode === 1 ? "Activated" : f.statecode === 2 ? "Suspended" : "Draft",
+                managed: Boolean(f.ismanaged),
+                modifiedOn: f.modifiedon || "",
+                description: f.description || "",
+                inLiveSolution: solMembership.ids.has(id),
+            };
+        });
+
+        let detail = null;
+        if (workflowId && /^[0-9a-f-]{36}$/i.test(String(workflowId).trim())) {
+            const dRes = await dvFetch(
+                workspaceRoot,
+                `/workflows(${workflowId.trim()})?$select=workflowid,workflowidunique,name,category,statecode,ismanaged,modifiedon,description,clientdata`
+            );
+            if (dRes.ok && dRes.json) {
+                const row = dRes.json;
+                const parsed = row.clientdata ? parseFlowDefinitionJson(row.clientdata) : null;
+                detail = {
+                    workflowId: String(row.workflowid || "").toLowerCase(),
+                    name: row.name || "",
+                    category: row.category,
+                    flowKind: row.category === 6 ? "Desktop" : row.category === 5 ? (parsed?.flowKind || "Cloud") : (CAT_LABEL[row.category] || "Classic"),
+                    state: row.statecode === 1 ? "Activated" : row.statecode === 2 ? "Suspended" : "Draft",
+                    managed: Boolean(row.ismanaged),
+                    modifiedOn: row.modifiedon || "",
+                    description: row.description || "",
+                    inLiveSolution: solMembership.ids.has(String(row.workflowid || "").toLowerCase()),
+                    triggers: parsed?.triggers || [],
+                    actions: parsed?.actions || [],
+                    connectionReferences: parsed?.connectionReferences || [],
+                    envVarRefs: parsed?.envVarRefs || [],
+                    hygieneIssues: parsed?.hygieneIssues || [],
+                    hasClientData: Boolean(row.clientdata),
+                };
+            }
+        }
+
+        return {
+            ok: true,
+            solutionUniqueName,
+            solutionFound: solMembership.solutionFound,
+            liveSolutionFlowIds: Array.from(solMembership.ids),
+            flows,
+            detail,
+        };
+    } catch (err) {
+        return { ok: false, error: err.message };
+    }
+}
+
+export async function getCloudFlowRuns(workspaceRoot, { workflowId = "", solutionUniqueName = "" } = {}) {
+    try {
+        const [flowsRes, solMembership] = await Promise.all([
+            dvFetch(
+                workspaceRoot,
+                "/workflows?$select=workflowid,name,statecode,modifiedon,workflowidunique&$filter=category eq 5 and type eq 1&$orderby=modifiedon desc&$top=60"
+            ),
+            solutionUniqueName ? resolveSolutionFlowIds(workspaceRoot, solutionUniqueName) : Promise.resolve({ solutionFound: false, ids: new Set() }),
+        ]);
         if (!flowsRes.ok) return { ok: false, error: `HTTP ${flowsRes.status}: ${flowsRes.text.slice(0, 260)}` };
-        const flows = (flowsRes.json?.value || []).map((f) => ({
-            id: f.workflowid,
-            uniqueId: f.workflowidunique || f.workflowid,
-            name: f.name,
-            state: f.statecode === 1 ? "Activated" : "Draft",
-            modifiedOn: f.modifiedon,
-        }));
-        const picked = (workflowId ? flows.find((f) => f.id === workflowId) : flows[0]) || null;
-        if (!picked) return { ok: true, flows, selectedFlow: null, runs: [], note: "No Cloud Flows found." };
+        let flows = (flowsRes.json?.value || []).map((f) => {
+            const id = String(f.workflowid || "").toLowerCase();
+            return {
+                id,
+                uniqueId: f.workflowidunique || f.workflowid,
+                name: f.name,
+                state: f.statecode === 1 ? "Activated" : "Draft",
+                modifiedOn: f.modifiedon,
+                inSolution: solMembership.ids.has(id),
+            };
+        });
+        const totalEnvFlows = flows.length;
+        if (solutionUniqueName && solMembership.solutionFound) {
+            flows = flows.filter((f) => f.inSolution);
+        }
+        const normWfId = String(workflowId || "").toLowerCase();
+        const picked = (normWfId ? flows.find((f) => f.id === normWfId) : flows[0]) || null;
+        if (!picked) {
+            return {
+                ok: true,
+                flows,
+                totalEnvFlows,
+                solutionUniqueName,
+                solutionFound: solMembership.solutionFound,
+                selectedFlow: null,
+                runs: [],
+                note: solutionUniqueName
+                    ? `No Cloud Flows found in solution '${solutionUniqueName}' (${totalEnvFlows} flow(s) exist environment-wide).`
+                    : "No Cloud Flows found.",
+            };
+        }
 
         // Try Dataverse native flowruns table (available when Dataverse flow run history is enabled)
         const runsRes = await dvFetch(
@@ -787,7 +906,16 @@ export async function getCloudFlowRuns(workspaceRoot, { workflowId = "" } = {}) 
                 errorCode: r.errorcode || "",
                 errorMessage: r.errormessage || "",
             }));
-            return { ok: true, flows, selectedFlow: picked, runs, source: "Dataverse flowruns" };
+            return {
+                ok: true,
+                flows,
+                totalEnvFlows,
+                solutionUniqueName,
+                solutionFound: solMembership.solutionFound,
+                selectedFlow: picked,
+                runs,
+                source: "Dataverse flowruns",
+            };
         }
         // Fallback to `pac power-automate list-flow-runs` & `list-flow-actions` (works even when Dataverse flowruns is disabled!)
         let adminRunsRaw = "";
@@ -815,6 +943,9 @@ export async function getCloudFlowRuns(workspaceRoot, { workflowId = "" } = {}) 
         return {
             ok: true,
             flows,
+            totalEnvFlows,
+            solutionUniqueName,
+            solutionFound: solMembership.solutionFound,
             selectedFlow: picked,
             runs: [],
             adminRunsRaw,

@@ -61,6 +61,7 @@ import {
     executeSqlQuery,
     generateDataverseCode,
     getCloudFlowRuns,
+    getSolutionFlowsCatalog,
     getDataverseTableMetadata,
     getEnvVarsAndConnections,
     getPluginTraceLogs,
@@ -698,9 +699,19 @@ async function createInstanceServer(instanceId, workspaceRoot, session, logFn) {
                 sendJson(res, 200, result);
                 return;
             }
+            if (req.method === "GET" && u.pathname === "/api/pp/flows-catalog") {
+                const result = await getSolutionFlowsCatalog(entry.workspaceRoot, {
+                    solutionUniqueName: u.searchParams.get("solution") || "",
+                    workflowId: u.searchParams.get("workflowId") || "",
+                    includeSecondary: u.searchParams.get("includeSecondary") === "1",
+                });
+                sendJson(res, 200, result);
+                return;
+            }
             if (req.method === "GET" && u.pathname === "/api/pp/flow-runs") {
                 const result = await getCloudFlowRuns(entry.workspaceRoot, {
                     workflowId: u.searchParams.get("workflowId") || "",
+                    solutionUniqueName: u.searchParams.get("solution") || "",
                 });
                 sendJson(res, 200, result);
                 return;

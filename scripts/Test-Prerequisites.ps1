@@ -6,9 +6,14 @@
   UNVERIFIED: the XPPConfig JSON files are an undocumented tooling artifact; their keys may change.
 .PARAMETER Json
   Emit machine-readable JSON (used by the setup-workspace skill).
+.PARAMETER Profile
+  Prerequisite profile: 'All' (default, F&O X++ + Power Platform) or 'PowerPlatformOnly' (skips F&O LocalDB, 16 GB disk, and UDE reference metadata checks).
 #>
 [CmdletBinding()]
-param([switch]$Json)
+param(
+    [switch]$Json,
+    [ValidateSet('All', 'PowerPlatformOnly')][string]$Profile = 'All'
+)
 
 $ErrorActionPreference = 'Continue'
 $results = New-Object System.Collections.Generic.List[object]
@@ -44,6 +49,7 @@ foreach ($t in @(
     @{ N = 'git'; Args = '--version' },
     @{ N = 'rg'; Args = '--version' },
     @{ N = 'gh'; Args = '--version' },
+    @{ N = 'az'; Args = '--version' },
     @{ N = 'pac'; Args = 'help' })) {
     $c = Get-Cmd $t.N
     if ($c) {
@@ -59,16 +65,21 @@ if ($node) {
     Add-Check 'Node 22.18+' ($(if ([version]$nv -ge [version]'22.18.0') { 'Pass' } else { 'Fail' })) "v$nv"
 } else { Add-Check 'Node 22.18+' 'Fail' 'not found' }
 
-# SQL LocalDB (cross-reference database server is (localdb)\.)
-$ldb = Get-Cmd 'sqllocaldb'
-if ($ldb) { Add-Check 'SQL LocalDB' 'Pass' ((& sqllocaldb i 2>&1) -join ', ') } else { Add-Check 'SQL LocalDB' 'Fail' 'sqllocaldb not found' }
+$fnoRequired = ($Profile -eq 'All')
 
-# Disk: 16 GB free needed for the UDE metadata download
+# SQL LocalDB (cross-reference database server is (localdb)\.; F&O X++ only)
+$ldb = Get-Cmd 'sqllocaldb'
+if ($ldb) { Add-Check 'SQL LocalDB' 'Pass' ((& sqllocaldb i 2>&1) -join ', ') }
+elseif (-not $fnoRequired) { Add-Check 'SQL LocalDB' 'Skip' 'not required for PowerPlatformOnly profile' }
+else { Add-Check 'SQL LocalDB' 'Fail' 'sqllocaldb not found' }
+
+# Disk: 16 GB free needed for the UDE metadata download (F&O X++ only)
 $drive = (Get-Item $env:LOCALAPPDATA).PSDrive
 $freeGb = [math]::Round($drive.Free / 1GB, 1)
-Add-Check 'Free disk >= 16 GB' ($(if ($freeGb -ge 16) { 'Pass' } else { 'Fail' })) "$freeGb GB on $($drive.Name):"
+$diskStatus = if ($freeGb -ge 16) { 'Pass' } elseif (-not $fnoRequired) { 'Skip' } else { 'Fail' }
+Add-Check 'Free disk >= 16 GB' $diskStatus "$freeGb GB on $($drive.Name):"
 
-# UDE metadata folders with extracted models
+# UDE metadata folders with extracted models (F&O X++ only)
 $root = Join-Path $env:LOCALAPPDATA 'Microsoft\Dynamics365'
 $metadata = @()
 if (Test-Path $root) {
@@ -79,7 +90,8 @@ if (Test-Path $root) {
     }
 }
 $extracted = @($metadata | Where-Object Extracted)
-Add-Check 'UDE reference metadata' ($(if ($extracted) { 'Pass' } else { 'Fail' })) ($(if ($extracted) { "$($extracted.Count) extracted version(s)" } else { 'run scripts\Get-UdeMetadata.ps1 -DataverseUrl <url>' }))
+$metaStatus = if ($extracted) { 'Pass' } elseif (-not $fnoRequired) { 'Skip' } else { 'Fail' }
+Add-Check 'UDE reference metadata' $metaStatus ($(if ($extracted) { "$($extracted.Count) extracted version(s)" } elseif (-not $fnoRequired) { 'not required for PowerPlatformOnly profile' } else { 'run scripts\Get-UdeMetadata.ps1 -DataverseUrl <url>' }))
 
 # UDE tool configs: only two non-secret keys are read
 $configs = @()

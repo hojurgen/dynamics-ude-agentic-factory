@@ -311,7 +311,8 @@ Every change moves through **explicit human-gated stages** — nothing starts un
 
 - **Branch naming:**
   - Optional evergreen Glossary / Domain ADR update: `adr/<StoryId>` (e.g. `adr/US-0042` — only when durable domain terms or an ADR are added; TDDs live on `[TDD] <StoryId>` GitHub issues)
-  - Release implementation: `release/<ReleaseId>` (e.g. `release/R-2026-01`)
+  - Release implementation: `release/<ReleaseId>` (e.g. `release/R-2026-01` → provisions the parent **Release UDE**)
+  - Parallel isolated **Story UDE** sub-branch: `release/<ReleaseId>/<slug>` (e.g. `release/R-2026-01/US-0010` or `release/R-2026-01/pp-US-0012` for a ~60s `DataverseSandbox`), or opt in on any `feat/*` PR targeting `release/<ReleaseId>` by applying label `provision-ude` / `provision-pp-ude`. Story UDEs copy from the **Base environment**, tear down automatically when their sub-PR merges into `release/<ReleaseId>`, and are cascade-swept when `release/<ReleaseId>` merges into `main`.
 - **Commit discipline:**
   - One logical X++ element or Power Platform component per commit.
   - Reference the `StoryId` (e.g. `feat(xpp): add MYFHoldReason EDT (US-0042)`).

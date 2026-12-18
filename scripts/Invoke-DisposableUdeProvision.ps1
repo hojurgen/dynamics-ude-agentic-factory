@@ -121,12 +121,31 @@ function ConvertTo-DisposableUdeName {
     }
 
     $rawSuffix = $ReleaseBranch.Substring('release/'.Length)
-    $slug = $rawSuffix.ToLowerInvariant()
-    $slug = [System.Text.RegularExpressions.Regex]::Replace($slug, '[^a-z0-9]+', '-')
-    $slug = $slug.Trim('-')
+    $isStoryBranch = $false
+    $parentSlug = ''
+    $storySlug = ''
 
-    if ([string]::IsNullOrWhiteSpace($slug)) {
-        throw "ReleaseBranch '$ReleaseBranch' produced an empty sanitized slug."
+    if ($rawSuffix.Contains('/')) {
+        $slashIdx = $rawSuffix.IndexOf('/')
+        $rawParent = $rawSuffix.Substring(0, $slashIdx)
+        $rawStory = $rawSuffix.Substring($slashIdx + 1)
+
+        $parentSlug = [System.Text.RegularExpressions.Regex]::Replace($rawParent.ToLowerInvariant(), '[^a-z0-9]+', '-').Trim('-')
+        $storySlug = [System.Text.RegularExpressions.Regex]::Replace($rawStory.ToLowerInvariant(), '[^a-z0-9]+', '-').Trim('-')
+        if ([string]::IsNullOrWhiteSpace($parentSlug) -or [string]::IsNullOrWhiteSpace($storySlug)) {
+            throw "ReleaseBranch '$ReleaseBranch' produced an empty sanitized slug."
+        }
+        $isStoryBranch = $true
+        $slug = "$parentSlug-s-$storySlug"
+    } else {
+        $slug = $rawSuffix.ToLowerInvariant()
+        $slug = [System.Text.RegularExpressions.Regex]::Replace($slug, '[^a-z0-9]+', '-')
+        $slug = $slug.Trim('-')
+
+        if ([string]::IsNullOrWhiteSpace($slug)) {
+            throw "ReleaseBranch '$ReleaseBranch' produced an empty sanitized slug."
+        }
+        $parentSlug = $slug
     }
 
     $displayName = "$Prefix$slug"
@@ -151,6 +170,10 @@ function ConvertTo-DisposableUdeName {
         ReleaseBranch = $ReleaseBranch
         Prefix        = $Prefix
         Slug          = $slug
+        IsStoryBranch = $isStoryBranch
+        ParentSlug    = $parentSlug
+        StorySlug     = $storySlug
+        ChildPrefix   = "$Prefix$parentSlug-s-"
         DisplayName   = $displayName
         DomainSlug    = $domainSlug
     }

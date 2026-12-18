@@ -105,8 +105,16 @@ The protected golden unified environment used as the copy source when provisioni
 _Avoid_: Golden box, master env
 
 **Disposable UDE**:
-A short-lived **UDE** provisioned automatically for one **Release** branch (copied from the **Base environment** or built from the main branch) and torn down automatically once the release pull request merges.
+A short-lived **UDE** (or Dataverse Sandbox) provisioned automatically from the **Base environment** and torn down automatically once its branch merges. Includes **Release UDE**s and **Story UDE**s.
 _Avoid_: Ephemeral box, temp env
+
+**Release UDE**:
+The shared integration **Disposable UDE** owned by a **Release** where merged story code is integrated, tested, and packaged before merging to the main branch.
+_Avoid_: Shared dev box, staging UDE
+
+**Story UDE**:
+A short-lived developer **Disposable UDE** branched off a **Release** for isolated work on a single **Story** or task, torn down once its pull request merges into the **Release** (with cascade cleanup when the parent **Release** merges).
+_Avoid_: Personal box, clone of Release UDE
 
 **Reference metadata**:
 The standard (and ISV) F&O metadata downloaded to the developer machine and searched read-only by agents.

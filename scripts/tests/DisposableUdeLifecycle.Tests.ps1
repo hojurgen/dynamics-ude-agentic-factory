@@ -29,11 +29,28 @@ Describe 'Disposable UDE naming and branch sanitization' {
         $first.DomainSlug | Should Be $second.DomainSlug
     }
 
+    It 'sanitizes Story UDE sub-branches with collision-proof -s- boundary' {
+        $story = ConvertTo-DisposableUdeName -ReleaseBranch 'release/R-2026-01/US-0010'
+        $optIn = ConvertTo-DisposableUdeName -ReleaseBranch 'release/R-2026-01/feat/US-0012'
+
+        $story.IsStoryBranch | Should Be $true
+        $story.ParentSlug | Should Be 'r-2026-01'
+        $story.StorySlug | Should Be 'us-0010'
+        $story.DisplayName | Should Be 'ude-rel-r-2026-01-s-us-0010'
+        $story.ChildPrefix | Should Be 'ude-rel-r-2026-01-s-'
+        $story.DomainSlug.Length -le 28 | Should Be $true
+
+        $optIn.IsStoryBranch | Should Be $true
+        $optIn.DisplayName | Should Be 'ude-rel-r-2026-01-s-feat-us-0012'
+        (Get-ExpectedDisposableUdeName -ReleaseBranch 'release/R-2026-01/US-0010') | Should Be 'ude-rel-r-2026-01-s-us-0010'
+    }
+
     It 'rejects non-release branches and invalid prefixes' {
         { ConvertTo-DisposableUdeName -ReleaseBranch 'main' } | Should Throw "start with 'release/'"
         { ConvertTo-DisposableUdeName -ReleaseBranch 'feature/US-0042' } | Should Throw "start with 'release/'"
         { ConvertTo-DisposableUdeName -ReleaseBranch 'release/' } | Should Throw "start with 'release/'"
         { ConvertTo-DisposableUdeName -ReleaseBranch 'release/---' } | Should Throw 'empty sanitized slug'
+        { ConvertTo-DisposableUdeName -ReleaseBranch 'release/R-2026-01/---' } | Should Throw 'empty sanitized slug'
         { ConvertTo-DisposableUdeName -ReleaseBranch 'release/R-2026-01' -Prefix 'BAD_PREFIX_' } | Should Throw 'Invalid Prefix'
     }
 }
@@ -268,6 +285,36 @@ Describe 'Disposable UDE teardown safety guardrails' {
                 -EnvironmentId 'synthetic-main-id'
         } | Should Throw "must start with 'release/'"
     }
+
+    It 'resolves cascade teardown targets for parent Release UDE and child Story UDEs without colliding with sibling releases' {
+        $envs = @(
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01';              EnvironmentId = 'id-parent';  Type = 'Sandbox' },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01-s-us-0010';    EnvironmentId = 'id-story1';  Type = 'Sandbox' },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01-s-pp-us-0012'; EnvironmentId = 'id-story2';  Type = 'Sandbox' },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01-hotfix';       EnvironmentId = 'id-sibling'; Type = 'Sandbox' },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-010';             EnvironmentId = 'id-other';   Type = 'Sandbox' },
+            [pscustomobject]@{ DisplayName = 'base-golden-use';                 EnvironmentId = 'id-base';    Type = 'Sandbox' }
+        )
+
+        $targets = Resolve-CascadeTeardownTargets `
+            -ReleaseBranch 'release/R-2026-01' `
+            -Environments $envs `
+            -ProtectedEnvironmentIds @('id-base')
+
+        $targets.Count | Should Be 3
+        ($targets.DisplayName -join ',') | Should Be 'ude-rel-r-2026-01,ude-rel-r-2026-01-s-us-0010,ude-rel-r-2026-01-s-pp-us-0012'
+        ($targets | Where-Object Role -eq 'ReleaseUde').Count | Should Be 1
+        ($targets | Where-Object Role -eq 'StoryUde').Count | Should Be 2
+
+        { Get-StoryUdeChildPrefix -ReleaseBranch 'release/R-2026-01/US-0010' } | Should Throw 'top-level'
+
+        {
+            Resolve-CascadeTeardownTargets `
+                -ReleaseBranch 'release/R-2026-01' `
+                -Environments @([pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01-s-us-0010'; EnvironmentId = 'id-protected'; Type = 'Sandbox' }) `
+                -ProtectedEnvironmentIds @('id-protected')
+        } | Should Throw 'ProtectedEnvironmentIds'
+    }
 }
 
 Describe 'Disposable UDE scripts end-to-end DryRun execution' {
@@ -308,9 +355,12 @@ Describe 'Disposable UDE scripts end-to-end DryRun execution' {
                 -ReleaseBranch 'release/R-2026.01' `
                 -EnvironmentId 'synthetic-release-ude-id' `
                 -ProtectedEnvironmentIds @('synthetic-base-use-id') `
+                -CascadeChildren `
                 -DryRun
 
             $result.DisplayName | Should Be 'ude-rel-r-2026-01'
+            $result.CascadeChildren | Should Be $true
+            $result.ChildPrefix | Should Be 'ude-rel-r-2026-01-s-'
             $result.GuardrailsPassed | Should Be $true
             $result.Commands[0] | Should Match 'pac admin delete --environment "synthetic-release-ude-id"'
 
@@ -346,7 +396,18 @@ Describe 'Disposable UDE GitHub Actions workflow YAML sanity checks' {
             $raw | Should Match '--githubFederated'
             $raw | Should Match 'vars\.PP_APP_ID'
             $raw | Should Match 'vars\.PP_TENANT_ID'
+        }
 
+        $provRaw = Get-Content -LiteralPath $provisionWorkflow -Raw
+        $provRaw | Should Match 'provision-ude'
+        $provRaw | Should Match 'provision-pp-ude'
+        $provRaw | Should Match 'types:\s*\[labeled\]'
+
+        $tearRaw = Get-Content -LiteralPath $teardownWorkflow -Raw
+        $tearRaw | Should Match 'CascadeChildren'
+        $tearRaw | Should Match 'provision-ude'
+
+        foreach ($wfPath in @($provisionWorkflow, $teardownWorkflow)) {
             if (Get-Command 'python' -ErrorAction SilentlyContinue) {
                 $pyCheck = @'
 import sys, yaml

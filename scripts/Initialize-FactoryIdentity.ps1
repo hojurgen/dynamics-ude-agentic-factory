@@ -185,9 +185,11 @@ if ($SyncGitHubLabels) {
         @{ Name = 'tdd-request';    Color = '1D76DB'; Desc = 'Approved Spec ready for Technical Design Document authoring' },
         @{ Name = 'tdd-in-review';  Color = 'FBCA04'; Desc = 'Technical Design Document posted on issue and awaiting review' },
         @{ Name = 'tdd-approved';   Color = '5319E7'; Desc = 'Approved Technical Design Document ready to bundle into a Release' },
-        @{ Name = 'config-only';    Color = '006B75'; Desc = 'Standard-fit configuration change (zero custom code)' },
-        @{ Name = 'release';        Color = 'D93F0B'; Desc = 'Release tracker bundling approved TDDs and Config changes' },
-        @{ Name = 'teardown-ude';   Color = 'B60205'; Desc = 'Trigger guarded teardown of the Release Disposable UDE' }
+        @{ Name = 'config-only';      Color = '006B75'; Desc = 'Standard-fit configuration change (zero custom code)' },
+        @{ Name = 'release';          Color = 'D93F0B'; Desc = 'Release tracker bundling approved TDDs and Config changes' },
+        @{ Name = 'provision-ude';    Color = '0052CC'; Desc = 'Opt in to provisioning an isolated Story UDE for a PR targeting release/*' },
+        @{ Name = 'provision-pp-ude'; Color = '0E8A16'; Desc = 'Opt in to provisioning a fast DataverseSandbox Story UDE for a Power Platform PR targeting release/*' },
+        @{ Name = 'teardown-ude';     Color = 'B60205'; Desc = 'Trigger guarded teardown of a Disposable UDE (Release UDE or Story UDE)' }
     )
     Push-Location $root
     try {

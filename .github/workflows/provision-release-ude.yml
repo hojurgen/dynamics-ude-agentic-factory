@@ -2,10 +2,12 @@ name: Provision disposable release UDE
 
 on:
   create:
+  pull_request:
+    types: [labeled]
   workflow_dispatch:
     inputs:
       release_branch:
-        description: 'Release branch name (must start with release/)'
+        description: 'Release or Story UDE branch name (must start with release/, e.g. release/R-2026-01 or release/R-2026-01/US-0010)'
         required: true
         type: string
       environment_profile:
@@ -53,7 +55,11 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'create' &&
        github.event.ref_type == 'branch' &&
-       startsWith(github.event.ref, 'release/'))
+       startsWith(github.event.ref, 'release/')) ||
+      (github.event_name == 'pull_request' &&
+       startsWith(github.event.pull_request.base.ref, 'release/') &&
+       (github.event.label.name == 'provision-ude' ||
+        github.event.label.name == 'provision-pp-ude'))
     runs-on: ubuntu-latest
     environment: power-platform-ude
     steps:
@@ -63,6 +69,10 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           CREATED_REF: ${{ github.event.ref }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          LABEL_NAME: ${{ github.event.label.name }}
           INPUT_RELEASE_BRANCH: ${{ inputs.release_branch }}
           INPUT_ENVIRONMENT_PROFILE: ${{ inputs.environment_profile }}
           INPUT_BASE_ENVIRONMENT_ID: ${{ inputs.base_environment_id }}
@@ -82,9 +92,14 @@ jobs:
             BASE_ENV_ID="${INPUT_BASE_ENVIRONMENT_ID:-$VAR_BASE_ENVIRONMENT_ID}"
             DRY_RUN="${INPUT_DRY_RUN:-true}"
             ENABLE_BG_OPS="${INPUT_ENABLE_BG_OPS:-false}"
-          else
-            BRANCH="$CREATED_REF"
-            if [[ "$BRANCH" == release/pp-* ]]; then
+            TARGET_PR=""
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            if [[ "$PR_HEAD_REF" == release/* ]]; then
+              BRANCH="$PR_HEAD_REF"
+            else
+              BRANCH="${PR_BASE_REF}/${PR_HEAD_REF}"
+            fi
+            if [ "$LABEL_NAME" = "provision-pp-ude" ] || [[ "$BRANCH" == release/pp-* ]] || [[ "$BRANCH" == release/*/pp-* ]]; then
               ENV_PROFILE="DataverseSandbox"
             else
               ENV_PROFILE="${VAR_ENVIRONMENT_PROFILE:-}"
@@ -93,6 +108,19 @@ jobs:
             BASE_ENV_ID="$VAR_BASE_ENVIRONMENT_ID"
             DRY_RUN="false"
             ENABLE_BG_OPS="false"
+            TARGET_PR="$PR_NUMBER"
+          else
+            BRANCH="$CREATED_REF"
+            if [[ "$BRANCH" == release/pp-* ]] || [[ "$BRANCH" == release/*/pp-* ]]; then
+              ENV_PROFILE="DataverseSandbox"
+            else
+              ENV_PROFILE="${VAR_ENVIRONMENT_PROFILE:-}"
+            fi
+            SRC_DATA_PROFILE="${VAR_SOURCE_DATA_PROFILE:-SyntheticGolden}"
+            BASE_ENV_ID="$VAR_BASE_ENVIRONMENT_ID"
+            DRY_RUN="false"
+            ENABLE_BG_OPS="false"
+            TARGET_PR=""
           fi
 
           if [[ "$BRANCH" != release/* ]]; then
@@ -112,6 +140,7 @@ jobs:
             echo "base_environment_id=$BASE_ENV_ID"
             echo "dry_run=$DRY_RUN"
             echo "enable_background_ops=$ENABLE_BG_OPS"
+            echo "pr_number=$TARGET_PR"
             echo "configured=$CONFIGURED"
           } >> "$GITHUB_OUTPUT"
 
@@ -221,6 +250,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           RELEASE_BRANCH: ${{ steps.config.outputs.release_branch }}
+          PR_NUMBER_FROM_EVENT: ${{ steps.config.outputs.pr_number }}
           DRY_RUN: ${{ steps.config.outputs.dry_run }}
           UDE_ENVIRONMENT_NAME: ${{ steps.provision.outputs.UDE_ENVIRONMENT_NAME }}
           UDE_ENVIRONMENT_ID: ${{ steps.provision.outputs.UDE_ENVIRONMENT_ID }}
@@ -235,12 +265,19 @@ jobs:
             STATUS_LABEL="Dry Run (no Power Platform changes)"
           fi
 
+          UDE_ROLE="Release UDE"
+          RELEASE_SLUG="${RELEASE_BRANCH#release/}"
+          if [[ "$RELEASE_SLUG" == */* ]]; then
+            UDE_ROLE="Story UDE"
+          fi
+          PARENT_RELEASE_ID="${RELEASE_SLUG%%/*}"
+
           SUMMARY=$(cat <<EOF
-          ### Disposable Release UDE — ${STATUS_LABEL}
+          ### Disposable ${UDE_ROLE} — ${STATUS_LABEL}
 
           | Field | Value |
           | --- | --- |
-          | Release branch | \`${RELEASE_BRANCH}\` |
+          | Branch key | \`${RELEASE_BRANCH}\` |
           | Environment profile | \`${UDE_ENVIRONMENT_PROFILE}\` |
           | Mode | \`${UDE_PROVISION_MODE}\` |
           | Base selection tier | \`${UDE_BASE_SELECTION_TIER}\` |
@@ -253,13 +290,17 @@ jobs:
 
           printf '%s\n' "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
 
-          RELEASE_SLUG="${RELEASE_BRANCH#release/}"
-          PR_NUMBER=$(gh pr list --state open --head "$RELEASE_BRANCH" --json number --jq '.[0].number // empty' || true)
+          PR_NUMBER="$PR_NUMBER_FROM_EVENT"
+          if [ -z "$PR_NUMBER" ]; then
+            PR_NUMBER=$(gh pr list --state open --head "$RELEASE_BRANCH" --json number --jq '.[0].number // empty' || true)
+          fi
           if [ -n "$PR_NUMBER" ]; then
             gh pr comment "$PR_NUMBER" --body "$SUMMARY" || true
           fi
 
-          ISSUE_NUMBER=$(gh issue list --state open --search "[RELEASE] in:title ${RELEASE_SLUG}" --json number,title --jq 'map(select(.title | startswith("[RELEASE]"))) | .[0].number // empty' || true)
-          if [ -n "$ISSUE_NUMBER" ]; then
-            gh issue comment "$ISSUE_NUMBER" --body "$SUMMARY" || true
+          if [ "$UDE_ROLE" = "Release UDE" ]; then
+            ISSUE_NUMBER=$(gh issue list --state open --search "[RELEASE] in:title ${PARENT_RELEASE_ID}" --json number,title --jq 'map(select(.title | startswith("[RELEASE]"))) | .[0].number // empty' || true)
+            if [ -n "$ISSUE_NUMBER" ]; then
+              gh issue comment "$ISSUE_NUMBER" --body "$SUMMARY" || true
+            fi
           fi

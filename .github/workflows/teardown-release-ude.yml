@@ -6,9 +6,14 @@ on:
   workflow_dispatch:
     inputs:
       release_branch:
-        description: 'Release branch name (must start with release/)'
+        description: 'Release or Story UDE branch name (must start with release/)'
         required: true
         type: string
+      cascade_children:
+        description: 'Also sweep any still-alive child Story UDEs (valid only for top-level release/<ReleaseId>)'
+        required: false
+        type: boolean
+        default: false
       dry_run:
         description: 'Validate guardrails and print planned delete without calling Power Platform'
         required: false
@@ -26,9 +31,13 @@ jobs:
     if: >
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' &&
-       startsWith(github.event.pull_request.head.ref, 'release/') &&
        (github.event.pull_request.merged == true ||
-        contains(github.event.pull_request.labels.*.name, 'teardown-ude')))
+        contains(github.event.pull_request.labels.*.name, 'teardown-ude')) &&
+       (startsWith(github.event.pull_request.head.ref, 'release/') ||
+        (startsWith(github.event.pull_request.base.ref, 'release/') &&
+         (contains(github.event.pull_request.labels.*.name, 'provision-ude') ||
+          contains(github.event.pull_request.labels.*.name, 'provision-pp-ude') ||
+          contains(github.event.pull_request.labels.*.name, 'teardown-ude')))))
     runs-on: ubuntu-latest
     environment: power-platform-ude
     steps:
@@ -38,17 +47,31 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           INPUT_RELEASE_BRANCH: ${{ inputs.release_branch }}
+          INPUT_CASCADE_CHILDREN: ${{ inputs.cascade_children }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           PP_APP_ID: ${{ vars.PP_APP_ID }}
           PP_TENANT_ID: ${{ vars.PP_TENANT_ID }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             BRANCH="$INPUT_RELEASE_BRANCH"
+            CASCADE="${INPUT_CASCADE_CHILDREN:-false}"
             DRY_RUN="${INPUT_DRY_RUN:-true}"
           else
-            BRANCH="$PR_HEAD_REF"
+            if [[ "$PR_HEAD_REF" == release/* ]]; then
+              BRANCH="$PR_HEAD_REF"
+            else
+              BRANCH="${PR_BASE_REF}/${PR_HEAD_REF}"
+            fi
+            # Cascade-sweep any orphaned child Story UDEs only when a top-level Release PR merges/closes against main
+            BRANCH_SUFFIX="${BRANCH#release/}"
+            if [ "$PR_BASE_REF" = "main" ] && [[ "$BRANCH_SUFFIX" != */* ]]; then
+              CASCADE="true"
+            else
+              CASCADE="false"
+            fi
             DRY_RUN="false"
           fi
 
@@ -64,6 +87,7 @@ jobs:
 
           {
             echo "release_branch=$BRANCH"
+            echo "cascade_children=$CASCADE"
             echo "dry_run=$DRY_RUN"
             echo "pr_number=$PR_NUMBER"
             echo "configured=$CONFIGURED"
@@ -106,6 +130,7 @@ jobs:
         shell: pwsh
         env:
           RELEASE_BRANCH: ${{ steps.config.outputs.release_branch }}
+          CASCADE_CHILDREN: ${{ steps.config.outputs.cascade_children }}
           DRY_RUN: ${{ steps.config.outputs.dry_run }}
           PP_UDE_PREFIX: ${{ vars.PP_UDE_PREFIX }}
           BASE_ENVIRONMENT_ID: ${{ vars.BASE_ENVIRONMENT_ID }}
@@ -118,6 +143,9 @@ jobs:
           }
           if (-not [string]::IsNullOrWhiteSpace($env:BASE_ENVIRONMENT_ID)) {
             $params['ProtectedEnvironmentIds'] = @($env:BASE_ENVIRONMENT_ID)
+          }
+          if ($env:CASCADE_CHILDREN -eq 'true') {
+            $params['CascadeChildren'] = $true
           }
           if ($env:DRY_RUN -eq 'true') {
             $params['DryRun'] = $true
@@ -136,16 +164,19 @@ jobs:
           UDE_ENVIRONMENT_NAME: ${{ steps.teardown.outputs.UDE_ENVIRONMENT_NAME }}
           UDE_ENVIRONMENT_ID: ${{ steps.teardown.outputs.UDE_ENVIRONMENT_ID }}
           UDE_TEARDOWN_STATUS: ${{ steps.teardown.outputs.UDE_TEARDOWN_STATUS }}
+          UDE_CASCADE_DELETED_COUNT: ${{ steps.teardown.outputs.UDE_CASCADE_DELETED_COUNT }}
+          UDE_CASCADE_DELETED_NAMES: ${{ steps.teardown.outputs.UDE_CASCADE_DELETED_NAMES }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           SUMMARY=$(cat <<EOF
-          ### Disposable Release UDE Teardown — \`${UDE_TEARDOWN_STATUS}\`
+          ### Disposable UDE Teardown — \`${UDE_TEARDOWN_STATUS}\`
 
           | Field | Value |
           | --- | --- |
-          | Release branch | \`${RELEASE_BRANCH}\` |
+          | Branch key | \`${RELEASE_BRANCH}\` |
           | Environment name | \`${UDE_ENVIRONMENT_NAME}\` |
           | Environment ID | \`${UDE_ENVIRONMENT_ID:-_(none)_}\` |
+          | Cascaded Story UDEs | \`${UDE_CASCADE_DELETED_COUNT:-0}\` ${UDE_CASCADE_DELETED_NAMES:+(${UDE_CASCADE_DELETED_NAMES})} |
           | Status | \`${UDE_TEARDOWN_STATUS}\` |
           | Workflow run | [View run](${RUN_URL}) |
           EOF
@@ -187,6 +218,10 @@ jobs:
         run: |
           set -euo pipefail
           RELEASE_ID="${PR_HEAD_REF#release/}"
+          if [[ "$RELEASE_ID" == */* ]]; then
+            echo "::notice::Skipping release tag creation for nested Story sub-branch '${PR_HEAD_REF}'."
+            exit 0
+          fi
           TAG_NAME="rel/${RELEASE_ID}"
 
           git config user.name "github-actions[bot]"

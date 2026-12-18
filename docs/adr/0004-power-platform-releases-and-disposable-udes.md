@@ -31,3 +31,21 @@ The software factory expands from Dynamics 365 Finance & Operations (F&O) X++ ex
 - **Local developer execution boundary preserved**: X++ builds (`xppc`/`xppbp`), SysTest, DB sync, and Playwright regression runs (`npm run test:cloud`) remain developer-triggered locally in VS Code — no unattended X++ or Playwright CI.
 - **Four-server MCP allowlist**: `microsoft-learn`, `github`, and `copilot-studio` stay configured in `.mcp.json` and `.vscode/mcp.json`, while the official Microsoft `dataverse` MCP server is registered locally per UDE via `dv-connect`.
 - **Hard deletion safety**: prefix enforcement (`ude-rel-*`) combined with an explicit `BASE_ENVIRONMENT_ID` guard prevents lifecycle automation from ever deleting the Base environment or unrelated environments.
+
+## Amendment: Per-Sub-Branch Story UDEs & Cascade Teardown
+
+To let multiple developers work in parallel on isolated environments within the same **Release** without colliding in Dataverse solutions or X++ models, we extend the single-UDE-per-Release model with two **Disposable UDE** roles: **Release UDE** (shared integration environment for `release/<ReleaseId>`) and **Story UDE** (short-lived developer environment branched off a Release).
+
+1. **Hybrid trigger (`provision-release-ude.yml`):**
+   - Creating a nested branch `release/<ReleaseId>/<slug>` automatically provisions a **Story UDE**.
+   - Any other sub-PR targeting `release/<ReleaseId>` (such as `feat/<StoryId>` or a Copilot Cloud Agent draft PR) shares the parent **Release UDE** by default, and can opt into an isolated **Story UDE** on demand by applying label `provision-ude` (full profile) or `provision-pp-ude` (~60s `DataverseSandbox`).
+   - Naming a sub-branch `release/<ReleaseId>/pp-<slug>` likewise fast-paths to `DataverseSandbox` even inside a cross-platform `FnoUde` Release.
+2. **Collision-proof naming (`-s-` child boundary):**
+   - Top-level `release/<ReleaseId>` maps to `<prefix><release-slug>`, while any Story sub-branch `release/<ReleaseId>/<story>` (or labeled PR synthesized as `release/<ReleaseId>/<head-ref>`) maps to `<prefix><release-slug>-s-<story-slug>`.
+   - The explicit `-s-` separator guarantees cascade sweeps for `release/R-2026-01` match only `<prefix>r-2026-01-s-*` and never collide with sibling releases like `release/R-2026-01-hotfix`.
+3. **Copy source grounded in Microsoft Learn's copy matrix:**
+   - Because Microsoft Learn's [copy scenarios matrix](https://learn.microsoft.com/en-us/power-platform/admin/unified-experience/tutorial-copy-lifecycle-services-environment-unified-environment#different-copy-or-restore-scenarios) supports **Unified sandbox environment (USE) → UDE** (and not copying from a UDE), every **Story UDE** provisions from the protected **Base environment** (using the same 3-tier `CopyFromBase` / `CreateAndDeployMain` selection), never by cloning the parent **Release UDE**.
+4. **Immediate sub-PR teardown + Release-merge cascade sweep (`teardown-release-ude.yml`):**
+   - When a Story PR merges into `release/<ReleaseId>` (or closes with `teardown-ude`), its **Story UDE** is torn down immediately to reclaim tenant capacity ([Learn: capacity-based model](https://learn.microsoft.com/power-platform/admin/unified-experience/finance-operations-apps-overview#transition-from-an-environment-slot-purchasing-model-to-a-capacity-based-model)), while the parent **Release UDE** stays alive.
+   - When the parent `release/<ReleaseId>` PR merges into `main`, teardown runs with `-CascadeChildren` to delete the **Release UDE** and sweep any orphaned `<prefix><release-slug>-s-*` **Story UDE**s (every candidate still passes `Assert-SafeToDeleteUde`).
+   - Annotated `rel/<ReleaseId>` tags and GitHub Releases remain strictly restricted to top-level `release/<ReleaseId>` → `main` merges, and deploying merged code onto the **Release UDE** remains human-triggered.

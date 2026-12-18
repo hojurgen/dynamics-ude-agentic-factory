@@ -108,6 +108,22 @@ function stripCdata(raw) {
     return m ? m[1] : decodeXml(raw);
 }
 
+async function readFactoryConfigPaths(workspaceRoot) {
+    const out = { customMetadataPath: "", solutionsRoot: "" };
+    const cfgPath = path.join(workspaceRoot, "factory.config.yaml");
+    if (!existsSync(cfgPath)) return out;
+    try {
+        const raw = await readFile(cfgPath, "utf8");
+        const mXpp = raw.match(/^\s*custom_metadata_path:\s*['"]?([^'"#\r\n]+?)['"]?\s*(?:#.*)?$/m);
+        if (mXpp?.[1]?.trim()) out.customMetadataPath = mXpp[1].trim();
+        const mPp = raw.match(/^\s*solutions_root:\s*['"]?([^'"#\r\n]+?)['"]?\s*(?:#.*)?$/m);
+        if (mPp?.[1]?.trim()) out.solutionsRoot = mPp[1].trim();
+    } catch {
+        // fallback to defaults
+    }
+    return out;
+}
+
 export async function loadWorkspaceEnv(workspaceRoot) {
     const result = {
         D365_CUSTOM_METADATA: process.env.D365_CUSTOM_METADATA || "",
@@ -141,7 +157,13 @@ export async function loadWorkspaceEnv(workspaceRoot) {
         }
     }
     if (!result.D365_CUSTOM_METADATA) {
-        const candidate = path.join(workspaceRoot, "src", "xpp", "Metadata");
+        const cfgPaths = await readFactoryConfigPaths(workspaceRoot);
+        const cfgCand = cfgPaths.customMetadataPath
+            ? path.resolve(workspaceRoot, cfgPaths.customMetadataPath)
+            : "";
+        const candidate = (cfgCand && existsSync(cfgCand))
+            ? cfgCand
+            : path.join(workspaceRoot, "src", "xpp", "Metadata");
         if (existsSync(candidate)) {
             result.D365_CUSTOM_METADATA = candidate;
         }
@@ -762,7 +784,10 @@ export function parseFlowDefinitionJson(rawJsonOrObj) {
 }
 
 export async function scanPowerPlatformSolutions(workspaceRoot) {
-    const solRoot = path.join(workspaceRoot, "src", "power-platform", "solutions");
+    const cfgPaths = await readFactoryConfigPaths(workspaceRoot);
+    const solRoot = cfgPaths.solutionsRoot
+        ? path.resolve(workspaceRoot, cfgPaths.solutionsRoot)
+        : path.join(workspaceRoot, "src", "power-platform", "solutions");
     const solutions = [];
     if (!existsSync(solRoot)) {
         return { solutions };
@@ -770,7 +795,10 @@ export async function scanPowerPlatformSolutions(workspaceRoot) {
     const entries = await readdir(solRoot, { withFileTypes: true });
     for (const entry of entries) {
         if (!entry.isDirectory()) continue;
-        const srcDir = path.join(solRoot, entry.name, "src");
+        // Support both canonical <Sol>/src/Other/Solution.xml and brownfield <Sol>/Other/Solution.xml
+        const srcSub = path.join(solRoot, entry.name, "src");
+        const directSub = path.join(solRoot, entry.name);
+        const srcDir = existsSync(path.join(srcSub, "Other", "Solution.xml")) ? srcSub : directSub;
         const solXmlPath = path.join(srcDir, "Other", "Solution.xml");
         if (!existsSync(solXmlPath)) continue;
 
@@ -1510,7 +1538,7 @@ function parseTableRows(text) {
     const rows = [];
     const lines = text.split(/\r?\n/);
     for (const line of lines) {
-        // Matches: LabelC StdFactory 0 0 0 Pass  OR  HygieneScan StdFactoryCore 0 Pass ...
+        // Matches: LabelC MyFactory 0 0 0 Pass  OR  HygieneScan MyFactoryCore 0 Pass ...
         const xppMatch = line.match(/^(LabelC|xppc|xppbp)\s+(\S+)\s+(-?\d+)\s+(\d+)\s+(\d+)\s+(Pass|Fail)\s*$/);
         if (xppMatch) {
             rows.push({

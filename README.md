@@ -16,6 +16,19 @@ A human-gated agentic software factory for **Dynamics 365 Finance & Operations (
 
 > **GitHub Actions Policy:** Strictly limited to Disposable UDE lifecycle (`provision-release-ude.yml`, `teardown-release-ude.yml`), Copilot cloud-agent sandbox setup (`copilot-setup-steps.yml`), and issue labeling (`label-tdd-request.yml`) — never CI X++ builds or automatic Playwright runs on push/PR.
 
+## Customize for Your Team (`/configure-factory` — Greenfield or Brownfield)
+
+This repository is a starting place — run **`/configure-factory`** in VS Code Copilot Chat once per repository to adapt it interactively (with a mandatory preview before any edits):
+
+- **Greenfield (fresh template clone):** Renames placeholders (`MyFactory` / `myf` / `ude-rel-`), scaffolds extension-only X++ custom + SysTest models, sets `factory.config.yaml`, and bootstraps the 9 canonical GitHub labels.
+- **Brownfield (existing F&O / Power Platform repo):** Runs read-only `scripts\Get-FactoryRepoInventory.ps1` to discover your existing X++ `Metadata/` models, `.rnrproj`/`.sln` files, and unpacked Dataverse solutions, then adapts `factory.config.yaml`, `.erp/xpp.json`, scripts, and **Dynamics UDE Studio** to your existing folder paths **without moving or rewriting your code**.
+- **Target stack & modules:** Choose `both` (F&O + Power Platform), `power-platform` only, or `fno` only, and toggle Copilot Studio `Story Intake`, Azure Playwright Workspaces, and GitHub Cloud Coding Agents on or off.
+- **Selectable branching & environment strategies:**
+  - **`release-branches` *(default)*:** `main` + `release/<ReleaseId>` **Release UDE**s + optional **Story UDE**s (`release/<ReleaseId>/<slug>` or `provision-ude` / `provision-pp-ude` PR labels) with cascade teardown on merge to `main`.
+  - **`trunk-based`:** Short-lived `feat/*` / `fix/*` PRs directly into `main` with opt-in `provision-ude` / `provision-pp-ude` PR labels and tags directly on `main`.
+  - **`gitflow`:** `main` + long-lived `develop` integration branch + `feat/*` → `develop` + `release/*` → `main` (Disposable UDEs on `release/*` + opt-in Story UDEs).
+  - **`shared-dev`:** Keep existing persistent Dev/UAT/Prod sandboxes and disable automated disposable UDE workflows while adopting agents, skills, Dynamics UDE Studio, and quality gates immediately.
+
 ## Prerequisites & Start Here
 
 See **[docs/GETTING-STARTED.md](docs/GETTING-STARTED.md)** for the full prerequisites checklist (local tools, licenses, cloud environments, and optional automation) and step-by-step setup guide.
@@ -23,12 +36,9 @@ See **[docs/GETTING-STARTED.md](docs/GETTING-STARTED.md)** for the full prerequi
 - **All developers (Power Platform / CE & Full Stack):** VS Code `1.101+` + GitHub Copilot Chat, Git, PowerShell 7 (`pwsh`), Node.js `22.18+`, `gh`, `az`, `pac` (.NET SDK), `rg`, and a Dataverse Sandbox / Developer environment or Sandbox UDE.
 - **Additional for F&O X++:** Windows 10/11 (64-bit), SQL Server Express LocalDB (`MSSQLLocalDB`), ≥ 16 GB free disk space, and a **Sandbox-type UDE** (`--enable-dev-tools`; Trial does not work). *(No third-party VS Code X++ extension or Visual Studio required for daily extensions.)*
 
-1. Customize the template identity & bootstrap the 7 GitHub workflow labels:
-   ```powershell
-   pwsh -NoProfile -File scripts\Initialize-FactoryIdentity.ps1 -FactoryName <YourFactory> -Prefix <pfx> -DisposablePrefix <pfx>-rel- -SyncGitHubLabels
-   ```
-2. Check local prerequisites (`pwsh scripts\Test-Prerequisites.ps1`, or `-Profile PowerPlatformOnly` for Power Platform-only machines), or run **`/setup-workspace`** in Copilot Chat.
-3. Install the official upstream Microsoft Copilot plugins ([`microsoft/power-platform-skills`](https://github.com/microsoft/power-platform-skills) with `--include-dataverse` for [`microsoft/Dataverse-skills`](https://github.com/microsoft/Dataverse-skills), plus optional [`microsoft/work-iq`](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/quickstart/github-copilot-cli)) and follow [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md), [docs/runbook.md](docs/runbook.md), and [docs/mcp-catalog.md](docs/mcp-catalog.md).
+1. **Once per repository:** Run **`/configure-factory`** in Copilot Chat (handles both Greenfield identity/label setup and Brownfield non-destructive adoption + branching strategy).
+2. **Once per developer machine:** Run **`/setup-workspace`** in Copilot Chat (or `pwsh scripts\Test-Prerequisites.ps1`, passing `-Profile PowerPlatformOnly` for Power Platform-only machines).
+3. Install the upstream official Microsoft Copilot plugins ([`microsoft/power-platform-skills`](https://github.com/microsoft/power-platform-skills) with `--include-dataverse` for [`microsoft/Dataverse-skills`](https://github.com/microsoft/Dataverse-skills), plus optional [`microsoft/work-iq`](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/quickstart/github-copilot-cli) for Teams/Mail TDD context) and follow [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md), [docs/runbook.md](docs/runbook.md), and [docs/mcp-catalog.md](docs/mcp-catalog.md).
 4. Open **Dynamics UDE Studio** right in VS Code's Agents window (*"Open Dynamics UDE Studio"*).
 5. Remaining open items are tracked in [docs/open-questions.md](docs/open-questions.md).
 

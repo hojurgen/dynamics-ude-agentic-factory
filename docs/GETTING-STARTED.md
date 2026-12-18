@@ -79,9 +79,23 @@ Only official Microsoft / GitHub MCP servers are permitted (see [docs/mcp-catalo
 
 ---
 
-## Part 2 — Customize This Template for Your Organization (5 Minutes)
+## Part 2 — Customize This Template for Your Organization (Greenfield or Brownfield — 5 Minutes)
 
-Before writing your first story or deploying to your tenant, replace the neutral placeholder names (`MyFactory`, `MyFactoryCore`, `myf`, `MYF`, `ude-rel-`) with your own identifiers:
+### Recommended: Run `/configure-factory` in VS Code Copilot Chat
+
+Run **`/configure-factory`** once per repository (re-runnable anytime your team changes strategy). It runs the read-only `scripts\Get-FactoryRepoInventory.ps1` scanner first and walks you through:
+
+1. **Greenfield vs. Brownfield detection:**
+   - **Greenfield:** Renames `MyFactory` / `MyFactoryCore` / `myf` / `ude-rel-` placeholders, scaffolds X++ models, and bootstraps all 9 GitHub workflow labels.
+   - **Brownfield (non-destructive):** Discovers your existing X++ `Metadata/` models, `.rnrproj`/`.sln` files, and unpacked Dataverse solutions (supporting both `<Sol>/src/Other/Solution.xml` and `<Sol>/Other/Solution.xml`) and points `factory.config.yaml`, `.erp/xpp.json`, scripts, and **Dynamics UDE Studio** directly at your existing folders without moving or rewriting code.
+2. **Branching & environment strategy preset:**
+   - `release-branches` *(default)* — `main` + `release/<ReleaseId>` **Release UDE**s + optional **Story UDE**s (`release/<ReleaseId>/<slug>` or `provision-ude` / `provision-pp-ude` PR labels) + cascade teardown.
+   - `trunk-based` — short-lived `feat/*` / `fix/*` PRs into `main` with opt-in `provision-ude` / `provision-pp-ude` PR labels.
+   - `gitflow` — `main` + `develop` integration branch + `feat/*` → `develop` + `release/*` → `main`.
+   - `shared-dev` — keep existing long-lived Dev/UAT/Prod sandboxes and disable automated disposable UDE workflows.
+3. **Target stack & optional modules:** `both` | `power-platform` | `fno`, Disposable UDE & Story UDE policies, Copilot Studio `Story Intake`, Azure Playwright Workspaces, GitHub Cloud Coding Agents, and `.github/CODEOWNERS`.
+
+### Manual CLI Alternative (Greenfield Quick Start)
 
 1. **Create your repository** from this template (click **Use this template** on GitHub, or via `gh`) and clone it locally:
 
@@ -91,7 +105,7 @@ Before writing your first story or deploying to your tenant, replace the neutral
    cd <your-repo>
    ```
 
-2. **Run the one-command identity & GitHub label bootstrapper** (renames `MyFactoryCore`, updates tokens across `factory.config.yaml` and solution/test files, scaffolds your extension-only X++ custom + SysTest model descriptors and `.erp/xpp.json`, and creates all 7 canonical GitHub workflow labels via `gh label create --force`):
+2. **Run the one-command identity & GitHub label bootstrapper** (renames `MyFactoryCore`, updates tokens across `factory.config.yaml` and solution/test files, scaffolds your extension-only X++ custom + SysTest model descriptors and `.erp/xpp.json`, and creates all 9 canonical GitHub workflow labels via `gh label create --force`):
 
    ```powershell
    pwsh -NoProfile -File scripts\Initialize-FactoryIdentity.ps1 `

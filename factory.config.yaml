@@ -1,5 +1,20 @@
 # Non-secret factory settings. Machine-specific values live in .env.local.
+# Run `/configure-factory` in VS Code Copilot Chat to customize interactively (Greenfield or Brownfield).
 version: 1
+
+mode: greenfield               # greenfield | brownfield (set by /configure-factory)
+target_stack: both             # both | power-platform | fno
+
+branching:
+  strategy: release-branches   # release-branches | trunk-based | gitflow | shared-dev
+  main_branch: main
+  integration_branch: ""       # e.g. develop (used by gitflow)
+  feature_prefix: feat/
+
+modules:
+  intake_agent: true           # Copilot Studio GitHub-native Story Intake agent
+  playwright_workspaces: true  # Azure App Testing Playwright Workspaces regression tests
+  cloud_coding_agents: true    # GitHub Copilot Cloud Agent sessions (copilot-setup-steps.yml)
 
 environment:
   type: UDE
@@ -43,12 +58,14 @@ power_platform:
   solution: MyFactoryCore
   solutions:                   # optional ordered multi-solution deployment list (used by -AllSolutions & Unified Package)
     - MyFactoryCore
+  solutions_root: src/power-platform/solutions  # override in brownfield repos with custom solution folders
   solution_path: src/power-platform/solutions/MyFactoryCore
   upstream_plugins:
     - microsoft/power-platform-skills
     - microsoft/Dataverse-skills
 
 xpp:
+  custom_metadata_path: src/xpp/Metadata  # override in brownfield repos with existing Metadata/ folder
   multi_model_dag: true        # scripts/Invoke-XppBuildValidate.ps1 -AllModels builds custom models in topological ModuleReferences order
 
 disposable_ude:
@@ -56,6 +73,7 @@ disposable_ude:
   default_profile: FnoUde      # FnoUde (F&O / Both) | DataverseSandbox (PP-only / no F&O) | PowerPlatformDeveloper (solo opt-in)
   default_mode: copy-from-base # 3-tier base selection: explicit override -> workload base -> deploy-main
   source_data_profile: SyntheticGolden # SyntheticGolden (FullCopy) | ProdLike (MinimalCopy truncating PII tables)
+  story_ude_policy: hybrid     # hybrid | naming-only | label-only | disabled
   copy_type: FullCopy
   transactionless: true
   background_operations: Disabled

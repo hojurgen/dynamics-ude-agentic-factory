@@ -16,12 +16,21 @@ A human-gated agentic software factory for **Dynamics 365 Finance & Operations (
 
 > **GitHub Actions Policy:** Strictly limited to Disposable UDE lifecycle (`provision-release-ude.yml`, `teardown-release-ude.yml`), Copilot cloud-agent sandbox setup (`copilot-setup-steps.yml`), and issue labeling (`label-tdd-request.yml`) — never CI X++ builds or automatic Playwright runs on push/PR.
 
-## Start here
+## Prerequisites & Start Here
 
-1. Run `pwsh scripts\Test-Prerequisites.ps1`, or invoke `/setup-workspace` in Copilot Chat.
-2. Install the upstream official Microsoft Copilot plugins ([`microsoft/power-platform-skills`](https://github.com/microsoft/power-platform-skills), [`microsoft/Dataverse-skills`](https://github.com/microsoft/Dataverse-skills), and optionally [`microsoft/work-iq`](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/quickstart/github-copilot-cli) for Teams/Mail TDD context) and follow [docs/runbook.md](docs/runbook.md) and [docs/mcp-catalog.md](docs/mcp-catalog.md).
-3. Open **Dynamics UDE Studio** right in VS Code's Agents window (*"Open Dynamics UDE Studio"*).
-4. Remaining open items are tracked in [docs/open-questions.md](docs/open-questions.md).
+See **[docs/GETTING-STARTED.md](docs/GETTING-STARTED.md)** for the full prerequisites checklist (local tools, licenses, cloud environments, and optional automation) and step-by-step setup guide.
+
+- **All developers (Power Platform / CE & Full Stack):** VS Code `1.101+` + GitHub Copilot Chat, Git, PowerShell 7 (`pwsh`), Node.js `22.18+`, `gh`, `az`, `pac` (.NET SDK), `rg`, and a Dataverse Sandbox / Developer environment or Sandbox UDE.
+- **Additional for F&O X++:** Windows 10/11 (64-bit), SQL Server Express LocalDB (`MSSQLLocalDB`), ≥ 16 GB free disk space, and a **Sandbox-type UDE** (`--enable-dev-tools`; Trial does not work). *(No third-party VS Code X++ extension or Visual Studio required for daily extensions.)*
+
+1. Customize the template identity & bootstrap the 7 GitHub workflow labels:
+   ```powershell
+   pwsh -NoProfile -File scripts\Initialize-FactoryIdentity.ps1 -FactoryName <YourFactory> -Prefix <pfx> -DisposablePrefix <pfx>-rel- -SyncGitHubLabels
+   ```
+2. Check local prerequisites (`pwsh scripts\Test-Prerequisites.ps1`, or `-Profile PowerPlatformOnly` for Power Platform-only machines), or run **`/setup-workspace`** in Copilot Chat.
+3. Install the official upstream Microsoft Copilot plugins ([`microsoft/power-platform-skills`](https://github.com/microsoft/power-platform-skills) with `--include-dataverse` for [`microsoft/Dataverse-skills`](https://github.com/microsoft/Dataverse-skills), plus optional [`microsoft/work-iq`](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/quickstart/github-copilot-cli)) and follow [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md), [docs/runbook.md](docs/runbook.md), and [docs/mcp-catalog.md](docs/mcp-catalog.md).
+4. Open **Dynamics UDE Studio** right in VS Code's Agents window (*"Open Dynamics UDE Studio"*).
+5. Remaining open items are tracked in [docs/open-questions.md](docs/open-questions.md).
 
 ## Layout
 
@@ -35,7 +44,7 @@ A human-gated agentic software factory for **Dynamics 365 Finance & Operations (
 | `.github/workflows/` | Disposable UDE lifecycle (OIDC/FIC), `copilot-setup-steps.yml`, and `label-tdd-request.yml` only |
 | `copilot-studio/intake-agent/` | GitHub-native Copilot Studio `Story Intake` instructions, 6 `InlineAgentSkill`s, tool bindings, and synthetic evals |
 | `templates/` | Functional spec, Technical Design Document, test case, and user story templates |
-| `docs/` | Architecture, animated SVG diagram, official MCP catalog, security review, runbook, ADRs (`0001`–`0008`) |
+| `docs/` | [Getting Started & prerequisites](docs/GETTING-STARTED.md), architecture, animated SVG diagram, official MCP catalog, security review, runbook, ADRs (`0001`–`0008`) |
 | `src/xpp/` | Extension-only F&O X++ custom model, `AxSkills` Business Skills, domain glossary (`src/xpp/GLOSSARY.md`) & ADRs |
 | `src/power-platform/` | Unpacked Dataverse solution (`MyFactoryCore`, publisher `MyFactory`, prefix `myf`) |
 | `tests/playwright/` | Developer-triggered UI regression tests (executed on Azure Playwright Workspaces) |

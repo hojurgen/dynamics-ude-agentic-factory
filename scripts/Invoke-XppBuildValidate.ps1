@@ -135,6 +135,20 @@ function Resolve-XppBuildConfig {
 
     $refMetadata = Get-MergedConfigValue -Name 'D365_REF_METADATA' -DotEnv $dotEnv -ProcessEnv $ProcessEnv
     $customMetadata = Get-MergedConfigValue -Name 'D365_CUSTOM_METADATA' -DotEnv $dotEnv -ProcessEnv $ProcessEnv
+    if ([string]::IsNullOrWhiteSpace($customMetadata) -and -not [string]::IsNullOrWhiteSpace($EnvFilePath)) {
+        $cfgDir = Split-Path -Path $EnvFilePath -Parent
+        $cfgPath = if ($cfgDir) { Join-Path $cfgDir 'factory.config.yaml' } else { '' }
+        if ($cfgPath -and (Test-Path -LiteralPath $cfgPath -PathType Leaf)) {
+            $cfgRaw = Get-Content -LiteralPath $cfgPath -Raw
+            if ($cfgRaw -match "(?m)^\s*custom_metadata_path:\s*['""]?([^'""#\r\n]+?)['""]?\s*(?:#.*)?$") {
+                $rel = $Matches[1].Trim()
+                if (-not [string]::IsNullOrWhiteSpace($rel)) {
+                    $cand = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $cfgDir ($rel -replace '/', '\') }
+                    if (Test-Path -LiteralPath $cand -PathType Container) { $customMetadata = $cand }
+                }
+            }
+        }
+    }
     $extraRefRaw = Get-MergedConfigValue -Name 'D365_EXTRA_REF_METADATA' -DotEnv $dotEnv -ProcessEnv $ProcessEnv
 
     $resolvedPackage = if (-not [string]::IsNullOrWhiteSpace($PackageName)) {

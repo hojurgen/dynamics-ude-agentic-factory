@@ -90,12 +90,24 @@ function Set-ReleaseVersionFiles {
     $info = Resolve-ReleaseFourPartVersion -ReleaseId $ReleaseId -Version $Version
     $updated = [System.Collections.Generic.List[object]]::new()
 
-    # 1. Unpacked Dataverse Solution.xml files
-    $ppRoot = Join-Path $RepoRoot 'src\power-platform\solutions'
+    # Resolve brownfield-aware roots from factory.config.yaml (backwards-compatible defaults)
+    $ppRel = 'src\power-platform\solutions'
+    $xppRel = 'src\xpp\Metadata'
+    $cfgPath = Join-Path $RepoRoot 'factory.config.yaml'
+    if (Test-Path -LiteralPath $cfgPath -PathType Leaf) {
+        $cfgRaw = Get-Content -LiteralPath $cfgPath -Raw
+        if ($cfgRaw -match "(?m)^\s*solutions_root:\s*['""]?([^'""#\r\n]+?)['""]?\s*(?:#.*)?$") { $ppRel = $Matches[1].Trim() -replace '/', '\' }
+        if ($cfgRaw -match "(?m)^\s*custom_metadata_path:\s*['""]?([^'""#\r\n]+?)['""]?\s*(?:#.*)?$") { $xppRel = $Matches[1].Trim() -replace '/', '\' }
+    }
+
+    # 1. Unpacked Dataverse Solution.xml files (supports both <Sol>/src/Other/Solution.xml and brownfield <Sol>/Other/Solution.xml)
+    $ppRoot = if ([System.IO.Path]::IsPathRooted($ppRel)) { $ppRel } else { Join-Path $RepoRoot $ppRel }
     if (Test-Path -LiteralPath $ppRoot -PathType Container) {
         $solFiles = Get-ChildItem -LiteralPath $ppRoot -Directory | ForEach-Object {
-            $f = Join-Path $_.FullName 'src\Other\Solution.xml'
-            if (Test-Path -LiteralPath $f -PathType Leaf) { Get-Item -LiteralPath $f }
+            $f1 = Join-Path $_.FullName 'src\Other\Solution.xml'
+            $f2 = Join-Path $_.FullName 'Other\Solution.xml'
+            if (Test-Path -LiteralPath $f1 -PathType Leaf) { Get-Item -LiteralPath $f1 }
+            elseif (Test-Path -LiteralPath $f2 -PathType Leaf) { Get-Item -LiteralPath $f2 }
         }
         foreach ($f in $solFiles) {
             $raw = [System.IO.File]::ReadAllText($f.FullName)
@@ -114,7 +126,7 @@ function Set-ReleaseVersionFiles {
     }
 
     # 2. Custom F&O X++ AxModelInfo Descriptor XML files
-    $xppRoot = Join-Path $RepoRoot 'src\xpp\Metadata'
+    $xppRoot = if ([System.IO.Path]::IsPathRooted($xppRel)) { $xppRel } else { Join-Path $RepoRoot $xppRel }
     if (Test-Path -LiteralPath $xppRoot -PathType Container) {
         $descFiles = Get-ChildItem -LiteralPath $xppRoot -Directory | ForEach-Object {
             $d = Join-Path $_.FullName 'Descriptor'

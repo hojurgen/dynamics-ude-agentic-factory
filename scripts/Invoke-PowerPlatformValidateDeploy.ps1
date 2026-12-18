@@ -63,8 +63,27 @@ $_scriptDir = if (-not [string]::IsNullOrWhiteSpace($PSScriptRoot)) {
     (Get-Location).Path
 }
 $_repoRoot = [System.IO.Path]::GetDirectoryName($_scriptDir.TrimEnd('\', '/'))
+function Get-FactoryConfigPathValue {
+    param(
+        [string]$RepoRoot,
+        [string]$KeyName,
+        [string]$DefaultRelative
+    )
+    $cfgPath = Join-Path $RepoRoot 'factory.config.yaml'
+    if (Test-Path -LiteralPath $cfgPath -PathType Leaf) {
+        $raw = Get-Content -LiteralPath $cfgPath -Raw
+        if ($raw -match "(?m)^\s*${KeyName}:\s*['""]?([^'""#\r\n]+?)['""]?\s*(?:#.*)?$") {
+            $rel = $Matches[1].Trim()
+            if (-not [string]::IsNullOrWhiteSpace($rel)) {
+                return $(if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $RepoRoot ($rel -replace '/', '\') })
+            }
+        }
+    }
+    return Join-Path $RepoRoot $DefaultRelative
+}
+
 if ([string]::IsNullOrWhiteSpace($SolutionsRoot)) {
-    $SolutionsRoot = Join-Path $_repoRoot 'src\power-platform\solutions'
+    $SolutionsRoot = Get-FactoryConfigPathValue -RepoRoot $_repoRoot -KeyName 'solutions_root' -DefaultRelative 'src\power-platform\solutions'
 }
 if ([string]::IsNullOrWhiteSpace($EnvFile)) {
     $EnvFile = Join-Path $_repoRoot '.env.local'

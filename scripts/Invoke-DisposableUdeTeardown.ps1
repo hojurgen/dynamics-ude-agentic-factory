@@ -19,10 +19,13 @@
   Required disposable UDE name prefix (lowercase alphanumeric and hyphens). Defaults to 'ude-rel-'.
 .PARAMETER ProtectedEnvironmentIds
   List of environment IDs (such as BASE_ENVIRONMENT_ID) that are unconditionally blocked from deletion.
+.PARAMETER CascadeChildren
+  When set on a top-level Release branch (e.g. 'release/R-2026-01'), also deletes any still-alive child
+  Story UDEs matching '<Prefix><release-slug>-s-*' after validating every candidate against Assert-SafeToDeleteUde.
 .PARAMETER DryRun
   Validate all safety guardrails and print the planned `pac admin delete` command without calling Power Platform.
 .EXAMPLE
-  pwsh -NoProfile -File scripts\Invoke-DisposableUdeTeardown.ps1 -ReleaseBranch release/R-2026-01 -DryRun
+  pwsh -NoProfile -File scripts\Invoke-DisposableUdeTeardown.ps1 -ReleaseBranch release/R-2026-01 -CascadeChildren -DryRun
 #>
 [CmdletBinding()]
 param(
@@ -30,6 +33,7 @@ param(
     [string]$EnvironmentId,
     [string]$Prefix = 'ude-rel-',
     [string[]]$ProtectedEnvironmentIds = @(),
+    [switch]$CascadeChildren,
     [switch]$DryRun
 )
 
@@ -51,12 +55,22 @@ function Get-ExpectedDisposableUdeName {
     }
 
     $rawSuffix = $ReleaseBranch.Substring('release/'.Length)
-    $slug = $rawSuffix.ToLowerInvariant()
-    $slug = [System.Text.RegularExpressions.Regex]::Replace($slug, '[^a-z0-9]+', '-')
-    $slug = $slug.Trim('-')
+    if ($rawSuffix.Contains('/')) {
+        $slashIdx = $rawSuffix.IndexOf('/')
+        $parentSlug = [System.Text.RegularExpressions.Regex]::Replace($rawSuffix.Substring(0, $slashIdx).ToLowerInvariant(), '[^a-z0-9]+', '-').Trim('-')
+        $storySlug = [System.Text.RegularExpressions.Regex]::Replace($rawSuffix.Substring($slashIdx + 1).ToLowerInvariant(), '[^a-z0-9]+', '-').Trim('-')
+        if ([string]::IsNullOrWhiteSpace($parentSlug) -or [string]::IsNullOrWhiteSpace($storySlug)) {
+            throw "Safety guardrail blocked teardown: ReleaseBranch '$ReleaseBranch' produced an empty sanitized slug."
+        }
+        $slug = "$parentSlug-s-$storySlug"
+    } else {
+        $slug = $rawSuffix.ToLowerInvariant()
+        $slug = [System.Text.RegularExpressions.Regex]::Replace($slug, '[^a-z0-9]+', '-')
+        $slug = $slug.Trim('-')
 
-    if ([string]::IsNullOrWhiteSpace($slug)) {
-        throw "Safety guardrail blocked teardown: ReleaseBranch '$ReleaseBranch' produced an empty sanitized slug."
+        if ([string]::IsNullOrWhiteSpace($slug)) {
+            throw "Safety guardrail blocked teardown: ReleaseBranch '$ReleaseBranch' produced an empty sanitized slug."
+        }
     }
 
     $displayName = "$Prefix$slug"
@@ -65,6 +79,62 @@ function Get-ExpectedDisposableUdeName {
     }
 
     return $displayName
+}
+
+function Get-StoryUdeChildPrefix {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$ReleaseBranch,
+        [string]$Prefix = 'ude-rel-'
+    )
+
+    if ([string]::IsNullOrWhiteSpace($ReleaseBranch) -or ($ReleaseBranch -cnotmatch '^release/.+')) {
+        throw "Safety guardrail blocked cascade teardown: ReleaseBranch '$ReleaseBranch' must start with 'release/'."
+    }
+    $rawSuffix = $ReleaseBranch.Substring('release/'.Length)
+    if ($rawSuffix.Contains('/')) {
+        throw "Safety guardrail blocked cascade teardown: -CascadeChildren is only valid for a top-level release/<ReleaseId> branch, not Story sub-branch '$ReleaseBranch'."
+    }
+    $parentName = Get-ExpectedDisposableUdeName -ReleaseBranch $ReleaseBranch -Prefix $Prefix
+    return "$parentName-s-"
+}
+
+function Resolve-CascadeTeardownTargets {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$ReleaseBranch,
+        [object[]]$Environments = @(),
+        [string]$Prefix = 'ude-rel-',
+        [string[]]$ProtectedEnvironmentIds = @()
+    )
+
+    $parentName = Get-ExpectedDisposableUdeName -ReleaseBranch $ReleaseBranch -Prefix $Prefix
+    $childPrefix = Get-StoryUdeChildPrefix -ReleaseBranch $ReleaseBranch -Prefix $Prefix
+
+    $matched = New-Object System.Collections.Generic.List[object]
+    foreach ($envItem in @($Environments)) {
+        if (-not $envItem -or [string]::IsNullOrWhiteSpace($envItem.DisplayName)) { continue }
+        $dn = $envItem.DisplayName.Trim()
+        $isParent = $dn.Equals($parentName, [System.StringComparison]::OrdinalIgnoreCase)
+        $isChild = (-not $isParent) -and $dn.StartsWith($childPrefix, [System.StringComparison]::OrdinalIgnoreCase) -and ($dn.Length -gt $childPrefix.Length)
+        if ($isParent -or $isChild) {
+            $null = Assert-SafeToDeleteUde `
+                -ReleaseBranch $ReleaseBranch `
+                -EnvironmentName $dn `
+                -EnvironmentType $envItem.Type `
+                -EnvironmentId $envItem.EnvironmentId `
+                -Prefix $Prefix `
+                -ProtectedEnvironmentIds $ProtectedEnvironmentIds
+            $matched.Add([pscustomobject]@{
+                DisplayName   = $dn
+                EnvironmentId = $envItem.EnvironmentId
+                Type          = $envItem.Type
+                Role          = $(if ($isParent) { 'ReleaseUde' } else { 'StoryUde' })
+            })
+        }
+    }
+
+    return $matched.ToArray()
 }
 
 function Assert-SafeToDeleteUde {
@@ -132,11 +202,13 @@ function Resolve-TeardownPlan {
         [string]$EnvironmentName,
         [string]$EnvironmentType = 'Sandbox',
         [string]$Prefix = 'ude-rel-',
-        [string[]]$ProtectedEnvironmentIds = @()
+        [string[]]$ProtectedEnvironmentIds = @(),
+        [switch]$CascadeChildren
     )
 
     $expectedName = Get-ExpectedDisposableUdeName -ReleaseBranch $ReleaseBranch -Prefix $Prefix
     $targetName = if ([string]::IsNullOrWhiteSpace($EnvironmentName)) { $expectedName } else { $EnvironmentName }
+    $childPrefix = if ($CascadeChildren) { Get-StoryUdeChildPrefix -ReleaseBranch $ReleaseBranch -Prefix $Prefix } else { $null }
 
     $null = Assert-SafeToDeleteUde `
         -ReleaseBranch $ReleaseBranch `
@@ -154,6 +226,8 @@ function Resolve-TeardownPlan {
         DisplayName      = $targetName
         EnvironmentId    = if ([string]::IsNullOrWhiteSpace($EnvironmentId)) { $null } else { $EnvironmentId.Trim() }
         EnvironmentType  = $EnvironmentType
+        CascadeChildren  = [bool]$CascadeChildren
+        ChildPrefix      = $childPrefix
         GuardrailsPassed = $true
         Commands         = @("pac admin delete --environment `"$targetIdPlaceholder`"")
     }
@@ -163,7 +237,9 @@ function Write-TeardownGitHubOutputs {
     param(
         [string]$EnvironmentName,
         [string]$EnvironmentId,
-        [string]$Status
+        [string]$Status,
+        [int]$CascadeDeletedCount = 0,
+        [string[]]$CascadeDeletedNames = @()
     )
 
     if ([string]::IsNullOrWhiteSpace($env:GITHUB_OUTPUT)) {
@@ -173,7 +249,9 @@ function Write-TeardownGitHubOutputs {
     $lines = @(
         "UDE_ENVIRONMENT_NAME=$EnvironmentName",
         "UDE_ENVIRONMENT_ID=$EnvironmentId",
-        "UDE_TEARDOWN_STATUS=$Status"
+        "UDE_TEARDOWN_STATUS=$Status",
+        "UDE_CASCADE_DELETED_COUNT=$CascadeDeletedCount",
+        "UDE_CASCADE_DELETED_NAMES=$($CascadeDeletedNames -join ', ')"
     )
     Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value $lines -Encoding UTF8
 }
@@ -204,11 +282,15 @@ if ($MyInvocation.InvocationName -ne '.') {
             -ReleaseBranch $ReleaseBranch `
             -EnvironmentId $EnvironmentId `
             -Prefix $Prefix `
-            -ProtectedEnvironmentIds $ProtectedEnvironmentIds
+            -ProtectedEnvironmentIds $ProtectedEnvironmentIds `
+            -CascadeChildren:$CascadeChildren
 
         Write-Host 'Disposable UDE Teardown Plan (DryRun)'
         Write-Host "  Release branch       : $($plan.ReleaseBranch)"
         Write-Host "  Expected name        : $($plan.DisplayName)"
+        if ($plan.CascadeChildren) {
+            Write-Host "  Cascade Story UDEs   : $($plan.ChildPrefix)*"
+        }
         Write-Host "  Guardrails passed    : $($plan.GuardrailsPassed)"
         Write-Host '  Planned commands:'
         foreach ($cmd in $plan.Commands) {
@@ -229,6 +311,55 @@ if ($MyInvocation.InvocationName -ne '.') {
     }
 
     $environments = Get-TeardownPacEnvironments
+
+    if ($CascadeChildren -and [string]::IsNullOrWhiteSpace($EnvironmentId)) {
+        $targets = Resolve-CascadeTeardownTargets `
+            -ReleaseBranch $ReleaseBranch `
+            -Environments $environments `
+            -Prefix $Prefix `
+            -ProtectedEnvironmentIds $ProtectedEnvironmentIds
+
+        if (-not $targets -or $targets.Count -eq 0) {
+            Write-Host "No Release UDE ('$expectedName') or child Story UDEs found; nothing to delete."
+            Write-TeardownGitHubOutputs -EnvironmentName $expectedName -EnvironmentId '' -Status 'not-found'
+            return [pscustomobject]@{
+                DisplayName         = $expectedName
+                EnvironmentId       = $null
+                Deleted             = $false
+                CascadeDeletedNames = @()
+                Status              = 'not-found'
+            }
+        }
+
+        $deletedNames = New-Object System.Collections.Generic.List[string]
+        $parentId = ''
+        foreach ($t in $targets) {
+            Write-Host "Deleting disposable $($t.Role) '$($t.DisplayName)' (ID: $($t.EnvironmentId), Type: $($t.Type))..."
+            & pac admin delete --environment $t.EnvironmentId
+            if ($LASTEXITCODE -ne 0) {
+                throw "pac admin delete failed for '$($t.DisplayName)' with exit code $LASTEXITCODE."
+            }
+            $deletedNames.Add($t.DisplayName)
+            if ($t.Role -eq 'ReleaseUde') { $parentId = $t.EnvironmentId }
+        }
+
+        $childNames = @($targets | Where-Object { $_.Role -eq 'StoryUde' } | ForEach-Object { $_.DisplayName })
+        Write-TeardownGitHubOutputs `
+            -EnvironmentName $expectedName `
+            -EnvironmentId $(if ($parentId) { $parentId } else { $targets[0].EnvironmentId }) `
+            -Status 'deleted' `
+            -CascadeDeletedCount $childNames.Count `
+            -CascadeDeletedNames $childNames
+
+        return [pscustomobject]@{
+            DisplayName         = $expectedName
+            EnvironmentId       = $(if ($parentId) { $parentId } else { $targets[0].EnvironmentId })
+            Deleted             = $true
+            CascadeDeletedNames = $childNames
+            Status              = 'deleted'
+        }
+    }
+
     $target = $null
 
     if (-not [string]::IsNullOrWhiteSpace($EnvironmentId)) {

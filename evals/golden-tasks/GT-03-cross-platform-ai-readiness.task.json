@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1.0",
+  "id": "GT-03",
+  "slug": "cross-platform-ai-readiness",
+  "title": "F&O AI Descriptions ([McpAiDescriptionProviderAttribute]) and Built-In AxSkills SKILL.md",
+  "platform": "Both",
+  "storyId": "US-9003",
+  "summary": "Ship ERP MCP readiness alongside a data entity extension: a compliant [McpAiDescriptionProviderAttribute] class within strict character budgets (<= 1500 entity, <= 500 per field) and an AxSkills SKILL.md with valid YAML frontmatter.",
+  "prompt": "Implement synthetic story US-9003 under src/xpp/Metadata/MyFactoryExt/MyFactoryExt/: (1) create final extension class CustCustomerV3Entity_MYF_AiDesc_Extension extending dataEntityViewStr(CustCustomerV3Entity) with a public static void method decorated with [McpAiDescriptionProviderAttribute] accepting McpIAiDescriptionBuilder (interface, not concrete class), calling appendDescription() (<= 1500 chars combined) and appendFieldDescription(fieldStr(...), ...) (<= 500 chars per field), (2) create a built-in business skill at AxSkills/CustComplianceReview/SKILL.md with valid YAML frontmatter (lowercase module-prefixed kebab-case name and trigger/negative-trigger description), ## Markdown sections, and zero hardcoded MCP tool names, and (3) keep the submission free of .rnrproj/.sln files and environment leaks.",
+  "checks": [
+    {
+      "id": "gt03-coc-extension-naming",
+      "category": "xpp-coc",
+      "weight": 15,
+      "type": "xpp_coc_extension",
+      "glob": "**/AxClass/*.xml",
+      "targetPattern": "(?:dataEntityViewStr|formStr)\\s*\\(",
+      "description": "AI description provider lives in a final _Extension class whose filename matches its class name"
+    },
+    {
+      "id": "gt03-ai-description-budget",
+      "category": "ai-readiness",
+      "weight": 35,
+      "type": "xpp_ai_description_budget",
+      "glob": "**/AxClass/*.xml",
+      "maxEntityChars": 1500,
+      "maxFieldChars": 500,
+      "minFieldDescriptions": 1,
+      "description": "[McpAiDescriptionProviderAttribute] uses public static void (McpIAiDescriptionBuilder), entity description <= 1500 chars, and per-field fieldStr() descriptions <= 500 chars"
+    },
+    {
+      "id": "gt03-ax-skill-frontmatter",
+      "category": "ai-readiness",
+      "weight": 35,
+      "type": "ax_skill_frontmatter",
+      "glob": "**/AxSkills/*/SKILL.md",
+      "namePattern": "^[a-z]{2,8}-[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "AxSkills/<Skill>/SKILL.md exists with valid YAML frontmatter (module-prefixed kebab-case name, description), ## headings, and zero hardcoded MCP tool names"
+    },
+    {
+      "id": "gt03-no-legacy-proj",
+      "category": "artifacts",
+      "weight": 5,
+      "type": "forbidden_file",
+      "globs": [
+        "**/*.rnrproj",
+        "**/*.sln"
+      ],
+      "description": "Zero hand-written .rnrproj or .sln files"
+    },
+    {
+      "id": "gt03-hygiene",
+      "category": "hygiene",
+      "weight": 10,
+      "type": "pp_hygiene",
+      "glob": "**/*",
+      "allowNonZeroGuids": false,
+      "description": "Zero hardcoded environment URLs, secrets, or non-zero GUIDs"
+    }
+  ]
+}

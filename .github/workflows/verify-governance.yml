@@ -1,0 +1,152 @@
+name: Verify factory governance gates
+
+# Deterministic static governance checks + stale approval label invalidation.
+# Non-build workflow only: zero compiler steps and zero browser test execution (ADR 0001/0002/0004).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    branches:
+      - main
+      - 'release/**'
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: verify-governance-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  governance-gates:
+    name: Static governance gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run deterministic factory governance gates on PR diff
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $changed = @(& git diff --name-only --diff-filter=ACMRT "$($env:BASE_SHA)...$($env:HEAD_SHA)" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+          Write-Host "Scoped PR diff files: $($changed.Count)"
+
+          $changedFile = Join-Path $env:RUNNER_TEMP 'pr-changed-files.txt'
+          [System.IO.File]::WriteAllLines($changedFile, [string[]]$changed)
+
+          $comments = @()
+          $reviewShas = @()
+          try {
+              $rawComments = (& gh api "repos/$($env:GH_REPO)/issues/$($env:PR_NUMBER)/comments" --paginate --slurp 2>$null) -join "`n"
+              if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($rawComments)) {
+                  $parsedComments = @($rawComments | ConvertFrom-Json | ForEach-Object { $_ })
+                  $comments = @($parsedComments | ForEach-Object { [string]$_.body } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+              }
+              $rawReviews = (& gh api "repos/$($env:GH_REPO)/pulls/$($env:PR_NUMBER)/reviews" --paginate --slurp 2>$null) -join "`n"
+              if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($rawReviews)) {
+                  $parsedReviews = @($rawReviews | ConvertFrom-Json | ForEach-Object { $_ })
+                  $reviewShas = @($parsedReviews | Where-Object { $_.state -eq 'APPROVED' -and -not [string]::IsNullOrWhiteSpace([string]$_.commit_id) } | ForEach-Object { [string]$_.commit_id })
+              }
+          } catch {
+              Write-Host "Note: Could not query PR comments/reviews; continuing with static file gates."
+          }
+
+          $approvalCtxFile = Join-Path $env:RUNNER_TEMP 'pr-approval-context.json'
+          [pscustomobject]@{
+              comments        = $comments
+              reviewCommitIds = $reviewShas
+          } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $approvalCtxFile -Encoding UTF8
+
+          if ($changed.Count -eq 0) {
+              Write-Host 'No added/modified files in PR diff; running approval check only.'
+              & pwsh -NoProfile -File ./scripts/Test-FactoryGovernanceGates.ps1 `
+                  -WorkspaceRoot '.' `
+                  -HeadSha $env:HEAD_SHA `
+                  -ApprovalContextPath $approvalCtxFile
+          } else {
+              & pwsh -NoProfile -File ./scripts/Test-FactoryGovernanceGates.ps1 `
+                  -WorkspaceRoot '.' `
+                  -ChangedFilesPath $changedFile `
+                  -HeadSha $env:HEAD_SHA `
+                  -ApprovalContextPath $approvalCtxFile
+          }
+
+          if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+          }
+
+  invalidate-stale-approvals:
+    name: Invalidate stale approval labels on new commits
+    if: >
+      github.event.action == 'synchronize' &&
+      (contains(github.event.pull_request.labels.*.name, 'tdd-approved') ||
+       contains(github.event.pull_request.labels.*.name, 'review-approved'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove stale approval labels and notify reviewers
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_LABELS_JSON: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $currentLabels = @($env:PR_LABELS_JSON | ConvertFrom-Json)
+          $staleLabels = @($currentLabels | Where-Object { $_ -in @('tdd-approved', 'review-approved') })
+          if ($staleLabels.Count -eq 0) {
+              Write-Host 'No stale approval labels present.'
+              exit 0
+          }
+
+          # Prefer the latest structured approval marker SHA if present; fall back to github.event.before
+          $previousApprovedSha = $env:BEFORE_SHA
+          try {
+              $rawBodies = (& gh api "repos/$($env:GH_REPO)/issues/$($env:PR_NUMBER)/comments" --paginate --slurp 2>$null) -join "`n"
+              if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($rawBodies)) {
+                  $bodies = @($rawBodies | ConvertFrom-Json | ForEach-Object { $_ } | ForEach-Object { [string]$_.body })
+                  foreach ($b in $bodies) {
+                      foreach ($m in [regex]::Matches($b, '<!--\s*factory-approval:\s*([^>]*?)\s*-->', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)) {
+                          if ($m.Groups[1].Value -match '(?i)\bsha=([0-9a-f]{7,40})\b') {
+                              $previousApprovedSha = $Matches[1]
+                          }
+                      }
+                  }
+              }
+          } catch { }
+
+          foreach ($lbl in $staleLabels) {
+              & gh pr edit $env:PR_NUMBER --remove-label $lbl
+          }
+
+          $prevShort = if ($previousApprovedSha.Length -ge 7) { $previousApprovedSha.Substring(0, 7) } else { $previousApprovedSha }
+          $headShort = if ($env:HEAD_SHA.Length -ge 7) { $env:HEAD_SHA.Substring(0, 7) } else { $env:HEAD_SHA }
+          $removedList = ($staleLabels | ForEach-Object { "``$_``" }) -join ', '
+
+          $commentBody = @(
+              "### Approval reset — new commits pushed"
+              ""
+              "Removed stale approval label(s): $removedList."
+              ""
+              "- **Previous approved SHA:** ``$prevShort`` (``$previousApprovedSha``)"
+              "- **New HEAD SHA:** ``$headShort`` (``$($env:HEAD_SHA)``)"
+              ""
+              "Reviewers: please verify the latest diff and re-confirm approval (GitHub review approval or a SHA-bound comment ``<!-- factory-approval: sha=$($env:HEAD_SHA) reviewer=<login> scope=<tdd|release> -->``) before re-applying the label."
+          ) -join "`n"
+
+          & gh pr comment $env:PR_NUMBER --body $commentBody

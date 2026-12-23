@@ -14,7 +14,7 @@ A human-gated agentic software factory for **Dynamics 365 Finance & Operations (
 4. **Same-UDE Build & Visual Studio ([ADR 0006](docs/adr/0006-standalone-fno-studio-canvas.md)):** Developers work alongside the built-in **Dynamics UDE Studio** canvas (Morning Doctor + paginated Git Graph, F&O AOT/Ref Explorer, F&O Business Skills `AxSkills` & live `McpBusinessSkills` OData catalog, and 16+ standalone Power Platform tools). `xpp-implementer` builds extension-only X++, SysTest, and `[McpAiDescriptionProviderAttribute]` AI Descriptions locally (`xppc`/`xppbp`, `pac package`); `power-platform-implementer` builds unpacked `MyFactoryCore` components locally or in a **Cloud agent session** ([ADR 0005](docs/adr/0005-github-cloud-agents-and-vscode-steering.md)).
 5. **Review, Regression Tests & Ship ([ADR 0002](docs/adr/0002-playwright-workspaces-and-vscode-browser.md)):** `xpp-reviewer` (read-only) and `regression-test-author` (developer-triggered Playwright running on **Azure App Testing Playwright Workspaces**) validate the release before a human merges to `main`.
 
-> **GitHub Actions Policy:** Strictly limited to Disposable UDE lifecycle (`provision-release-ude.yml`, `teardown-release-ude.yml`), Copilot cloud-agent sandbox setup (`copilot-setup-steps.yml`), and issue labeling (`label-tdd-request.yml`) — never CI X++ builds or automatic Playwright runs on push/PR.
+> **GitHub Actions Policy:** Strictly limited to Disposable UDE lifecycle (`provision-release-ude.yml`, `teardown-release-ude.yml`, `sweep-orphaned-udes.yml`), non-build deterministic governance & stale-approval invalidation (`verify-governance.yml`), Copilot cloud-agent sandbox setup (`copilot-setup-steps.yml`), and issue labeling (`label-tdd-request.yml`) — never CI X++ builds or automatic Playwright runs on push/PR.
 
 ## Customize for Your Team (`/configure-factory` — Greenfield or Brownfield)
 
@@ -51,7 +51,8 @@ See **[docs/GETTING-STARTED.md](docs/GETTING-STARTED.md)** for the full prerequi
 | `.github/skills/` | Knowledge skills (`xpp-*`, `power-platform-*`, `copilot-studio-authoring`, `dynamics-ude-studio`) and start commands |
 | `.github/agents/` | Custom agents (`tdd-author` & `xpp-implementer` local VS Code; `power-platform-implementer`, `xpp-reviewer`, `regression-test-author` local + GitHub cloud) |
 | `.github/ISSUE_TEMPLATE/` | Issue forms (`tdd-request`, `release`) |
-| `.github/workflows/` | Disposable UDE lifecycle (OIDC/FIC), `copilot-setup-steps.yml`, and `label-tdd-request.yml` only |
+| `.github/workflows/` | Disposable UDE lifecycle & orphan sweep (OIDC/FIC), non-build deterministic governance (`verify-governance.yml`), `copilot-setup-steps.yml`, and `label-tdd-request.yml` only |
+| `evals/golden-tasks/` | Synthetic F&O & Power Platform golden tasks + deterministic grader (`scripts/Invoke-AgentEval.ps1`) for repeatable model/skill benchmarking |
 | `copilot-studio/intake-agent/` | GitHub-native Copilot Studio `Story Intake` instructions, 6 `InlineAgentSkill`s, tool bindings, and synthetic evals |
 | `templates/` | Functional spec, Technical Design Document, test case, and user story templates |
 | `docs/` | [Getting Started & prerequisites](docs/GETTING-STARTED.md), architecture, animated SVG diagram, official MCP catalog, security review, runbook, ADRs (`0001`–`0008`) |

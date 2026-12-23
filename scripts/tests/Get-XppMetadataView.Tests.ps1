@@ -385,17 +385,17 @@ public class DemoOrderTable extends FormRun
     $refTblExt = '<AxTableExtension><Name>DemoOrderTable.Ref_Extension</Name><Fields /></AxTableExtension>'
     [System.IO.File]::WriteAllText((Join-Path $refExtDir 'DemoOrderTable.Ref_Extension.xml'), $refTblExt)
 
-    $customTblExt = '<AxTableExtension><Name>DemoOrderTable.TKX_Extension</Name><Fields /></AxTableExtension>'
-    [System.IO.File]::WriteAllText((Join-Path $customExtDir 'DemoOrderTable.TKX_Extension.xml'), $customTblExt)
+    $customTblExt = '<AxTableExtension><Name>DemoOrderTable.myf_Extension</Name><Fields /></AxTableExtension>'
+    [System.IO.File]::WriteAllText((Join-Path $customExtDir 'DemoOrderTable.myf_Extension.xml'), $customTblExt)
 
     $customCoc = @"
 <?xml version="1.0" encoding="utf-8"?>
 <AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
-	<Name>DemoOrderTable_TKX_Extension</Name>
+	<Name>DemoOrderTable_MYF_Extension</Name>
 	<SourceCode>
 		<Declaration><![CDATA[
 [ExtensionOf(tableStr(DemoOrderTable))]
-final class DemoOrderTable_TKX_Extension
+final class DemoOrderTable_MYF_Extension
 {
 }
 ]]></Declaration>
@@ -403,7 +403,7 @@ final class DemoOrderTable_TKX_Extension
 	</SourceCode>
 </AxClass>
 "@
-    [System.IO.File]::WriteAllText((Join-Path $customClassDir 'DemoOrderTable_TKX_Extension.xml'), $customCoc)
+    [System.IO.File]::WriteAllText((Join-Path $customClassDir 'DemoOrderTable_MYF_Extension.xml'), $customCoc)
 
     # Decoys in excluded folders that MUST NOT be returned by -Mode Extensions
     [System.IO.File]::WriteAllText((Join-Path $refBinDir 'DecoyBin_Extension.xml'), '[ExtensionOf(tableStr(DemoOrderTable))]')
@@ -606,15 +606,15 @@ Describe 'Get-XppMetadataView structured read-only extractor' {
         $extText = $extOut -join "`n"
 
         $extText | Should Match '\[Ref\] SampleApp\\Foundation\\AxTableExtension\\DemoOrderTable\.Ref_Extension\.xml'
-        $extText | Should Match '\[Custom\] CustomPkg\\CustomModel\\AxTableExtension\\DemoOrderTable\.TKX_Extension\.xml'
-        $extText | Should Match '\[Custom\] CustomPkg\\CustomModel\\AxClass\\DemoOrderTable_TKX_Extension\.xml'
+        $extText | Should Match '\[Custom\] CustomPkg\\CustomModel\\AxTableExtension\\DemoOrderTable\.myf_Extension\.xml'
+        $extText | Should Match '\[Custom\] CustomPkg\\CustomModel\\AxClass\\DemoOrderTable_MYF_Extension\.xml'
         $extText | Should Not Match 'DecoyBin_Extension'
         $extText | Should Not Match 'DecoyMeta_Extension'
         $extText | Should Not Match 'Ignore_Extension'
 
         # Verify pure-PowerShell fallback matches the same CoC class when ripgrep is absent
         $fallbackText = (Find-XppExtensions -ElementName 'DemoOrderTable' -RefMetadata $ws.Ref -CustomMetadata $ws.Custom -ForceFallback) -join "`n"
-        $fallbackText | Should Match '\[Custom\] CustomPkg\\CustomModel\\AxClass\\DemoOrderTable_TKX_Extension\.xml'
+        $fallbackText | Should Match '\[Custom\] CustomPkg\\CustomModel\\AxClass\\DemoOrderTable_MYF_Extension\.xml'
         $fallbackText | Should Not Match 'DecoyBin_Extension'
         $fallbackText | Should Not Match 'DecoyMeta_Extension'
     }
@@ -645,5 +645,31 @@ Describe 'Get-XppMetadataView structured read-only extractor' {
         $outsideFile = Join-Path $case 'Outside.xml'
         [System.IO.File]::WriteAllText($outsideFile, '<AxTable />')
         { Resolve-XppElementFile -Element $outsideFile -RefMetadata $ws.Ref -CustomMetadata $ws.Custom } | Should Throw 'outside configured metadata roots'
+    }
+
+    It 'Loads all XppMetadata modules cleanly, keeps Get-XppMetadataView.ps1 thin (< 300 lines), and supports CLI execution' {
+        $libDir = Join-Path (Split-Path $scriptPath -Parent) 'lib\XppMetadata'
+        $expectedModules = @(
+            'Common.psm1',
+            'Discovery.psm1',
+            'SchemaView.psm1',
+            'MethodView.psm1',
+            'FormControlsView.psm1'
+        )
+
+        foreach ($modName in $expectedModules) {
+            $modPath = Join-Path $libDir $modName
+            (Test-Path -LiteralPath $modPath -PathType Leaf) | Should Be $true
+            $loaded = Import-Module -Name $modPath -Force -DisableNameChecking -PassThru
+            $loaded | Should Not BeNullOrEmpty
+            $loaded.ExportedFunctions.Count | Should BeGreaterThan 0
+        }
+
+        $entrypointLines = @(Get-Content -LiteralPath $scriptPath)
+        $entrypointLines.Count | Should BeLessThan 300
+
+        $cliOutput = & pwsh -NoProfile -File $scriptPath -Mode Outline -Element 'DemoOrderTable' -Type 'AxTable' -RefMetadata $ws.Ref -CustomMetadata $ws.Custom
+        $LASTEXITCODE | Should Be 0
+        ($cliOutput -join "`n") | Should Match 'Element: DemoOrderTable \(AxTable\)'
     }
 }

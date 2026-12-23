@@ -240,6 +240,39 @@ D365_MODEL=SampleModel
         (Get-XppBpStepStatus -ExitCode 0 -Errors $parsedErr.Errors -Warnings $parsedErr.Warnings -HasSummary $parsedErr.HasSummary -FailOnWarnings $false) | Should Be 'Fail'
     }
 
+    It 'aggregates multiple models under the same X++ package and unions ModuleReferences without false self-cycles' {
+        $meta = Join-Path $case 'MultiModelMeta'
+        foreach ($item in @(
+            @{ Pkg = 'FoundationPkg'; Model = 'FoundationModel'; Refs = @('ApplicationSuite') },
+            @{ Pkg = 'SharedPkg'; Model = 'SharedModelA'; Refs = @('ApplicationSuite', 'SharedPkg') },
+            @{ Pkg = 'SharedPkg'; Model = 'SharedModelB'; Refs = @('ApplicationSuite', 'FoundationPkg', 'SharedPkg') },
+            @{ Pkg = 'ConsumerPkg'; Model = 'ConsumerModel'; Refs = @('SharedPkg') }
+        )) {
+            $descDir = Join-Path (Join-Path $meta $item.Pkg) 'Descriptor'
+            New-Item -ItemType Directory -Path $descDir -Force | Out-Null
+            $refXml = ($item.Refs | ForEach-Object { "<d2p1:string>$_</d2p1:string>" }) -join ''
+            $xml = @"
+<?xml version="1.0" encoding="utf-8"?>
+<AxModelInfo xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <ModelModule>$($item.Pkg)</ModelModule>
+  <ModuleReferences xmlns:d2p1="http://schemas.microsoft.com/2003/10/Serialization/Arrays">$refXml</ModuleReferences>
+  <Name>$($item.Model)</Name>
+</AxModelInfo>
+"@
+            [System.IO.File]::WriteAllText((Join-Path $descDir "$($item.Model).xml"), $xml)
+        }
+
+        $order = @(Resolve-XppModelBuildOrder -CustomMetadata $meta)
+        ($order | ForEach-Object { $_.Package }) -join '->' | Should Be 'FoundationPkg->SharedPkg->ConsumerPkg'
+
+        $shared = $order | Where-Object { $_.Package -eq 'SharedPkg' }
+        $shared.Model | Should Be 'SharedModelA'
+        ($shared.Models -is [System.Collections.Generic.List[string]]) | Should Be $true
+        ($shared.Models -join ',') | Should Be 'SharedModelA,SharedModelB'
+        ($shared.References -join ',') | Should Be 'ApplicationSuite,FoundationPkg'
+        ($shared.References -contains 'SharedPkg') | Should Be $false
+    }
+
     It 'fails end-to-end when invoked as a script with unsafe custom metadata inside reference metadata' {
         $layout = New-FakeMetadataLayout -Root $case
         $insideRef = Join-Path $layout.Ref 'UnsafeCustom'

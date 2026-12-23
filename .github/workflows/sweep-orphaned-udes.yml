@@ -1,0 +1,183 @@
+name: Sweep orphaned disposable UDEs
+
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Audit orphaned disposable UDEs without deleting (default: true)'
+        required: false
+        type: boolean
+        default: true
+      min_age_hours:
+        description: 'Minimum environment age in hours before an unreferenced UDE is treated as orphaned (default: 24)'
+        required: false
+        type: string
+        default: '24'
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: ude-orphan-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep-orphans:
+    runs-on: ubuntu-latest
+    environment: power-platform-ude
+    steps:
+      - name: Resolve sweep configuration
+        id: config
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_MIN_AGE_HOURS: ${{ inputs.min_age_hours }}
+          VAR_AUTO_SWEEP_ORPHANS: ${{ vars.PP_AUTO_SWEEP_ORPHANS }}
+          VAR_ORPHAN_MIN_AGE_HOURS: ${{ vars.PP_ORPHAN_MIN_AGE_HOURS }}
+          PP_APP_ID: ${{ vars.PP_APP_ID }}
+          PP_TENANT_ID: ${{ vars.PP_TENANT_ID }}
+        run: |
+          DRY_RUN="true"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$INPUT_DRY_RUN" = "false" ]; then
+              DRY_RUN="false"
+            fi
+          else
+            if [ "$VAR_AUTO_SWEEP_ORPHANS" = "true" ]; then
+              DRY_RUN="false"
+            fi
+          fi
+
+          MIN_AGE_HOURS="${INPUT_MIN_AGE_HOURS:-${VAR_ORPHAN_MIN_AGE_HOURS:-24}}"
+
+          CONFIGURED="true"
+          if [ -z "$PP_APP_ID" ] || [ -z "$PP_TENANT_ID" ]; then
+            CONFIGURED="false"
+          fi
+
+          {
+            echo "dry_run=$DRY_RUN"
+            echo "min_age_hours=$MIN_AGE_HOURS"
+            echo "configured=$CONFIGURED"
+          } >> "$GITHUB_OUTPUT"
+
+          if [ "$CONFIGURED" != "true" ]; then
+            echo "::notice::Skipping orphaned UDE sweep because repository variables PP_APP_ID and/or PP_TENANT_ID are not configured. Configure secretless OIDC/FIC authentication per docs/runbook.md (see https://learn.microsoft.com/power-platform/alm/tutorials/github-actions-oidc-fic)."
+            {
+              echo "### Orphaned Disposable UDE Sweep — Skipped (Not Configured)"
+              echo ""
+              echo "- **Reason:** Repository variables \`PP_APP_ID\` and/or \`PP_TENANT_ID\` are not set."
+              echo "- **Next step:** Configure secretless OIDC + Entra Federated Identity Credentials (FIC) as documented in \`docs/runbook.md\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Checkout repository
+        if: steps.config.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Install Power Platform CLI
+        if: steps.config.outputs.configured == 'true'
+        uses: microsoft/powerplatform-actions/actions-install@v1
+
+      - name: Authenticate to Power Platform via OIDC/FIC
+        if: steps.config.outputs.configured == 'true'
+        shell: bash
+        env:
+          PP_APP_ID: ${{ vars.PP_APP_ID }}
+          PP_TENANT_ID: ${{ vars.PP_TENANT_ID }}
+        run: |
+          pac auth create \
+            --applicationId "$PP_APP_ID" \
+            --tenant "$PP_TENANT_ID" \
+            --githubFederated
+
+      - name: List active release branches and sweep orphaned UDEs
+        id: sweep
+        if: steps.config.outputs.configured == 'true'
+        shell: pwsh
+        env:
+          DRY_RUN: ${{ steps.config.outputs.dry_run }}
+          MIN_AGE_HOURS: ${{ steps.config.outputs.min_age_hours }}
+          PP_UDE_PREFIX: ${{ vars.PP_UDE_PREFIX }}
+          BASE_ENVIRONMENT_ID: ${{ vars.BASE_ENVIRONMENT_ID }}
+          BASE_FNO_ENVIRONMENT_ID: ${{ vars.BASE_FNO_ENVIRONMENT_ID }}
+          BASE_PP_ENVIRONMENT_ID: ${{ vars.BASE_PP_ENVIRONMENT_ID }}
+        run: |
+          $rawRefs = @(& git ls-remote --heads origin 'release/*' 2>&1)
+          if ($LASTEXITCODE -ne 0) {
+            $detail = ($rawRefs | ForEach-Object { "$_" }) -join [Environment]::NewLine
+            throw "git ls-remote --heads origin 'release/*' failed with exit code ${LASTEXITCODE}: $detail"
+          }
+
+          $activeBranches = New-Object System.Collections.Generic.List[string]
+          foreach ($line in $rawRefs) {
+            if ("$line" -match 'refs/heads/(release/.+)$') {
+              $activeBranches.Add($Matches[1].Trim())
+            }
+          }
+
+          "ACTIVE_RELEASE_BRANCH_COUNT=$($activeBranches.Count)" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding UTF8
+          Write-Host "Found $($activeBranches.Count) active release/* branch(es) on origin."
+
+          $protectedIds = @(
+            $env:BASE_ENVIRONMENT_ID,
+            $env:BASE_FNO_ENVIRONMENT_ID,
+            $env:BASE_PP_ENVIRONMENT_ID
+          ) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique
+
+          $params = @{
+            SweepOrphans          = $true
+            ActiveReleaseBranches = $activeBranches.ToArray()
+            MinAgeHours           = [double]$env:MIN_AGE_HOURS
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:PP_UDE_PREFIX)) {
+            $params['Prefix'] = $env:PP_UDE_PREFIX
+          }
+          if ($protectedIds.Count -gt 0) {
+            $params['ProtectedEnvironmentIds'] = @($protectedIds)
+          }
+          if ($env:DRY_RUN -eq 'true') {
+            $params['DryRun'] = $true
+          }
+
+          & ./scripts/Invoke-DisposableUdeTeardown.ps1 @params
+
+      - name: Write orphan sweep summary
+        if: always() && steps.config.outputs.configured == 'true'
+        shell: bash
+        env:
+          DRY_RUN: ${{ steps.config.outputs.dry_run }}
+          MIN_AGE_HOURS: ${{ steps.config.outputs.min_age_hours }}
+          ACTIVE_COUNT: ${{ steps.sweep.outputs.ACTIVE_RELEASE_BRANCH_COUNT }}
+          UDE_TEARDOWN_STATUS: ${{ steps.sweep.outputs.UDE_TEARDOWN_STATUS }}
+          UDE_ORPHAN_COUNT: ${{ steps.sweep.outputs.UDE_ORPHAN_COUNT }}
+          UDE_ORPHAN_NAMES: ${{ steps.sweep.outputs.UDE_ORPHAN_NAMES }}
+          UDE_CASCADE_DELETED_COUNT: ${{ steps.sweep.outputs.UDE_CASCADE_DELETED_COUNT }}
+          UDE_CASCADE_DELETED_NAMES: ${{ steps.sweep.outputs.UDE_CASCADE_DELETED_NAMES }}
+          UDE_CASCADE_FAILED_COUNT: ${{ steps.sweep.outputs.UDE_CASCADE_FAILED_COUNT }}
+          UDE_CASCADE_FAILED_NAMES: ${{ steps.sweep.outputs.UDE_CASCADE_FAILED_NAMES }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          MODE_LABEL="Dry Run (Audit Only — no environments deleted)"
+          if [ "$DRY_RUN" != "true" ]; then
+            MODE_LABEL="Live Orphan Sweep"
+          fi
+
+          cat <<EOF >> "$GITHUB_STEP_SUMMARY"
+          ### Orphaned Disposable UDE Sweep — ${MODE_LABEL}
+
+          | Field | Value |
+          | --- | --- |
+          | Mode | ${MODE_LABEL} |
+          | Min age threshold | \`${MIN_AGE_HOURS}h\` |
+          | Active \`release/*\` branches | \`${ACTIVE_COUNT:-0}\` |
+          | Orphaned UDEs detected | \`${UDE_ORPHAN_COUNT:-0}\` ${UDE_ORPHAN_NAMES:+(${UDE_ORPHAN_NAMES})} |
+          | Deleted | \`${UDE_CASCADE_DELETED_COUNT:-0}\` ${UDE_CASCADE_DELETED_NAMES:+(${UDE_CASCADE_DELETED_NAMES})} |
+          | Failed deletions | \`${UDE_CASCADE_FAILED_COUNT:-0}\` ${UDE_CASCADE_FAILED_NAMES:+(${UDE_CASCADE_FAILED_NAMES})} |
+          | Status | \`${UDE_TEARDOWN_STATUS:-failed}\` |
+          | Workflow run | [View run](${RUN_URL}) |
+          EOF

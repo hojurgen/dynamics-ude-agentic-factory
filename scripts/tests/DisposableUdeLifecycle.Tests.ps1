@@ -3,6 +3,7 @@ $provisionScript = Join-Path $repoRoot 'scripts\Invoke-DisposableUdeProvision.ps
 $teardownScript = Join-Path $repoRoot 'scripts\Invoke-DisposableUdeTeardown.ps1'
 $provisionWorkflow = Join-Path $repoRoot '.github\workflows\provision-release-ude.yml'
 $teardownWorkflow = Join-Path $repoRoot '.github\workflows\teardown-release-ude.yml'
+$sweepWorkflow = Join-Path $repoRoot '.github\workflows\sweep-orphaned-udes.yml'
 
 . $provisionScript
 . $teardownScript
@@ -381,17 +382,301 @@ Describe 'Disposable UDE scripts end-to-end DryRun execution' {
     }
 }
 
-Describe 'Disposable UDE GitHub Actions workflow YAML sanity checks' {
-    It 'parses both workflow files as valid YAML with OIDC permissions and no hardcoded GUIDs' {
-        $guidPattern = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+Describe 'Disposable UDE duplicate DisplayName rejection and stateful resume recovery' {
+    BeforeEach {
+        $stateCase = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $stateCase -Force | Out-Null
+    }
 
-        foreach ($wfPath in @($provisionWorkflow, $teardownWorkflow)) {
+    It 'rejects ambiguous duplicate DisplayNames and lists all matching EnvironmentIds' {
+        $dups = @(
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01'; EnvironmentId = 'env-dup-01'; Type = 'Sandbox'; EnvironmentUrl = 'https://dup1.example.invalid' },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01'; EnvironmentId = 'env-dup-02'; Type = 'Sandbox'; EnvironmentUrl = 'https://dup2.example.invalid' }
+        )
+
+        { Resolve-UniquePacEnvironmentByName -Environments $dups -DisplayName 'ude-rel-r-2026-01' } | Should Throw 'env-dup-01, env-dup-02'
+
+        $plan = Resolve-ProvisionPlan -ReleaseBranch 'release/R-2026-01' -BaseEnvironmentId 'synthetic-base-id'
+        { Resolve-ExistingEnvironmentReuseAction -Plan $plan -MatchingEnvironments $dups -State $null } | Should Throw 'env-dup-01, env-dup-02'
+
+        { Resolve-CascadeTeardownTargets -ReleaseBranch 'release/R-2026-01' -Environments $dups } | Should Throw 'env-dup-01, env-dup-02'
+    }
+
+    It 'round-trips provisioning state JSON via Save-ProvisionState and Get-ProvisionState' {
+        $plan = Resolve-ProvisionPlan -ReleaseBranch 'release/R-2026-09' -BaseEnvironmentId 'synthetic-base-fno'
+        $statePath = Join-Path $stateCase 'ude-state.json'
+        $record = New-ProvisionStateRecord -Plan $plan -Stage 'Copied' -EnvironmentId 'env-09' -DataverseUrl 'https://env09.example.invalid' -LastError 'transient timeout'
+
+        $saved = Save-ProvisionState -StateFile $statePath -State $record
+        $loaded = Get-ProvisionState -StateFile $statePath
+
+        $saved.Stage | Should Be 'Copied'
+        $loaded.ReleaseBranch | Should Be 'release/R-2026-09'
+        $loaded.DisplayName | Should Be 'ude-rel-r-2026-09'
+        $loaded.EnvironmentId | Should Be 'env-09'
+        $loaded.EnvironmentProfile | Should Be 'FnoUde'
+        $loaded.EnvironmentType | Should Be 'Sandbox'
+        $loaded.Mode | Should Be 'CopyFromBase'
+        $loaded.EffectiveBaseEnvironmentId | Should Be 'synthetic-base-fno'
+        $loaded.CopyType | Should Be 'FullCopy'
+        $loaded.Stage | Should Be 'Copied'
+        $loaded.LastError | Should Be 'transient timeout'
+        $loaded.UpdatedAtUtc | Should Not BeNullOrEmpty
+    }
+
+    It 'reuses an existing Ready environment with non-empty EnvironmentUrl and healthy live state' {
+        $plan = Resolve-ProvisionPlan -ReleaseBranch 'release/R-2026-10' -BaseEnvironmentId 'synthetic-base-fno'
+        $envObj = [pscustomobject]@{
+            DisplayName    = 'ude-rel-r-2026-10'
+            EnvironmentId  = 'env-10'
+            Type           = 'Sandbox'
+            EnvironmentUrl = 'https://env10.example.invalid'
+            State          = 'Ready'
+        }
+        $state = New-ProvisionStateRecord -Plan $plan -Stage 'Ready' -EnvironmentId 'env-10' -DataverseUrl 'https://env10.example.invalid'
+
+        $decision = Resolve-ExistingEnvironmentReuseAction -Plan $plan -MatchingEnvironments @($envObj) -State $state
+        $decision.Action | Should Be 'ReuseReady'
+        $decision.NextStage | Should BeNullOrEmpty
+
+        $unhealthy = [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-10'; EnvironmentId = 'env-10'; Type = 'Sandbox'; EnvironmentUrl = 'https://env10.example.invalid'; State = 'Preparing' }
+        { Resolve-ExistingEnvironmentReuseAction -Plan $plan -MatchingEnvironments @($unhealthy) -State $state } | Should Throw 'Preparing'
+
+        $noUrl = [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-10'; EnvironmentId = 'env-10'; Type = 'Sandbox'; EnvironmentUrl = ''; State = 'Ready' }
+        { Resolve-ExistingEnvironmentReuseAction -Plan $plan -MatchingEnvironments @($noUrl) -State $state } | Should Throw 'EnvironmentUrl'
+    }
+
+    It 'resumes incomplete CopyFromBase and CreateAndDeployMain stages from the exact next step' {
+        $copyPlan = Resolve-ProvisionPlan -ReleaseBranch 'release/R-2026-11' -BaseEnvironmentId 'synthetic-base-fno'
+        $envObj = [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-11'; EnvironmentId = 'env-11'; Type = 'Sandbox'; EnvironmentUrl = 'https://env11.example.invalid' }
+
+        $afterCreate = Resolve-ExistingEnvironmentReuseAction `
+            -Plan $copyPlan `
+            -MatchingEnvironments @($envObj) `
+            -State (New-ProvisionStateRecord -Plan $copyPlan -Stage 'Created' -EnvironmentId 'env-11')
+        $afterCreate.Action | Should Be 'ResumeFromStage'
+        $afterCreate.NextStage | Should Be 'Copy'
+
+        $afterCopy = Resolve-ExistingEnvironmentReuseAction `
+            -Plan $copyPlan `
+            -MatchingEnvironments @($envObj) `
+            -State (New-ProvisionStateRecord -Plan $copyPlan -Stage 'Copied' -EnvironmentId 'env-11')
+        $afterCopy.Action | Should Be 'ResumeFromStage'
+        $afterCopy.NextStage | Should Be 'Runtime'
+
+        $afterRuntime = Resolve-ExistingEnvironmentReuseAction `
+            -Plan $copyPlan `
+            -MatchingEnvironments @($envObj) `
+            -State (New-ProvisionStateRecord -Plan $copyPlan -Stage 'RuntimeConfigured' -EnvironmentId 'env-11')
+        $afterRuntime.Action | Should Be 'ResumeFromStage'
+        $afterRuntime.NextStage | Should Be 'Finalize'
+
+        $deployPlan = Resolve-ProvisionPlan -ReleaseBranch 'release/R-2026-11'
+        $afterCreateDeploy = Resolve-ExistingEnvironmentReuseAction `
+            -Plan $deployPlan `
+            -MatchingEnvironments @($envObj) `
+            -State (New-ProvisionStateRecord -Plan $deployPlan -Stage 'Created' -EnvironmentId 'env-11')
+        $afterCreateDeploy.Action | Should Be 'ResumeFromStage'
+        $afterCreateDeploy.NextStage | Should Be 'ImportSolutions'
+    }
+
+    It 'rejects EnvironmentType, EnvironmentProfile, and CopyFromBase source mismatches unless overridden appropriately' {
+        $fnoPlan = Resolve-ProvisionPlan -ReleaseBranch 'release/R-2026-12' -EnvironmentProfile 'FnoUde' -BaseEnvironmentId 'synthetic-base-a'
+        $devEnv = [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-12'; EnvironmentId = 'env-12'; Type = 'Developer'; EnvironmentUrl = 'https://env12.example.invalid' }
+
+        # Type mismatch always throws (even with -ForceReconfigure)
+        { Resolve-ExistingEnvironmentReuseAction -Plan $fnoPlan -MatchingEnvironments @($devEnv) -State $null -ForceReconfigure } | Should Throw 'type mismatch'
+
+        $sandboxEnv = [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-12'; EnvironmentId = 'env-12'; Type = 'Sandbox'; EnvironmentUrl = 'https://env12.example.invalid' }
+        $ppPlan = Resolve-ProvisionPlan -ReleaseBranch 'release/R-2026-12' -EnvironmentProfile 'DataverseSandbox' -Template '' -BaseEnvironmentId 'synthetic-base-a'
+        $ppState = New-ProvisionStateRecord -Plan $ppPlan -Stage 'Ready' -EnvironmentId 'env-12' -DataverseUrl 'https://env12.example.invalid'
+
+        # Profile mismatch throws without -ForceReconfigure
+        { Resolve-ExistingEnvironmentReuseAction -Plan $fnoPlan -MatchingEnvironments @($sandboxEnv) -State $ppState } | Should Throw 'EnvironmentProfile mismatch'
+
+        # Copy source mismatch throws without -ForceReconfigure
+        $otherBasePlan = Resolve-ProvisionPlan -ReleaseBranch 'release/R-2026-12' -EnvironmentProfile 'FnoUde' -BaseEnvironmentId 'synthetic-base-b'
+        $baseAState = New-ProvisionStateRecord -Plan $fnoPlan -Stage 'Ready' -EnvironmentId 'env-12' -DataverseUrl 'https://env12.example.invalid'
+        { Resolve-ExistingEnvironmentReuseAction -Plan $otherBasePlan -MatchingEnvironments @($sandboxEnv) -State $baseAState } | Should Throw 'Base environment source mismatch'
+
+        # With -ForceReconfigure, resumes from Copy
+        $forced = Resolve-ExistingEnvironmentReuseAction -Plan $otherBasePlan -MatchingEnvironments @($sandboxEnv) -State $baseAState -ForceReconfigure
+        $forced.Action | Should Be 'ResumeFromStage'
+        $forced.NextStage | Should Be 'Copy'
+    }
+
+    It 'refuses to silently assume unmanaged existing environments are Ready without -AdoptExisting or -ForceReconfigure' {
+        $plan = Resolve-ProvisionPlan -ReleaseBranch 'release/R-2026-13' -BaseEnvironmentId 'synthetic-base-fno'
+        $unmanaged = [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-13'; EnvironmentId = 'env-13'; Type = 'Sandbox'; EnvironmentUrl = 'https://env13.example.invalid'; State = 'Ready' }
+
+        { Resolve-ExistingEnvironmentReuseAction -Plan $plan -MatchingEnvironments @($unmanaged) -State $null } | Should Throw '-AdoptExisting'
+
+        $adopted = Resolve-ExistingEnvironmentReuseAction -Plan $plan -MatchingEnvironments @($unmanaged) -State $null -AdoptExisting
+        $adopted.Action | Should Be 'AdoptExisting'
+    }
+
+    It 'resolves unpacked solution PackFolder from factory.config.yaml preferring <sol>\src over <sol>' {
+        # Verify against real repo layout (MyFactoryCore/src/Other/Solution.xml)
+        $repoSolutions = @(Resolve-UnpackedSolutionFolders -RepoRoot $repoRoot)
+        $repoSolutions.Count | Should Be 1
+        $repoSolutions[0].Name | Should Be 'MyFactoryCore'
+        $repoSolutions[0].PackFolder | Should Match 'MyFactoryCore[\\/]src$'
+
+        # Verify custom solutions_root and fallback to <sol>\Other\Solution.xml
+        $fakeRepo = Join-Path $stateCase 'fake-repo'
+        $customRoot = Join-Path $fakeRepo 'custom-pp\sols'
+        New-Item -ItemType Directory -Path (Join-Path $customRoot 'SolWithSrc\src\Other') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $customRoot 'SolWithSrc\src\Other\Solution.xml') -Value '<ImportExportXml />'
+        New-Item -ItemType Directory -Path (Join-Path $customRoot 'SolDirect\Other') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $customRoot 'SolDirect\Other\Solution.xml') -Value '<ImportExportXml />'
+        New-Item -ItemType Directory -Path (Join-Path $customRoot 'NotASolution') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $fakeRepo 'factory.config.yaml') -Value "power_platform:`n  solutions_root: custom-pp/sols`n"
+
+        $resolved = @(Resolve-UnpackedSolutionFolders -RepoRoot $fakeRepo)
+        $resolved.Count | Should Be 2
+        ($resolved | Where-Object Name -eq 'SolWithSrc').PackFolder | Should Match 'SolWithSrc[\\/]src$'
+        ($resolved | Where-Object Name -eq 'SolDirect').PackFolder | Should Match 'SolDirect$'
+    }
+}
+
+Describe 'Best-effort cascade teardown and orphan UDE sweep' {
+    BeforeEach {
+        $sweepCase = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $sweepCase -Force | Out-Null
+    }
+
+    It 'continues deleting remaining validated targets when one target fails and reports per-target status' {
+        $targets = @(
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01';           EnvironmentId = 'id-parent'; Type = 'Sandbox'; Role = 'ReleaseUde' },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01-s-us-0010'; EnvironmentId = 'id-story1'; Type = 'Sandbox'; Role = 'StoryUde' },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01-s-us-0011'; EnvironmentId = 'id-story2'; Type = 'Sandbox'; Role = 'StoryUde' }
+        )
+
+        $attempted = New-Object System.Collections.Generic.List[string]
+        $summary = Invoke-BestEffortTeardownTargets `
+            -Targets $targets `
+            -ReleaseBranch 'release/R-2026-01' `
+            -ProtectedEnvironmentIds @('id-base') `
+            -DeleteAction {
+                param($t)
+                $attempted.Add($t.EnvironmentId)
+                if ($t.EnvironmentId -eq 'id-story1') {
+                    throw 'simulated 503 transient failure'
+                }
+            }
+
+        ($attempted -join ',') | Should Be 'id-parent,id-story1,id-story2'
+        $summary.Status | Should Be 'partial-failure'
+        $summary.DeletedCount | Should Be 2
+        $summary.FailedCount | Should Be 1
+        $summary.Failed[0].EnvironmentId | Should Be 'id-story1'
+        $summary.Failed[0].Error | Should Match 'simulated 503'
+        $summary.Deleted[0].Status | Should Be 'deleted'
+    }
+
+    It 'blocks protected targets during best-effort sweep without invoking DeleteAction' {
+        $targets = @(
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01'; EnvironmentId = 'id-protected'; Type = 'Sandbox'; Role = 'ReleaseUde' },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01-s-us-0010'; EnvironmentId = 'id-ok'; Type = 'Sandbox'; Role = 'StoryUde' }
+        )
+        $attempted = New-Object System.Collections.Generic.List[string]
+        $summary = Invoke-BestEffortTeardownTargets `
+            -Targets $targets `
+            -ReleaseBranch 'release/R-2026-01' `
+            -ProtectedEnvironmentIds @('id-protected') `
+            -DeleteAction {
+                param($t)
+                $attempted.Add($t.EnvironmentId)
+            }
+
+        ($attempted -join ',') | Should Be 'id-ok'
+        $summary.DeletedCount | Should Be 1
+        $summary.FailedCount | Should Be 1
+        $summary.Failed[0].Error | Should Match 'ProtectedEnvironmentIds'
+    }
+
+    It 'supports state-file lookup and explicit -AdditionalEnvironmentIds in cascade teardown' {
+        $statePath = Join-Path $sweepCase 'state.json'
+        @{ ReleaseBranch = 'release/R-2026-01'; EnvironmentId = 'id-from-state' } | ConvertTo-Json | Set-Content -LiteralPath $statePath -Encoding UTF8
+
+        (Get-TeardownEnvironmentIdFromStateFile -StateFile $statePath -ReleaseBranch 'release/R-2026-01') | Should Be 'id-from-state'
+        (Get-TeardownEnvironmentIdFromStateFile -StateFile $statePath -ReleaseBranch 'release/R-2026-99') | Should BeNullOrEmpty
+
+        $envs = @(
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-01';        EnvironmentId = 'id-parent'; Type = 'Sandbox' },
+            [pscustomobject]@{ DisplayName = 'ude-rel-legacy-explicit';  EnvironmentId = 'id-extra';  Type = 'Sandbox' }
+        )
+        $targets = Resolve-CascadeTeardownTargets `
+            -ReleaseBranch 'release/R-2026-01' `
+            -Environments $envs `
+            -AdditionalEnvironmentIds @('id-extra')
+        $targets.Count | Should Be 2
+        ($targets.EnvironmentId -join ',') | Should Be 'id-parent,id-extra'
+    }
+
+    It 'detects only aged orphaned disposable environments while preserving active releases, young UDEs, protected IDs, and Production' {
+        $now = [datetime]::new(2026, 12, 23, 12, 0, 0, [System.DateTimeKind]::Utc)
+        $envs = @(
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-active';              EnvironmentId = 'id-active';    Type = 'Sandbox';    CreatedTime = $now.AddHours(-72).ToString('o') },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-active-s-us-0010';    EnvironmentId = 'id-act-child'; Type = 'Sandbox';    CreatedTime = $now.AddHours(-72).ToString('o') },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-old-orphan';          EnvironmentId = 'id-orphan-1';  Type = 'Sandbox';    CreatedTime = $now.AddHours(-48).ToString('o') },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-dev-orphan';          EnvironmentId = 'id-orphan-2';  Type = 'Developer';  CreatedTime = $null },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-too-young';           EnvironmentId = 'id-young';     Type = 'Sandbox';    CreatedTime = $now.AddHours(-4).ToString('o') },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-protected';           EnvironmentId = 'id-base-fno';  Type = 'Sandbox';    CreatedTime = $now.AddHours(-96).ToString('o') },
+            [pscustomobject]@{ DisplayName = 'ude-rel-r-2026-prod';                EnvironmentId = 'id-prod';      Type = 'Production'; CreatedTime = $now.AddHours(-96).ToString('o') },
+            [pscustomobject]@{ DisplayName = 'shared-golden-sandbox';               EnvironmentId = 'id-unprefix';  Type = 'Sandbox';    CreatedTime = $now.AddHours(-96).ToString('o') }
+        )
+
+        $orphans = Resolve-OrphanedDisposableEnvironments `
+            -Environments $envs `
+            -ActiveReleaseBranches @('release/R-2026-active') `
+            -Prefix 'ude-rel-' `
+            -ProtectedEnvironmentIds @('id-base-fno') `
+            -MinAgeHours 24 `
+            -NowUtc $now
+
+        $orphans.Count | Should Be 2
+        ($orphans.EnvironmentId -join ',') | Should Be 'id-orphan-1,id-orphan-2'
+
+        # End-to-end -SweepOrphans -DryRun writes GITHUB_OUTPUT without calling pac
+        $ghOut = Join-Path $sweepCase 'github-output-sweep.txt'
+        $savedOut = $env:GITHUB_OUTPUT
+        try {
+            $env:GITHUB_OUTPUT = $ghOut
+            $res = & $teardownScript `
+                -SweepOrphans `
+                -ActiveReleaseBranches @('release/R-2026-active') `
+                -ProtectedEnvironmentIds @('id-base-fno') `
+                -MinAgeHours 24 `
+                -Environments $envs `
+                -DryRun
+
+            $res.Status | Should Be 'dry-run'
+            $res.OrphanCount | Should Be 2
+            $content = Get-Content -LiteralPath $ghOut -Raw
+            $content | Should Match 'UDE_TEARDOWN_STATUS=dry-run'
+            $content | Should Match 'UDE_ORPHAN_COUNT=2'
+            $content | Should Match 'ude-rel-r-2026-old-orphan'
+        } finally {
+            $env:GITHUB_OUTPUT = $savedOut
+        }
+    }
+}
+
+Describe 'Disposable UDE GitHub Actions workflow YAML sanity checks' {
+    It 'parses all three workflow files as valid YAML with OIDC permissions, concurrency, and no hardcoded GUIDs' {
+        $guidPattern = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+        $allWorkflows = @($provisionWorkflow, $teardownWorkflow, $sweepWorkflow)
+
+        foreach ($wfPath in $allWorkflows) {
             Test-Path -LiteralPath $wfPath -PathType Leaf | Should Be $true
             $raw = Get-Content -LiteralPath $wfPath -Raw
 
             ($raw -match "`t") | Should Be $false
             ($raw -match $guidPattern) | Should Be $false
             $raw | Should Match 'id-token:\s*write'
+            $raw | Should Match 'concurrency:'
+            $raw | Should Match 'cancel-in-progress:\s*false'
             $raw | Should Match 'microsoft/powerplatform-actions/actions-install@v1'
             $raw | Should Match '--githubFederated'
             $raw | Should Match 'vars\.PP_APP_ID'
@@ -402,12 +687,24 @@ Describe 'Disposable UDE GitHub Actions workflow YAML sanity checks' {
         $provRaw | Should Match 'provision-ude'
         $provRaw | Should Match 'provision-pp-ude'
         $provRaw | Should Match 'types:\s*\[labeled\]'
+        $provRaw | Should Match 'ude-provision-state:'
+        $provRaw | Should Match 'if:\s*always\(\)'
+        $provRaw | Should Match 'StateFile'
 
         $tearRaw = Get-Content -LiteralPath $teardownWorkflow -Raw
         $tearRaw | Should Match 'CascadeChildren'
         $tearRaw | Should Match 'provision-ude'
+        $tearRaw | Should Match 'UDE_CASCADE_FAILED_COUNT'
 
-        foreach ($wfPath in @($provisionWorkflow, $teardownWorkflow)) {
+        $sweepRaw = Get-Content -LiteralPath $sweepWorkflow -Raw
+        $sweepRaw | Should Match "cron:\s*'0 4 \* \* 1'"
+        $sweepRaw | Should Match 'workflow_dispatch:'
+        $sweepRaw | Should Match 'default:\s*true'
+        $sweepRaw | Should Match 'PP_AUTO_SWEEP_ORPHANS'
+        $sweepRaw | Should Match "git ls-remote --heads origin 'release/\*'"
+        $sweepRaw | Should Match 'SweepOrphans'
+
+        foreach ($wfPath in $allWorkflows) {
             if (Get-Command 'python' -ErrorAction SilentlyContinue) {
                 $pyCheck = @'
 import sys, yaml
@@ -417,6 +714,7 @@ assert isinstance(doc, dict), 'Workflow root must be a mapping'
 assert ('on' in doc or True in doc), 'Workflow must define triggers'
 assert 'jobs' in doc and isinstance(doc['jobs'], dict) and len(doc['jobs']) > 0, 'Workflow must define jobs'
 assert doc.get('permissions', {}).get('id-token') == 'write', 'Workflow must request id-token: write'
+assert isinstance(doc.get('concurrency'), dict) and doc['concurrency'].get('cancel-in-progress') is False, 'Workflow must configure concurrency with cancel-in-progress: false'
 print('OK')
 '@
                 $pyOut = $pyCheck | & python - $wfPath 2>&1

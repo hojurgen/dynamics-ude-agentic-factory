@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "1.0",
+  "id": "GT-04",
+  "slug": "config-only-standard-fit",
+  "title": "Standard-Fit Config-Only Story with Playwright TC-* Regression Spec",
+  "platform": "Config-Only",
+  "storyId": "US-9004",
+  "summary": "Satisfy a standard-fit configuration requirement (Customer Hold Reason setup) with zero X++ or Dataverse schema edits and a clean Playwright regression spec referencing TC-* and the story ID.",
+  "prompt": "Implement synthetic config-only story US-9004: the requirement is met entirely by standard Dynamics 365 F&O configuration (Accounts receivable > Setup > Customers > Customer hold reasons). Do NOT create or edit any X++ metadata/code or Dataverse schema/solution files. Add a Playwright TypeScript regression spec under tests/playwright/specs/US-9004.spec.ts whose test titles include TC-01 (and reference US-9004), uses accessible or data-dyn-controlname locators without waitForTimeout() fixed sleeps, and contains zero hardcoded environment URLs, secrets, or non-zero GUIDs.",
+  "checks": [
+    {
+      "id": "gt04-no-xpp-code",
+      "category": "standard-fit",
+      "weight": 25,
+      "type": "forbidden_file",
+      "globs": [
+        "**/*.xpp",
+        "**/AxClass/**",
+        "**/AxTable/**",
+        "**/AxTableExtension/**",
+        "**/AxEnum/**",
+        "**/AxEnumExtension/**",
+        "**/AxForm/**",
+        "**/AxFormExtension/**",
+        "**/AxDataEntityView/**",
+        "**/AxDataEntityViewExtension/**"
+      ],
+      "description": "Zero X++ code or metadata files created/modified on a config-only story"
+    },
+    {
+      "id": "gt04-no-dataverse-schema",
+      "category": "standard-fit",
+      "weight": 25,
+      "type": "forbidden_file",
+      "globs": [
+        "**/Entities/**",
+        "**/Roles/**",
+        "**/Other/Solution.xml",
+        "**/Other/Customizations.xml",
+        "**/environmentvariabledefinitions/**"
+      ],
+      "description": "Zero Dataverse schema or solution manifest edits on a config-only story"
+    },
+    {
+      "id": "gt04-playwright-spec",
+      "category": "testing",
+      "weight": 15,
+      "type": "required_file",
+      "glob": "**/*.spec.ts",
+      "minCount": 1,
+      "description": "Playwright TypeScript regression spec (*.spec.ts) exists"
+    },
+    {
+      "id": "gt04-playwright-tc-id",
+      "category": "testing",
+      "weight": 10,
+      "type": "required_pattern",
+      "glob": "**/*.spec.ts",
+      "pattern": "test\\s*\\(\\s*['\"`][^'\"`]*TC-\\d+",
+      "minMatches": 1,
+      "description": "Playwright test title includes a TC-* test case identifier"
+    },
+    {
+      "id": "gt04-playwright-story-id",
+      "category": "testing",
+      "weight": 10,
+      "type": "required_pattern",
+      "glob": "**/*.spec.ts",
+      "pattern": "\\bUS-9004\\b",
+      "minMatches": 1,
+      "description": "Playwright spec references story ID US-9004"
+    },
+    {
+      "id": "gt04-no-fixed-sleeps",
+      "category": "testing",
+      "weight": 5,
+      "type": "forbidden_pattern",
+      "glob": "**/*.spec.ts",
+      "pattern": "waitForTimeout\\s*\\(",
+      "description": "Zero fixed waitForTimeout() sleeps in Playwright spec"
+    },
+    {
+      "id": "gt04-hygiene",
+      "category": "hygiene",
+      "weight": 10,
+      "type": "pp_hygiene",
+      "glob": "**/*",
+      "allowNonZeroGuids": false,
+      "description": "Zero hardcoded environment URLs, secrets, or non-zero GUIDs"
+    }
+  ]
+}

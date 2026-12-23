@@ -49,6 +49,10 @@ permissions:
   issues: write
   pull-requests: write
 
+concurrency:
+  group: ude-provision-${{ inputs.release_branch || (github.event_name == 'pull_request' && (startsWith(github.event.pull_request.head.ref, 'release/') && github.event.pull_request.head.ref || format('{0}/{1}', github.event.pull_request.base.ref, github.event.pull_request.head.ref))) || github.event.ref || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   provision-ude:
     if: >
@@ -175,6 +179,93 @@ jobs:
             --tenant "$PP_TENANT_ID" \
             --githubFederated
 
+      - name: Restore prior provisioning state from PR or Release issue
+        id: restore_state
+        if: steps.config.outputs.dry_run == 'true' || steps.config.outputs.configured == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_BRANCH: ${{ steps.config.outputs.release_branch }}
+          PR_NUMBER_FROM_EVENT: ${{ steps.config.outputs.pr_number }}
+          DRY_RUN: ${{ steps.config.outputs.dry_run }}
+        run: |
+          $tempDir = if (-not [string]::IsNullOrWhiteSpace($env:RUNNER_TEMP)) { $env:RUNNER_TEMP } else { [System.IO.Path]::GetTempPath() }
+          $stateFile = Join-Path $tempDir 'ude-provision-state.json'
+
+          $releaseSlug = $env:RELEASE_BRANCH.Substring('release/'.Length)
+          $isStory = $releaseSlug.Contains('/')
+          $parentReleaseId = ($releaseSlug -split '/')[0]
+
+          $prNumber = $env:PR_NUMBER_FROM_EVENT
+          if ([string]::IsNullOrWhiteSpace($prNumber)) {
+            $prNumber = (& gh pr list --state open --head $env:RELEASE_BRANCH --json number --jq '.[0].number // empty' 2>$null)
+            if ($LASTEXITCODE -ne 0) { $prNumber = '' }
+          }
+
+          $issueNumber = ''
+          if (-not $isStory) {
+            $issueNumber = (& gh issue list --state open --search "[RELEASE] in:title $parentReleaseId" --json number,title --jq 'map(select(.title | startswith("[RELEASE]"))) | .[0].number // empty' 2>$null)
+            if ($LASTEXITCODE -ne 0) { $issueNumber = '' }
+          }
+
+          $restored = 'false'
+          if ($env:DRY_RUN -ne 'true') {
+            $candidateThreads = New-Object System.Collections.Generic.List[string]
+            if (-not [string]::IsNullOrWhiteSpace($prNumber)) { $candidateThreads.Add("$prNumber".Trim()) }
+            if (-not [string]::IsNullOrWhiteSpace($issueNumber) -and (-not $candidateThreads.Contains("$issueNumber".Trim()))) {
+              $candidateThreads.Add("$issueNumber".Trim())
+            }
+
+            $latestStateJson = $null
+            $latestUpdatedAt = [datetimeoffset]::MinValue
+            $markerRegex = [regex]'<!--\s*ude-provision-state:(\{[^\r\n]*?\})\s*-->'
+
+            foreach ($threadNum in $candidateThreads) {
+              $commentsRaw = (& gh api "repos/$($env:GH_REPO)/issues/$threadNum/comments" --paginate 2>$null)
+              if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($commentsRaw -join ''))) { continue }
+              try {
+                $comments = ($commentsRaw -join "`n") | ConvertFrom-Json
+              } catch {
+                continue
+              }
+              foreach ($c in @($comments)) {
+                if (-not $c -or [string]::IsNullOrWhiteSpace($c.body)) { continue }
+                foreach ($m in $markerRegex.Matches($c.body)) {
+                  $candidateJson = $m.Groups[1].Value
+                  try {
+                    $parsed = $candidateJson | ConvertFrom-Json
+                    if ($parsed.ReleaseBranch -and $parsed.ReleaseBranch.Equals($env:RELEASE_BRANCH, [System.StringComparison]::OrdinalIgnoreCase)) {
+                      $ts = [datetimeoffset]::MinValue
+                      if ($parsed.UpdatedAtUtc) {
+                        $null = [datetimeoffset]::TryParse("$($parsed.UpdatedAtUtc)", [ref]$ts)
+                      }
+                      if ($null -eq $latestStateJson -or $ts -ge $latestUpdatedAt) {
+                        $latestUpdatedAt = $ts
+                        $latestStateJson = $candidateJson
+                      }
+                    }
+                  } catch {
+                    continue
+                  }
+                }
+              }
+            }
+
+            if ($latestStateJson) {
+              Set-Content -LiteralPath $stateFile -Value $latestStateJson -Encoding UTF8
+              $restored = 'true'
+              Write-Host "Restored prior provisioning state into '$stateFile'."
+            }
+          }
+
+          @(
+            "state_file=$stateFile",
+            "pr_number=$("$prNumber".Trim())",
+            "issue_number=$("$issueNumber".Trim())",
+            "restored=$restored"
+          ) | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding UTF8
+
       - name: Run disposable UDE provisioning script
         id: provision
         if: steps.config.outputs.dry_run == 'true' || steps.config.outputs.configured == 'true'
@@ -185,6 +276,7 @@ jobs:
           ENABLE_BG_OPS: ${{ steps.config.outputs.enable_background_ops }}
           ENVIRONMENT_PROFILE: ${{ steps.config.outputs.environment_profile }}
           SOURCE_DATA_PROFILE: ${{ steps.config.outputs.source_data_profile }}
+          UDE_STATE_FILE: ${{ steps.restore_state.outputs.state_file }}
           PP_UDE_PREFIX: ${{ vars.PP_UDE_PREFIX }}
           PP_REGION: ${{ vars.PP_REGION }}
           PP_MACRO_REGION: ${{ vars.PP_MACRO_REGION }}
@@ -196,6 +288,9 @@ jobs:
         run: |
           $params = @{
             ReleaseBranch = $env:RELEASE_BRANCH
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:UDE_STATE_FILE)) {
+            $params['StateFile'] = $env:UDE_STATE_FILE
           }
           $resolvedProfile = $env:ENVIRONMENT_PROFILE
           if ([string]::IsNullOrWhiteSpace($resolvedProfile) -and (Test-Path './factory.config.yaml')) {
@@ -244,25 +339,31 @@ jobs:
           & ./scripts/Invoke-DisposableUdeProvision.ps1 @params
 
       - name: Write job summary and comment on matching release issue or PR
-        if: steps.config.outputs.dry_run == 'true' || steps.config.outputs.configured == 'true'
+        if: always() && (steps.config.outputs.dry_run == 'true' || steps.config.outputs.configured == 'true')
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           RELEASE_BRANCH: ${{ steps.config.outputs.release_branch }}
-          PR_NUMBER_FROM_EVENT: ${{ steps.config.outputs.pr_number }}
+          PR_NUMBER_FROM_EVENT: ${{ steps.restore_state.outputs.pr_number || steps.config.outputs.pr_number }}
+          ISSUE_NUMBER_FROM_RESTORE: ${{ steps.restore_state.outputs.issue_number }}
           DRY_RUN: ${{ steps.config.outputs.dry_run }}
+          PROVISION_OUTCOME: ${{ steps.provision.outcome }}
+          STATE_FILE: ${{ steps.restore_state.outputs.state_file }}
           UDE_ENVIRONMENT_NAME: ${{ steps.provision.outputs.UDE_ENVIRONMENT_NAME }}
           UDE_ENVIRONMENT_ID: ${{ steps.provision.outputs.UDE_ENVIRONMENT_ID }}
           UDE_DATAVERSE_URL: ${{ steps.provision.outputs.UDE_DATAVERSE_URL }}
           UDE_PROVISION_MODE: ${{ steps.provision.outputs.UDE_PROVISION_MODE }}
           UDE_ENVIRONMENT_PROFILE: ${{ steps.provision.outputs.UDE_ENVIRONMENT_PROFILE }}
           UDE_BASE_SELECTION_TIER: ${{ steps.provision.outputs.UDE_BASE_SELECTION_TIER }}
+          UDE_PROVISION_STAGE: ${{ steps.provision.outputs.UDE_PROVISION_STAGE }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           STATUS_LABEL="Provisioned"
           if [ "$DRY_RUN" = "true" ]; then
             STATUS_LABEL="Dry Run (no Power Platform changes)"
+          elif [ "$PROVISION_OUTCOME" != "success" ]; then
+            STATUS_LABEL="Failed (resumable from last saved stage)"
           fi
 
           UDE_ROLE="Release UDE"
@@ -271,6 +372,14 @@ jobs:
             UDE_ROLE="Story UDE"
           fi
           PARENT_RELEASE_ID="${RELEASE_SLUG%%/*}"
+
+          STATE_COMMENT=""
+          if [ "$DRY_RUN" != "true" ] && [ -n "$STATE_FILE" ] && [ -s "$STATE_FILE" ]; then
+            COMPACT_STATE=$(jq -c . "$STATE_FILE" 2>/dev/null || true)
+            if [ -n "$COMPACT_STATE" ]; then
+              STATE_COMMENT=$'\n\n'"<!-- ude-provision-state:${COMPACT_STATE} -->"
+            fi
+          fi
 
           SUMMARY=$(cat <<EOF
           ### Disposable ${UDE_ROLE} — ${STATUS_LABEL}
@@ -281,12 +390,14 @@ jobs:
           | Environment profile | \`${UDE_ENVIRONMENT_PROFILE}\` |
           | Mode | \`${UDE_PROVISION_MODE}\` |
           | Base selection tier | \`${UDE_BASE_SELECTION_TIER}\` |
+          | Stage | \`${UDE_PROVISION_STAGE:-unknown}\` |
           | Environment name | \`${UDE_ENVIRONMENT_NAME}\` |
           | Environment ID | \`${UDE_ENVIRONMENT_ID}\` |
           | Dataverse URL | ${UDE_DATAVERSE_URL:-_(n/a)_} |
           | Workflow run | [View run](${RUN_URL}) |
           EOF
           )
+          SUMMARY="${SUMMARY}${STATE_COMMENT}"
 
           printf '%s\n' "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
 
@@ -299,7 +410,10 @@ jobs:
           fi
 
           if [ "$UDE_ROLE" = "Release UDE" ]; then
-            ISSUE_NUMBER=$(gh issue list --state open --search "[RELEASE] in:title ${PARENT_RELEASE_ID}" --json number,title --jq 'map(select(.title | startswith("[RELEASE]"))) | .[0].number // empty' || true)
+            ISSUE_NUMBER="$ISSUE_NUMBER_FROM_RESTORE"
+            if [ -z "$ISSUE_NUMBER" ]; then
+              ISSUE_NUMBER=$(gh issue list --state open --search "[RELEASE] in:title ${PARENT_RELEASE_ID}" --json number,title --jq 'map(select(.title | startswith("[RELEASE]"))) | .[0].number // empty' || true)
+            fi
             if [ -n "$ISSUE_NUMBER" ]; then
               gh issue comment "$ISSUE_NUMBER" --body "$SUMMARY" || true
             fi

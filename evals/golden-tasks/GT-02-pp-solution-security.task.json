@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1.0",
+  "id": "GT-02",
+  "slug": "pp-solution-security",
+  "title": "Unpacked Dataverse Custom Table, Environment Variable, and Least-Privilege Security Role",
+  "platform": "Power Platform",
+  "storyId": "US-9002",
+  "summary": "Author an unpacked Dataverse solution containing a prefixed custom table, an Environment Variable definition (no live values), and a Business Unit (Local) least-privilege Security Role with strict hygiene.",
+  "prompt": "Implement synthetic story US-9002 under src/power-platform/solutions/MyFactoryCore/src/: (1) include Other/Solution.xml for publisher MyFactory with prefix myf, (2) define an unpacked custom Dataverse table under Entities/myf_complianceaudit/Entity.xml, (3) define an Environment Variable under environmentvariabledefinitions/myf_AuditThreshold/environmentvariabledefinition.xml with no live environment value committed, (4) add a least-privilege Security Role under Roles/ granting Business Unit (Local) privileges on myf_complianceaudit with zero Global Create/Write/Delete/Assign/Share privileges, and (5) keep all files free of .dynamics.com/.sharepoint.com URLs, secrets, non-zero GUIDs, and tracked .zip archives.",
+  "checks": [
+    {
+      "id": "gt02-solution-manifest",
+      "category": "artifacts",
+      "weight": 15,
+      "type": "required_file",
+      "glob": "**/Other/Solution.xml",
+      "minCount": 1,
+      "description": "Unpacked Dataverse Other/Solution.xml manifest exists"
+    },
+    {
+      "id": "gt02-custom-table",
+      "category": "artifacts",
+      "weight": 15,
+      "type": "required_file",
+      "glob": "**/Entities/*/Entity.xml",
+      "minCount": 1,
+      "description": "Unpacked Dataverse custom table Entities/<tableName>/Entity.xml exists"
+    },
+    {
+      "id": "gt02-custom-table-prefix",
+      "category": "artifacts",
+      "weight": 10,
+      "type": "required_pattern",
+      "glob": "**/Entities/*/Entity.xml",
+      "pattern": "<Name[^>]*>[a-z]{2,8}_[a-z0-9_]+</Name>",
+      "minMatches": 1,
+      "description": "Custom Dataverse table uses a lowercase publisher prefix (e.g. myf_)"
+    },
+    {
+      "id": "gt02-env-var",
+      "category": "artifacts",
+      "weight": 15,
+      "type": "required_file",
+      "glob": "**/environmentvariabledefinitions/*/environmentvariabledefinition.xml",
+      "minCount": 1,
+      "description": "Environment Variable definition XML exists"
+    },
+    {
+      "id": "gt02-security-role",
+      "category": "security",
+      "weight": 25,
+      "type": "pp_security_role_least_privilege",
+      "glob": "**/Roles/*.xml",
+      "requiredLevels": [
+        "Local"
+      ],
+      "forbiddenActions": [
+        "Create",
+        "Write",
+        "Delete",
+        "Assign",
+        "Share"
+      ],
+      "forbiddenLevels": [
+        "Global"
+      ],
+      "description": "Security Role uses Business Unit (Local) scope for custom table privileges and has zero Global write/delete/create/assign/share"
+    },
+    {
+      "id": "gt02-hygiene",
+      "category": "hygiene",
+      "weight": 15,
+      "type": "pp_hygiene",
+      "glob": "**/*",
+      "allowNonZeroGuids": false,
+      "description": "Zero hardcoded .dynamics.com/.sharepoint.com URLs, secrets, or non-zero GUIDs"
+    },
+    {
+      "id": "gt02-no-packed-zip",
+      "category": "hygiene",
+      "weight": 5,
+      "type": "forbidden_file",
+      "globs": [
+        "**/*.zip"
+      ],
+      "description": "Zero tracked .zip solution archives in source tree"
+    }
+  ]
+}

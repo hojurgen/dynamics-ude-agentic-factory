@@ -401,23 +401,59 @@ function Resolve-XppModelBuildOrder {
         throw "Custom metadata folder does not exist: '$CustomMetadata'."
     }
     $nodes = @{}
-    foreach ($pkgDir in (Get-ChildItem -LiteralPath $CustomMetadata -Directory)) {
+    foreach ($pkgDir in (Get-ChildItem -LiteralPath $CustomMetadata -Directory | Sort-Object Name)) {
         $descDir = Join-Path $pkgDir.FullName 'Descriptor'
         if (-not (Test-Path -LiteralPath $descDir -PathType Container)) { continue }
-        foreach ($desc in (Get-ChildItem -LiteralPath $descDir -Filter '*.xml' -File)) {
+        foreach ($desc in (Get-ChildItem -LiteralPath $descDir -Filter '*.xml' -File | Sort-Object Name)) {
             [xml]$xml = Get-Content -LiteralPath $desc.FullName -Raw
-            $pkgName = [string]$xml.AxModelInfo.ModelModule
-            $mdlName = [string]$xml.AxModelInfo.Name
+            $pkgName = ([string]$xml.AxModelInfo.ModelModule).Trim()
+            $mdlName = ([string]$xml.AxModelInfo.Name).Trim()
             if ([string]::IsNullOrWhiteSpace($pkgName) -or [string]::IsNullOrWhiteSpace($mdlName)) { continue }
-            if ($ExcludeTestModels -and $mdlName -match 'Test$') { continue }
-            $refs = @($xml.AxModelInfo.ModuleReferences.ChildNodes | ForEach-Object { $_.InnerText } | Where-Object { $_ })
-            $nodes[$pkgName] = [pscustomobject]@{
-                Package    = $pkgName
-                Model      = $mdlName
-                IsTest     = ($mdlName -match 'Test$')
-                References = $refs
+            $isTestModel = ($mdlName -match 'Test$')
+            if ($ExcludeTestModels -and $isTestModel) { continue }
+            $refs = @(
+                $xml.AxModelInfo.ModuleReferences.ChildNodes |
+                    ForEach-Object { ([string]$_.InnerText).Trim() } |
+                    Where-Object {
+                        -not [string]::IsNullOrWhiteSpace($_) -and
+                        -not [string]::Equals($_, $pkgName, [System.StringComparison]::OrdinalIgnoreCase)
+                    }
+            )
+
+            if (-not $nodes.ContainsKey($pkgName)) {
+                $modelsList = [System.Collections.Generic.List[string]]::new()
+                $modelsList.Add($mdlName)
+                $refList = [System.Collections.Generic.List[string]]::new()
+                foreach ($r in $refs) {
+                    if (-not ($refList | Where-Object { [string]::Equals($_, $r, [System.StringComparison]::OrdinalIgnoreCase) })) {
+                        $refList.Add($r)
+                    }
+                }
+                $nodes[$pkgName] = [pscustomobject]@{
+                    Package    = $pkgName
+                    Model      = $mdlName
+                    Models     = $modelsList
+                    IsTest     = $isTestModel
+                    References = $refList
+                }
+            } else {
+                $existing = $nodes[$pkgName]
+                if (-not ($existing.Models | Where-Object { [string]::Equals($_, $mdlName, [System.StringComparison]::OrdinalIgnoreCase) })) {
+                    $existing.Models.Add($mdlName)
+                }
+                $existing.IsTest = ($existing.IsTest -and $isTestModel)
+                foreach ($r in $refs) {
+                    if (-not ($existing.References | Where-Object { [string]::Equals($_, $r, [System.StringComparison]::OrdinalIgnoreCase) })) {
+                        $existing.References.Add($r)
+                    }
+                }
             }
         }
+    }
+
+    # Finalize References as string arrays while preserving Models as List[string]
+    foreach ($k in @($nodes.Keys)) {
+        $nodes[$k].References = @($nodes[$k].References)
     }
 
     $visited = @{}
@@ -463,8 +499,15 @@ if ($MyInvocation.InvocationName -ne '.') {
             New-Item -ItemType Directory -Path $stageRoot -Force | Out-Null
             foreach ($node in $dag) {
                 $pkg = $node.Package
-                $mdl = $node.Model
-                if (Test-HasLabelFiles -CustomMetadata $config.CustomMetadata -PackageName $pkg -ModelName $mdl) {
+                $pkgModels = if ($node.Models -and $node.Models.Count -gt 0) { @($node.Models) } else { @($node.Model) }
+                $hasLabels = $false
+                foreach ($mdl in $pkgModels) {
+                    if (Test-HasLabelFiles -CustomMetadata $config.CustomMetadata -PackageName $pkg -ModelName $mdl) {
+                        $hasLabels = $true
+                        break
+                    }
+                }
+                if ($hasLabels) {
                     $dagCleanup.Add((Join-Path (Join-Path $config.CustomMetadata $pkg) 'Resources'))
                     & $config.LabelCExe "-Metadata=$($config.CustomMetadata)" "-Output=$(Join-Path $config.CustomMetadata $pkg)" "-ModelModule=$pkg" "-OutLog=$(Join-Path $dagRoot "$pkg-lbl-out.log")" "-ErrLog=$(Join-Path $dagRoot "$pkg-lbl-err.log")" | Out-Null
                     $dagResults.Add([pscustomobject]@{ Tool = 'LabelC'; Module = $pkg; ExitCode = $LASTEXITCODE; Errors = if ($LASTEXITCODE -ne 0) { 1 } else { 0 }; Warnings = 0; Status = if ($LASTEXITCODE -eq 0) { 'Pass' } else { 'Fail' } })
@@ -481,7 +524,7 @@ if ($MyInvocation.InvocationName -ne '.') {
                 $xArgs.Add("-output=$outDir")
                 $xArgs.Add("-log=$logFile")
                 if ($Incremental) { $xArgs.Add('-incremental') }
-                Write-Host "Running xppc for $pkg ($mdl)..."
+                Write-Host ("Running xppc for $pkg ({0})..." -f ($pkgModels -join ', '))
                 & $config.XppcExe @xArgs | Out-Null
                 $xExit = $LASTEXITCODE
                 $parsed = ConvertFrom-XppcLog -Lines (if (Test-Path -LiteralPath $logFile) { Get-Content -LiteralPath $logFile } else { @() })
@@ -493,12 +536,16 @@ if ($MyInvocation.InvocationName -ne '.') {
                     New-Item -ItemType Directory -Path $stageBin -Force | Out-Null
                     Copy-Item -Path (Join-Path $outDir '*') -Destination $stageBin -Recurse -Force -ErrorAction SilentlyContinue
                 }
-                $bpOut = @(& $config.XppbpExe "-metadata=$($config.CustomMetadata)" "-all" "-model=$mdl" "-packagesRoot=$($config.RefMetadata)" 2>&1 | ForEach-Object { "$_" })
-                $bpExit = $LASTEXITCODE
-                $bpParsed = ConvertFrom-XppbpOutput -Lines $bpOut
-                $bpStat = Get-XppbpStepStatus -ExitCode $bpExit -Errors $bpParsed.Errors -Warnings $bpParsed.Warnings -HasSummary $bpParsed.HasSummary -FailOnWarnings:$FailOnBpWarnings
-                $dagResults.Add([pscustomobject]@{ Tool = 'xppbp'; Module = $pkg; ExitCode = $bpExit; Errors = $bpParsed.Errors; Warnings = $bpParsed.Warnings; Status = $bpStat })
-                if ($bpStat -eq 'Fail') { break }
+                $bpFailed = $false
+                foreach ($mdl in $pkgModels) {
+                    $bpOut = @(& $config.XppBpExe "-metadata=$($config.CustomMetadata)" "-module=$pkg" "-model=$mdl" "-packagesRoot=$($config.RefMetadata)" "-compilerMetadata=$($config.CustomMetadata)" '-all' 2>&1 | ForEach-Object { "$_" })
+                    $bpExit = $LASTEXITCODE
+                    $bpParsed = ConvertFrom-XppBpOutput -Lines $bpOut
+                    $bpStat = Get-XppBpStepStatus -ExitCode $bpExit -Errors $bpParsed.Errors -Warnings $bpParsed.Warnings -HasSummary $bpParsed.HasSummary -FailOnWarnings ([bool]$FailOnBpWarnings)
+                    $dagResults.Add([pscustomobject]@{ Tool = 'xppbp'; Module = "$pkg/$mdl"; ExitCode = $bpExit; Errors = $bpParsed.Errors; Warnings = $bpParsed.Warnings; Status = $bpStat })
+                    if ($bpStat -eq 'Fail') { $bpFailed = $true; break }
+                }
+                if ($bpFailed) { break }
             }
         } finally {
             foreach ($d in $dagCleanup) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue } }

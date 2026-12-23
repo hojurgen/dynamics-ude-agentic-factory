@@ -15,6 +15,10 @@
   Release branch name, e.g. 'release/R-2026-01'. Must start with 'release/'.
 .PARAMETER EnvironmentId
   Optional explicit environment ID. Still validated against live display name, type, prefix, and ProtectedEnvironmentIds.
+.PARAMETER EnvironmentIds
+  Optional list of explicit environment IDs to include in best-effort teardown (each still validated by Assert-SafeToDeleteUde).
+.PARAMETER StateFile
+  Optional path to a provisioning state JSON file used to resolve EnvironmentId when -EnvironmentId is not passed.
 .PARAMETER Prefix
   Required disposable UDE name prefix (lowercase alphanumeric and hyphens). Defaults to 'ude-rel-'.
 .PARAMETER ProtectedEnvironmentIds
@@ -22,8 +26,18 @@
 .PARAMETER CascadeChildren
   When set on a top-level Release branch (e.g. 'release/R-2026-01'), also deletes any still-alive child
   Story UDEs matching '<Prefix><release-slug>-s-*' after validating every candidate against Assert-SafeToDeleteUde.
+  Uses best-effort execution so one failed delete does not abort remaining validated targets.
+.PARAMETER SweepOrphans
+  Audit or delete prefixed Sandbox/Developer disposable environments whose Release branch is no longer in
+  -ActiveReleaseBranches and whose CreatedTime (when present) exceeds -MinAgeHours.
+.PARAMETER ActiveReleaseBranches
+  List of live 'release/*' branch names used by -SweepOrphans to identify non-orphaned environments.
+.PARAMETER MinAgeHours
+  Minimum age in hours before an environment with CreatedTime is eligible for -SweepOrphans. Defaults to 24.
+.PARAMETER Environments
+  Optional pre-fetched Power Platform environment objects (used for offline testing/auditing without calling pac).
 .PARAMETER DryRun
-  Validate all safety guardrails and print the planned `pac admin delete` command without calling Power Platform.
+  Validate all safety guardrails and print the planned `pac admin delete` command(s) without deleting in Power Platform.
 .EXAMPLE
   pwsh -NoProfile -File scripts\Invoke-DisposableUdeTeardown.ps1 -ReleaseBranch release/R-2026-01 -CascadeChildren -DryRun
 #>
@@ -31,13 +45,78 @@
 param(
     [string]$ReleaseBranch,
     [string]$EnvironmentId,
+    [string[]]$EnvironmentIds = @(),
+    [string]$StateFile = '',
     [string]$Prefix = 'ude-rel-',
     [string[]]$ProtectedEnvironmentIds = @(),
     [switch]$CascadeChildren,
+    [switch]$SweepOrphans,
+    [string[]]$ActiveReleaseBranches = @(),
+    [double]$MinAgeHours = 24,
+    [object[]]$Environments = $null,
     [switch]$DryRun
 )
 
 $ErrorActionPreference = 'Stop'
+
+function Resolve-UniquePacEnvironmentByName {
+    [CmdletBinding()]
+    param(
+        [object[]]$Environments = @(),
+        [Parameter(Mandatory)][string]$DisplayName
+    )
+
+    $matched = @($Environments | Where-Object {
+        $_ -and $_.DisplayName -and ($_.DisplayName.Equals($DisplayName, [System.StringComparison]::OrdinalIgnoreCase))
+    })
+
+    if ($matched.Count -eq 0) {
+        return $null
+    }
+
+    if ($matched.Count -gt 1) {
+        $ids = @($matched | ForEach-Object {
+            if (-not [string]::IsNullOrWhiteSpace($_.EnvironmentId)) { $_.EnvironmentId } else { '<unknown-id>' }
+        })
+        throw "Ambiguous duplicate environment DisplayName '$DisplayName': found $($matched.Count) matching Power Platform environments (EnvironmentIds: $($ids -join ', ')). Disambiguate by removing/renaming duplicates or pass -EnvironmentId explicitly."
+    }
+
+    return $matched[0]
+}
+
+function Get-TeardownEnvironmentIdFromStateFile {
+    [CmdletBinding()]
+    param(
+        [string]$StateFile,
+        [string]$ReleaseBranch = ''
+    )
+
+    if ([string]::IsNullOrWhiteSpace($StateFile) -or (-not (Test-Path -LiteralPath $StateFile -PathType Leaf))) {
+        return $null
+    }
+
+    $raw = Get-Content -LiteralPath $StateFile -Raw -Encoding UTF8
+    if ([string]::IsNullOrWhiteSpace($raw)) {
+        return $null
+    }
+
+    $parsed = $raw | ConvertFrom-Json
+    if (-not $parsed) { return $null }
+
+    $branchProp = $parsed.PSObject.Properties['ReleaseBranch']
+    if (-not [string]::IsNullOrWhiteSpace($ReleaseBranch) -and $branchProp -and -not [string]::IsNullOrWhiteSpace("$($branchProp.Value)")) {
+        if (-not "$($branchProp.Value)".Trim().Equals($ReleaseBranch.Trim(), [System.StringComparison]::OrdinalIgnoreCase)) {
+            return $null
+        }
+    }
+
+    $envIdProp = $parsed.PSObject.Properties['EnvironmentId']
+    if ($envIdProp -and -not [string]::IsNullOrWhiteSpace("$($envIdProp.Value)")) {
+        return "$($envIdProp.Value)".Trim()
+    }
+
+    return $null
+}
 
 function Get-ExpectedDisposableUdeName {
     [CmdletBinding()]
@@ -105,36 +184,284 @@ function Resolve-CascadeTeardownTargets {
         [Parameter(Mandatory)][string]$ReleaseBranch,
         [object[]]$Environments = @(),
         [string]$Prefix = 'ude-rel-',
-        [string[]]$ProtectedEnvironmentIds = @()
+        [string[]]$ProtectedEnvironmentIds = @(),
+        [string[]]$AdditionalEnvironmentIds = @()
     )
 
     $parentName = Get-ExpectedDisposableUdeName -ReleaseBranch $ReleaseBranch -Prefix $Prefix
     $childPrefix = Get-StoryUdeChildPrefix -ReleaseBranch $ReleaseBranch -Prefix $Prefix
 
+    $explicitIdSet = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($id in @($AdditionalEnvironmentIds)) {
+        if (-not [string]::IsNullOrWhiteSpace($id)) {
+            $null = $explicitIdSet.Add($id.Trim())
+        }
+    }
+
+    $seenIds = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    $prefixMatchedByName = @{}
     $matched = New-Object System.Collections.Generic.List[object]
+
     foreach ($envItem in @($Environments)) {
         if (-not $envItem -or [string]::IsNullOrWhiteSpace($envItem.DisplayName)) { continue }
         $dn = $envItem.DisplayName.Trim()
+        $envId = if (-not [string]::IsNullOrWhiteSpace($envItem.EnvironmentId)) { $envItem.EnvironmentId.Trim() } else { '' }
+
         $isParent = $dn.Equals($parentName, [System.StringComparison]::OrdinalIgnoreCase)
         $isChild = (-not $isParent) -and $dn.StartsWith($childPrefix, [System.StringComparison]::OrdinalIgnoreCase) -and ($dn.Length -gt $childPrefix.Length)
-        if ($isParent -or $isChild) {
+        $isExplicit = (-not [string]::IsNullOrWhiteSpace($envId)) -and $explicitIdSet.Contains($envId)
+
+        if ($isParent -or $isChild -or $isExplicit) {
+            if (($isParent -or $isChild) -and (-not $isExplicit)) {
+                $nameKey = $dn.ToLowerInvariant()
+                if (-not $prefixMatchedByName.ContainsKey($nameKey)) {
+                    $prefixMatchedByName[$nameKey] = New-Object System.Collections.Generic.List[object]
+                }
+                $prefixMatchedByName[$nameKey].Add($envItem)
+            }
+
+            if (-not [string]::IsNullOrWhiteSpace($envId)) {
+                if (-not $seenIds.Add($envId)) {
+                    continue
+                }
+            }
+
             $null = Assert-SafeToDeleteUde `
                 -ReleaseBranch $ReleaseBranch `
                 -EnvironmentName $dn `
                 -EnvironmentType $envItem.Type `
-                -EnvironmentId $envItem.EnvironmentId `
+                -EnvironmentId $envId `
                 -Prefix $Prefix `
                 -ProtectedEnvironmentIds $ProtectedEnvironmentIds
+
+            $role = if ($isParent) { 'ReleaseUde' } elseif ($isChild) { 'StoryUde' } else { 'ExplicitId' }
             $matched.Add([pscustomobject]@{
                 DisplayName   = $dn
-                EnvironmentId = $envItem.EnvironmentId
+                EnvironmentId = $envId
                 Type          = $envItem.Type
-                Role          = $(if ($isParent) { 'ReleaseUde' } else { 'StoryUde' })
+                Role          = $role
             })
         }
     }
 
+    # Reject ambiguous duplicate DisplayNames among name-matched targets unless explicitly disambiguated by ID
+    foreach ($entry in $prefixMatchedByName.GetEnumerator()) {
+        if ($entry.Value.Count -gt 1) {
+            $sampleName = $entry.Value[0].DisplayName
+            $null = Resolve-UniquePacEnvironmentByName -Environments $entry.Value.ToArray() -DisplayName $sampleName
+        }
+    }
+
     return $matched.ToArray()
+}
+
+function Resolve-OrphanedDisposableEnvironments {
+    [CmdletBinding()]
+    param(
+        [object[]]$Environments = @(),
+        [string[]]$ActiveReleaseBranches = @(),
+        [string]$Prefix = 'ude-rel-',
+        [string[]]$ProtectedEnvironmentIds = @(),
+        [double]$MinAgeHours = 24,
+        [datetime]$NowUtc = ([datetime]::UtcNow)
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Prefix) -or ($Prefix -cnotmatch '^[a-z0-9-]+$')) {
+        throw "Safety guardrail blocked orphan sweep: Prefix '$Prefix' must match '^[a-z0-9-]+$'."
+    }
+    if ($MinAgeHours -lt 0) {
+        throw "MinAgeHours must be non-negative (got $MinAgeHours)."
+    }
+
+    $protectedSet = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($protectedId in @($ProtectedEnvironmentIds)) {
+        if (-not [string]::IsNullOrWhiteSpace($protectedId)) {
+            $null = $protectedSet.Add($protectedId.Trim())
+        }
+    }
+
+    $activeNames = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    $activeChildPrefixes = New-Object System.Collections.Generic.List[string]
+    foreach ($branch in @($ActiveReleaseBranches)) {
+        if ([string]::IsNullOrWhiteSpace($branch)) { continue }
+        $trimmedBranch = $branch.Trim()
+        if ($trimmedBranch -cnotmatch '^release/.+') { continue }
+
+        $expected = Get-ExpectedDisposableUdeName -ReleaseBranch $trimmedBranch -Prefix $Prefix
+        $null = $activeNames.Add($expected)
+
+        $rawSuffix = $trimmedBranch.Substring('release/'.Length)
+        if (-not $rawSuffix.Contains('/')) {
+            $activeChildPrefixes.Add("$expected-s-")
+        }
+    }
+
+    $allowedTypes = @('Sandbox', 'Developer')
+    $nowUtcOffset = [datetimeoffset]::new([datetime]::SpecifyKind($NowUtc.ToUniversalTime(), [System.DateTimeKind]::Utc))
+    $orphans = New-Object System.Collections.Generic.List[object]
+
+    foreach ($envItem in @($Environments)) {
+        if (-not $envItem -or [string]::IsNullOrWhiteSpace($envItem.DisplayName)) { continue }
+
+        $dn = $envItem.DisplayName.Trim()
+        if ((-not $dn.StartsWith($Prefix, [System.StringComparison]::OrdinalIgnoreCase)) -or ($dn.Length -le $Prefix.Length)) {
+            continue
+        }
+
+        $typeProp = $envItem.PSObject.Properties['Type']
+        $envType = if ($typeProp -and $null -ne $typeProp.Value) { "$($typeProp.Value)".Trim() } else { '' }
+        $isAllowedType = $false
+        foreach ($allowed in $allowedTypes) {
+            if ($envType.Equals($allowed, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $isAllowedType = $true
+                break
+            }
+        }
+        if (-not $isAllowedType) {
+            continue
+        }
+
+        $idProp = $envItem.PSObject.Properties['EnvironmentId']
+        $envId = if ($idProp -and $null -ne $idProp.Value) { "$($idProp.Value)".Trim() } else { '' }
+        if (-not [string]::IsNullOrWhiteSpace($envId) -and $protectedSet.Contains($envId)) {
+            continue
+        }
+
+        if ($activeNames.Contains($dn)) {
+            continue
+        }
+
+        $belongsToActiveRelease = $false
+        foreach ($childPref in $activeChildPrefixes) {
+            if ($dn.StartsWith($childPref, [System.StringComparison]::OrdinalIgnoreCase) -and ($dn.Length -gt $childPref.Length)) {
+                $belongsToActiveRelease = $true
+                break
+            }
+        }
+        if ($belongsToActiveRelease) {
+            continue
+        }
+
+        $createdRaw = $null
+        $ageHours = $null
+        $createdProp = $envItem.PSObject.Properties['CreatedTime']
+        if ($createdProp -and $null -ne $createdProp.Value -and -not [string]::IsNullOrWhiteSpace("$($createdProp.Value)")) {
+            $createdRaw = $createdProp.Value
+            $parsedCreated = [datetimeoffset]::MinValue
+            $parsedOk = $false
+            if ($createdRaw -is [datetimeoffset]) {
+                $parsedCreated = $createdRaw.ToUniversalTime()
+                $parsedOk = $true
+            } elseif ($createdRaw -is [datetime]) {
+                $dt = if ($createdRaw.Kind -eq [System.DateTimeKind]::Unspecified) {
+                    [datetime]::SpecifyKind($createdRaw, [System.DateTimeKind]::Utc)
+                } else {
+                    $createdRaw.ToUniversalTime()
+                }
+                $parsedCreated = [datetimeoffset]::new($dt)
+                $parsedOk = $true
+            } else {
+                $parsedOk = [datetimeoffset]::TryParse(
+                    "$createdRaw",
+                    [System.Globalization.CultureInfo]::InvariantCulture,
+                    [System.Globalization.DateTimeStyles]::AssumeUniversal -bor [System.Globalization.DateTimeStyles]::AdjustToUniversal,
+                    [ref]$parsedCreated
+                )
+            }
+
+            if ($parsedOk) {
+                $ageHours = ($nowUtcOffset - $parsedCreated).TotalHours
+                if ($ageHours -lt $MinAgeHours) {
+                    continue
+                }
+                $ageHours = [Math]::Round($ageHours, 2)
+            }
+        }
+
+        $orphans.Add([pscustomobject]@{
+            DisplayName   = $dn
+            EnvironmentId = $envId
+            Type          = $envType
+            CreatedTime   = $createdRaw
+            AgeHours      = $ageHours
+            Role          = 'OrphanUde'
+        })
+    }
+
+    return $orphans.ToArray()
+}
+
+function Invoke-BestEffortTeardownTargets {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object[]]$Targets,
+        [Parameter(Mandatory)][scriptblock]$DeleteAction,
+        [string]$ReleaseBranch = '',
+        [string]$Prefix = 'ude-rel-',
+        [string[]]$ProtectedEnvironmentIds = @()
+    )
+
+    $results = New-Object System.Collections.Generic.List[object]
+
+    foreach ($t in @($Targets)) {
+        if (-not $t) { continue }
+        $targetRole = if ($t.PSObject.Properties['Role'] -and $t.Role) { $t.Role } else { 'ReleaseUde' }
+        $effectiveBranch = if (-not [string]::IsNullOrWhiteSpace($ReleaseBranch)) {
+            $ReleaseBranch
+        } elseif (-not [string]::IsNullOrWhiteSpace($t.DisplayName) -and $t.DisplayName.StartsWith($Prefix, [System.StringComparison]::OrdinalIgnoreCase) -and $t.DisplayName.Length -gt $Prefix.Length) {
+            "release/$($t.DisplayName.Substring($Prefix.Length))"
+        } else {
+            'release/unknown'
+        }
+
+        try {
+            $null = Assert-SafeToDeleteUde `
+                -ReleaseBranch $effectiveBranch `
+                -EnvironmentName $t.DisplayName `
+                -EnvironmentType $t.Type `
+                -EnvironmentId $t.EnvironmentId `
+                -Prefix $Prefix `
+                -ProtectedEnvironmentIds $ProtectedEnvironmentIds
+
+            & $DeleteAction $t
+
+            $results.Add([pscustomobject]@{
+                DisplayName   = $t.DisplayName
+                EnvironmentId = $t.EnvironmentId
+                Role          = $targetRole
+                Status        = 'deleted'
+                Error         = $null
+            })
+        } catch {
+            $results.Add([pscustomobject]@{
+                DisplayName   = $t.DisplayName
+                EnvironmentId = $t.EnvironmentId
+                Role          = $targetRole
+                Status        = 'failed'
+                Error         = $_.Exception.Message
+            })
+        }
+    }
+
+    $allResults = $results.ToArray()
+    $deleted = @($allResults | Where-Object { $_.Status -eq 'deleted' })
+    $failed = @($allResults | Where-Object { $_.Status -eq 'failed' })
+    $overallStatus = if ($failed.Count -eq 0) {
+        'deleted'
+    } elseif ($deleted.Count -gt 0) {
+        'partial-failure'
+    } else {
+        'failed'
+    }
+
+    return [pscustomobject]@{
+        Results      = $allResults
+        Deleted      = $deleted
+        Failed       = $failed
+        DeletedCount = $deleted.Count
+        FailedCount  = $failed.Count
+        Status       = $overallStatus
+    }
 }
 
 function Assert-SafeToDeleteUde {
@@ -239,7 +566,13 @@ function Write-TeardownGitHubOutputs {
         [string]$EnvironmentId,
         [string]$Status,
         [int]$CascadeDeletedCount = 0,
-        [string[]]$CascadeDeletedNames = @()
+        [string[]]$CascadeDeletedNames = @(),
+        [int]$CascadeFailedCount = 0,
+        [string[]]$CascadeFailedNames = @(),
+        [string[]]$DeletedIds = @(),
+        [string[]]$FailedIds = @(),
+        [int]$OrphanCount = 0,
+        [string[]]$OrphanNames = @()
     )
 
     if ([string]::IsNullOrWhiteSpace($env:GITHUB_OUTPUT)) {
@@ -251,7 +584,13 @@ function Write-TeardownGitHubOutputs {
         "UDE_ENVIRONMENT_ID=$EnvironmentId",
         "UDE_TEARDOWN_STATUS=$Status",
         "UDE_CASCADE_DELETED_COUNT=$CascadeDeletedCount",
-        "UDE_CASCADE_DELETED_NAMES=$($CascadeDeletedNames -join ', ')"
+        "UDE_CASCADE_DELETED_NAMES=$($CascadeDeletedNames -join ', ')",
+        "UDE_CASCADE_FAILED_COUNT=$CascadeFailedCount",
+        "UDE_CASCADE_FAILED_NAMES=$($CascadeFailedNames -join ', ')",
+        "UDE_DELETED_IDS=$($DeletedIds -join ', ')",
+        "UDE_FAILED_IDS=$($FailedIds -join ', ')",
+        "UDE_ORPHAN_COUNT=$OrphanCount",
+        "UDE_ORPHAN_NAMES=$($OrphanNames -join ', ')"
     )
     Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value $lines -Encoding UTF8
 }
@@ -273,14 +612,138 @@ function Get-TeardownPacEnvironments {
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
+    if ($SweepOrphans) {
+        $liveEnvironments = if ($null -ne $Environments) {
+            @($Environments)
+        } else {
+            if (-not (Get-Command 'pac' -ErrorAction SilentlyContinue)) {
+                throw "'pac' CLI was not found on PATH. Install Power Platform CLI before running orphan UDE sweep."
+            }
+            Get-TeardownPacEnvironments
+        }
+
+        $orphans = @(Resolve-OrphanedDisposableEnvironments `
+            -Environments $liveEnvironments `
+            -ActiveReleaseBranches $ActiveReleaseBranches `
+            -Prefix $Prefix `
+            -ProtectedEnvironmentIds $ProtectedEnvironmentIds `
+            -MinAgeHours $MinAgeHours)
+
+        $orphanNames = @($orphans | ForEach-Object { $_.DisplayName })
+        Write-Host "Orphaned Disposable UDE Sweep (DryRun=$DryRun, MinAgeHours=$MinAgeHours)"
+        Write-Host "  Active release branches : $($ActiveReleaseBranches.Count)"
+        Write-Host "  Orphaned UDEs found     : $($orphans.Count)"
+        foreach ($o in $orphans) {
+            Write-Host "    - $($o.DisplayName) (ID: $($o.EnvironmentId), Type: $($o.Type), AgeHours: $($o.AgeHours))"
+        }
+
+        if ($DryRun) {
+            Write-TeardownGitHubOutputs `
+                -EnvironmentName '' `
+                -EnvironmentId '' `
+                -Status 'dry-run' `
+                -OrphanCount $orphans.Count `
+                -OrphanNames $orphanNames
+
+            return [pscustomobject]@{
+                Mode        = 'SweepOrphans'
+                DryRun      = $true
+                Orphans     = $orphans
+                OrphanCount = $orphans.Count
+                OrphanNames = $orphanNames
+                Status      = 'dry-run'
+            }
+        }
+
+        if ($orphans.Count -eq 0) {
+            Write-TeardownGitHubOutputs `
+                -EnvironmentName '' `
+                -EnvironmentId '' `
+                -Status 'not-found' `
+                -OrphanCount 0 `
+                -OrphanNames @()
+
+            return [pscustomobject]@{
+                Mode        = 'SweepOrphans'
+                DryRun      = $false
+                Orphans     = @()
+                OrphanCount = 0
+                OrphanNames = @()
+                Results     = @()
+                Status      = 'not-found'
+            }
+        }
+
+        if (-not (Get-Command 'pac' -ErrorAction SilentlyContinue)) {
+            throw "'pac' CLI was not found on PATH. Install Power Platform CLI before deleting orphaned UDEs."
+        }
+
+        $sweepResult = Invoke-BestEffortTeardownTargets `
+            -Targets $orphans `
+            -Prefix $Prefix `
+            -ProtectedEnvironmentIds $ProtectedEnvironmentIds `
+            -DeleteAction {
+                param($t)
+                Write-Host "Deleting orphaned disposable UDE '$($t.DisplayName)' (ID: $($t.EnvironmentId), Type: $($t.Type))..."
+                & pac admin delete --environment $t.EnvironmentId
+                if ($LASTEXITCODE -ne 0) {
+                    throw "pac admin delete failed for '$($t.DisplayName)' with exit code $LASTEXITCODE."
+                }
+            }
+
+        $deletedNames = @($sweepResult.Deleted | ForEach-Object { $_.DisplayName })
+        $failedNames = @($sweepResult.Failed | ForEach-Object { $_.DisplayName })
+        $deletedIds = @($sweepResult.Deleted | ForEach-Object { $_.EnvironmentId })
+        $failedIds = @($sweepResult.Failed | ForEach-Object { $_.EnvironmentId })
+
+        Write-TeardownGitHubOutputs `
+            -EnvironmentName ($deletedNames -join ', ') `
+            -EnvironmentId ($deletedIds -join ', ') `
+            -Status $sweepResult.Status `
+            -CascadeDeletedCount $sweepResult.DeletedCount `
+            -CascadeDeletedNames $deletedNames `
+            -CascadeFailedCount $sweepResult.FailedCount `
+            -CascadeFailedNames $failedNames `
+            -DeletedIds $deletedIds `
+            -FailedIds $failedIds `
+            -OrphanCount $orphans.Count `
+            -OrphanNames $orphanNames
+
+        if ($sweepResult.FailedCount -gt 0) {
+            $failSummary = ($sweepResult.Failed | ForEach-Object { "$($_.DisplayName) ($($_.EnvironmentId)): $($_.Error)" }) -join '; '
+            throw "Orphan UDE sweep finished with $($sweepResult.FailedCount) failure(s) (deleted $($sweepResult.DeletedCount)): $failSummary"
+        }
+
+        return [pscustomobject]@{
+            Mode        = 'SweepOrphans'
+            DryRun      = $false
+            Orphans     = $orphans
+            OrphanCount = $orphans.Count
+            OrphanNames = $orphanNames
+            Results     = $sweepResult.Results
+            Deleted     = $sweepResult.Deleted
+            Failed      = $sweepResult.Failed
+            Status      = $sweepResult.Status
+        }
+    }
+
     if ([string]::IsNullOrWhiteSpace($ReleaseBranch)) {
         throw 'Parameter -ReleaseBranch is required (expected format: release/<name>).'
+    }
+
+    $stateEnvId = Get-TeardownEnvironmentIdFromStateFile -StateFile $StateFile -ReleaseBranch $ReleaseBranch
+    $effectiveEnvironmentId = if (-not [string]::IsNullOrWhiteSpace($EnvironmentId)) {
+        $EnvironmentId.Trim()
+    } elseif (-not [string]::IsNullOrWhiteSpace($stateEnvId)) {
+        $stateEnvId
+    } else {
+        ''
     }
 
     if ($DryRun) {
         $plan = Resolve-TeardownPlan `
             -ReleaseBranch $ReleaseBranch `
-            -EnvironmentId $EnvironmentId `
+            -EnvironmentId $effectiveEnvironmentId `
             -Prefix $Prefix `
             -ProtectedEnvironmentIds $ProtectedEnvironmentIds `
             -CascadeChildren:$CascadeChildren
@@ -306,18 +769,63 @@ if ($MyInvocation.InvocationName -ne '.') {
     }
 
     $expectedName = Get-ExpectedDisposableUdeName -ReleaseBranch $ReleaseBranch -Prefix $Prefix
-    if (-not (Get-Command 'pac' -ErrorAction SilentlyContinue)) {
-        throw "'pac' CLI was not found on PATH. Install Power Platform CLI before running live teardown."
+    $liveEnvironments = if ($null -ne $Environments) {
+        @($Environments)
+    } else {
+        if (-not (Get-Command 'pac' -ErrorAction SilentlyContinue)) {
+            throw "'pac' CLI was not found on PATH. Install Power Platform CLI before running live teardown."
+        }
+        Get-TeardownPacEnvironments
     }
 
-    $environments = Get-TeardownPacEnvironments
+    $additionalIds = New-Object System.Collections.Generic.List[string]
+    foreach ($id in @($EnvironmentIds)) {
+        if (-not [string]::IsNullOrWhiteSpace($id)) { $additionalIds.Add($id.Trim()) }
+    }
+    if (-not [string]::IsNullOrWhiteSpace($effectiveEnvironmentId) -and ($CascadeChildren -or $additionalIds.Count -gt 0)) {
+        $additionalIds.Add($effectiveEnvironmentId)
+    }
 
-    if ($CascadeChildren -and [string]::IsNullOrWhiteSpace($EnvironmentId)) {
-        $targets = Resolve-CascadeTeardownTargets `
-            -ReleaseBranch $ReleaseBranch `
-            -Environments $environments `
-            -Prefix $Prefix `
-            -ProtectedEnvironmentIds $ProtectedEnvironmentIds
+    if ($CascadeChildren -or $additionalIds.Count -gt 0) {
+        if ($CascadeChildren) {
+            $targets = @(Resolve-CascadeTeardownTargets `
+                -ReleaseBranch $ReleaseBranch `
+                -Environments $liveEnvironments `
+                -Prefix $Prefix `
+                -ProtectedEnvironmentIds $ProtectedEnvironmentIds `
+                -AdditionalEnvironmentIds $additionalIds.ToArray())
+        } else {
+            $targetsList = New-Object System.Collections.Generic.List[object]
+            foreach ($id in ($additionalIds | Select-Object -Unique)) {
+                $envObj = @($liveEnvironments | Where-Object {
+                    $_.EnvironmentId -and ($_.EnvironmentId.Equals($id, [System.StringComparison]::OrdinalIgnoreCase))
+                }) | Select-Object -First 1
+                if ($envObj) {
+                    $null = Assert-SafeToDeleteUde `
+                        -ReleaseBranch $ReleaseBranch `
+                        -EnvironmentName $envObj.DisplayName `
+                        -EnvironmentType $envObj.Type `
+                        -EnvironmentId $envObj.EnvironmentId `
+                        -Prefix $Prefix `
+                        -ProtectedEnvironmentIds $ProtectedEnvironmentIds
+                    $targetsList.Add([pscustomobject]@{
+                        DisplayName   = $envObj.DisplayName
+                        EnvironmentId = $envObj.EnvironmentId
+                        Type          = $envObj.Type
+                        Role          = 'ExplicitId'
+                    })
+                } else {
+                    $null = Assert-SafeToDeleteUde `
+                        -ReleaseBranch $ReleaseBranch `
+                        -EnvironmentName $expectedName `
+                        -EnvironmentType 'Sandbox' `
+                        -EnvironmentId $id `
+                        -Prefix $Prefix `
+                        -ProtectedEnvironmentIds $ProtectedEnvironmentIds
+                }
+            }
+            $targets = $targetsList.ToArray()
+        }
 
         if (-not $targets -or $targets.Count -eq 0) {
             Write-Host "No Release UDE ('$expectedName') or child Story UDEs found; nothing to delete."
@@ -327,44 +835,69 @@ if ($MyInvocation.InvocationName -ne '.') {
                 EnvironmentId       = $null
                 Deleted             = $false
                 CascadeDeletedNames = @()
+                CascadeFailedNames  = @()
+                Results             = @()
                 Status              = 'not-found'
             }
         }
 
-        $deletedNames = New-Object System.Collections.Generic.List[string]
-        $parentId = ''
-        foreach ($t in $targets) {
-            Write-Host "Deleting disposable $($t.Role) '$($t.DisplayName)' (ID: $($t.EnvironmentId), Type: $($t.Type))..."
-            & pac admin delete --environment $t.EnvironmentId
-            if ($LASTEXITCODE -ne 0) {
-                throw "pac admin delete failed for '$($t.DisplayName)' with exit code $LASTEXITCODE."
-            }
-            $deletedNames.Add($t.DisplayName)
-            if ($t.Role -eq 'ReleaseUde') { $parentId = $t.EnvironmentId }
+        if (-not (Get-Command 'pac' -ErrorAction SilentlyContinue)) {
+            throw "'pac' CLI was not found on PATH. Install Power Platform CLI before running live teardown."
         }
 
-        $childNames = @($targets | Where-Object { $_.Role -eq 'StoryUde' } | ForEach-Object { $_.DisplayName })
+        $sweepResult = Invoke-BestEffortTeardownTargets `
+            -Targets $targets `
+            -ReleaseBranch $ReleaseBranch `
+            -Prefix $Prefix `
+            -ProtectedEnvironmentIds $ProtectedEnvironmentIds `
+            -DeleteAction {
+                param($t)
+                Write-Host "Deleting disposable $($t.Role) '$($t.DisplayName)' (ID: $($t.EnvironmentId), Type: $($t.Type))..."
+                & pac admin delete --environment $t.EnvironmentId
+                if ($LASTEXITCODE -ne 0) {
+                    throw "pac admin delete failed for '$($t.DisplayName)' with exit code $LASTEXITCODE."
+                }
+            }
+
+        $parentDeleted = @($sweepResult.Results | Where-Object { $_.Role -eq 'ReleaseUde' } | Select-Object -First 1)
+        $parentId = if ($parentDeleted -and $parentDeleted.Count -gt 0) { $parentDeleted[0].EnvironmentId } else { $targets[0].EnvironmentId }
+        $deletedChildNames = @($sweepResult.Deleted | Where-Object { $_.Role -eq 'StoryUde' } | ForEach-Object { $_.DisplayName })
+        $failedNames = @($sweepResult.Failed | ForEach-Object { $_.DisplayName })
+        $deletedIds = @($sweepResult.Deleted | ForEach-Object { $_.EnvironmentId })
+        $failedIds = @($sweepResult.Failed | ForEach-Object { $_.EnvironmentId })
+
         Write-TeardownGitHubOutputs `
             -EnvironmentName $expectedName `
-            -EnvironmentId $(if ($parentId) { $parentId } else { $targets[0].EnvironmentId }) `
-            -Status 'deleted' `
-            -CascadeDeletedCount $childNames.Count `
-            -CascadeDeletedNames $childNames
+            -EnvironmentId $parentId `
+            -Status $sweepResult.Status `
+            -CascadeDeletedCount $deletedChildNames.Count `
+            -CascadeDeletedNames $deletedChildNames `
+            -CascadeFailedCount $sweepResult.FailedCount `
+            -CascadeFailedNames $failedNames `
+            -DeletedIds $deletedIds `
+            -FailedIds $failedIds
+
+        if ($sweepResult.FailedCount -gt 0) {
+            $failSummary = ($sweepResult.Failed | ForEach-Object { "$($_.DisplayName) ($($_.EnvironmentId)): $($_.Error)" }) -join '; '
+            throw "Cascade teardown completed with $($sweepResult.FailedCount) failure(s) (deleted $($sweepResult.DeletedCount)): $failSummary"
+        }
 
         return [pscustomobject]@{
             DisplayName         = $expectedName
-            EnvironmentId       = $(if ($parentId) { $parentId } else { $targets[0].EnvironmentId })
-            Deleted             = $true
-            CascadeDeletedNames = $childNames
-            Status              = 'deleted'
+            EnvironmentId       = $parentId
+            Deleted             = ($sweepResult.DeletedCount -gt 0)
+            CascadeDeletedNames = $deletedChildNames
+            CascadeFailedNames  = @()
+            Results             = $sweepResult.Results
+            Status              = $sweepResult.Status
         }
     }
 
     $target = $null
 
-    if (-not [string]::IsNullOrWhiteSpace($EnvironmentId)) {
-        $trimmedId = $EnvironmentId.Trim()
-        $target = @($environments | Where-Object {
+    if (-not [string]::IsNullOrWhiteSpace($effectiveEnvironmentId)) {
+        $trimmedId = $effectiveEnvironmentId.Trim()
+        $target = @($liveEnvironments | Where-Object {
             $_.EnvironmentId -and ($_.EnvironmentId.Equals($trimmedId, [System.StringComparison]::OrdinalIgnoreCase))
         }) | Select-Object -First 1
 
@@ -388,9 +921,7 @@ if ($MyInvocation.InvocationName -ne '.') {
             }
         }
     } else {
-        $target = @($environments | Where-Object {
-            $_.DisplayName -and ($_.DisplayName.Equals($expectedName, [System.StringComparison]::OrdinalIgnoreCase))
-        }) | Select-Object -First 1
+        $target = Resolve-UniquePacEnvironmentByName -Environments $liveEnvironments -DisplayName $expectedName
 
         if (-not $target) {
             Write-Host "Environment '$expectedName' was not found; nothing to delete."
@@ -425,7 +956,8 @@ if ($MyInvocation.InvocationName -ne '.') {
     Write-TeardownGitHubOutputs `
         -EnvironmentName $target.DisplayName `
         -EnvironmentId $target.EnvironmentId `
-        -Status 'deleted'
+        -Status 'deleted' `
+        -DeletedIds @($target.EnvironmentId)
 
     return [pscustomobject]@{
         DisplayName   = $target.DisplayName

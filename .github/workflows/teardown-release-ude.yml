@@ -26,6 +26,10 @@ permissions:
   issues: write
   pull-requests: write
 
+concurrency:
+  group: ude-teardown-${{ inputs.release_branch || (github.event_name == 'pull_request' && (startsWith(github.event.pull_request.head.ref, 'release/') && github.event.pull_request.head.ref || format('{0}/{1}', github.event.pull_request.base.ref, github.event.pull_request.head.ref))) || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   teardown-ude:
     if: >
@@ -134,6 +138,8 @@ jobs:
           DRY_RUN: ${{ steps.config.outputs.dry_run }}
           PP_UDE_PREFIX: ${{ vars.PP_UDE_PREFIX }}
           BASE_ENVIRONMENT_ID: ${{ vars.BASE_ENVIRONMENT_ID }}
+          BASE_FNO_ENVIRONMENT_ID: ${{ vars.BASE_FNO_ENVIRONMENT_ID }}
+          BASE_PP_ENVIRONMENT_ID: ${{ vars.BASE_PP_ENVIRONMENT_ID }}
         run: |
           $params = @{
             ReleaseBranch = $env:RELEASE_BRANCH
@@ -141,8 +147,13 @@ jobs:
           if (-not [string]::IsNullOrWhiteSpace($env:PP_UDE_PREFIX)) {
             $params['Prefix'] = $env:PP_UDE_PREFIX
           }
-          if (-not [string]::IsNullOrWhiteSpace($env:BASE_ENVIRONMENT_ID)) {
-            $params['ProtectedEnvironmentIds'] = @($env:BASE_ENVIRONMENT_ID)
+          $protectedIds = @(
+            $env:BASE_ENVIRONMENT_ID,
+            $env:BASE_FNO_ENVIRONMENT_ID,
+            $env:BASE_PP_ENVIRONMENT_ID
+          ) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique
+          if ($protectedIds.Count -gt 0) {
+            $params['ProtectedEnvironmentIds'] = @($protectedIds)
           }
           if ($env:CASCADE_CHILDREN -eq 'true') {
             $params['CascadeChildren'] = $true
@@ -154,7 +165,7 @@ jobs:
           & ./scripts/Invoke-DisposableUdeTeardown.ps1 @params
 
       - name: Write job summary and comment on PR
-        if: steps.config.outputs.dry_run == 'true' || steps.config.outputs.configured == 'true'
+        if: always() && (steps.config.outputs.dry_run == 'true' || steps.config.outputs.configured == 'true')
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -166,18 +177,21 @@ jobs:
           UDE_TEARDOWN_STATUS: ${{ steps.teardown.outputs.UDE_TEARDOWN_STATUS }}
           UDE_CASCADE_DELETED_COUNT: ${{ steps.teardown.outputs.UDE_CASCADE_DELETED_COUNT }}
           UDE_CASCADE_DELETED_NAMES: ${{ steps.teardown.outputs.UDE_CASCADE_DELETED_NAMES }}
+          UDE_CASCADE_FAILED_COUNT: ${{ steps.teardown.outputs.UDE_CASCADE_FAILED_COUNT }}
+          UDE_CASCADE_FAILED_NAMES: ${{ steps.teardown.outputs.UDE_CASCADE_FAILED_NAMES }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           SUMMARY=$(cat <<EOF
-          ### Disposable UDE Teardown — \`${UDE_TEARDOWN_STATUS}\`
+          ### Disposable UDE Teardown — \`${UDE_TEARDOWN_STATUS:-failed}\`
 
           | Field | Value |
           | --- | --- |
           | Branch key | \`${RELEASE_BRANCH}\` |
           | Environment name | \`${UDE_ENVIRONMENT_NAME}\` |
           | Environment ID | \`${UDE_ENVIRONMENT_ID:-_(none)_}\` |
-          | Cascaded Story UDEs | \`${UDE_CASCADE_DELETED_COUNT:-0}\` ${UDE_CASCADE_DELETED_NAMES:+(${UDE_CASCADE_DELETED_NAMES})} |
-          | Status | \`${UDE_TEARDOWN_STATUS}\` |
+          | Cascaded Story UDEs deleted | \`${UDE_CASCADE_DELETED_COUNT:-0}\` ${UDE_CASCADE_DELETED_NAMES:+(${UDE_CASCADE_DELETED_NAMES})} |
+          | Failed deletions | \`${UDE_CASCADE_FAILED_COUNT:-0}\` ${UDE_CASCADE_FAILED_NAMES:+(${UDE_CASCADE_FAILED_NAMES})} |
+          | Status | \`${UDE_TEARDOWN_STATUS:-failed}\` |
           | Workflow run | [View run](${RUN_URL}) |
           EOF
           )

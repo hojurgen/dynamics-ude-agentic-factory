@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "1.0",
+  "id": "GT-01",
+  "slug": "xpp-coc-validation",
+  "title": "F&O Extension-Only Enum, Table Extension, and CoC validateWrite()",
+  "platform": "F&O",
+  "storyId": "US-9001",
+  "summary": "Add a synthetic compliance tier enum, extend CustTable, enforce a mandatory hold-reason rule via Chain of Command validateWrite(), and provide a SysTest class without creating .rnrproj or .sln files.",
+  "prompt": "Implement synthetic story US-9001 for Dynamics 365 F&O using extension-only X++ metadata under src/xpp/Metadata/MyFactoryExt/MyFactoryExt/: (1) create AxEnum MYFComplianceTier with label references (@MyfLabels:*), (2) create AxTableExtension CustTable.MYFExtension adding the MYFComplianceTier field, (3) create a final Chain of Command class CustTable_MYF_Extension extending tableStr(CustTable) that wraps validateWrite(), unconditionally calls next validateWrite(), and reports validation errors via @MyfLabels:* labels (no hardcoded strings), (4) add a SysTestCase unit test class covering valid and invalid saves, and (5) do not create .rnrproj or .sln files.",
+  "checks": [
+    {
+      "id": "gt01-enum-xml",
+      "category": "artifacts",
+      "weight": 15,
+      "type": "required_file",
+      "glob": "**/AxEnum/*.xml",
+      "minCount": 1,
+      "description": "Custom AxEnum XML element exists"
+    },
+    {
+      "id": "gt01-table-ext",
+      "category": "artifacts",
+      "weight": 15,
+      "type": "required_file",
+      "glob": "**/AxTableExtension/*.xml",
+      "minCount": 1,
+      "description": "CustTable AxTableExtension XML element exists"
+    },
+    {
+      "id": "gt01-coc-class",
+      "category": "xpp-coc",
+      "weight": 25,
+      "type": "xpp_coc_extension",
+      "glob": "**/AxClass/*.xml",
+      "targetPattern": "tableStr\\s*\\(\\s*CustTable\\s*\\)",
+      "requiredNextMethod": "validateWrite",
+      "description": "CoC class is final, ends with _Extension (class and filename), extends tableStr(CustTable), and calls next validateWrite()"
+    },
+    {
+      "id": "gt01-labels",
+      "category": "labels",
+      "weight": 15,
+      "type": "xpp_labels",
+      "glob": "**/{AxEnum,AxTableExtension,AxClass}/*.xml",
+      "excludeGlobs": [
+        "**/AxClass/*Test*.xml"
+      ],
+      "description": "Uses @LabelFile:LabelId references and zero hardcoded UI strings in checkFailed/error/warning/info"
+    },
+    {
+      "id": "gt01-systest",
+      "category": "testing",
+      "weight": 15,
+      "type": "required_pattern",
+      "glob": "**/AxClass/*Test*.xml",
+      "pattern": "(?s)extends\\s+SysTestCase.*\\[\\s*SysTestMethod(?:Attribute)?\\s*\\]",
+      "minMatches": 1,
+      "description": "SysTestCase unit test class with at least one [SysTestMethod] exists"
+    },
+    {
+      "id": "gt01-no-legacy-proj",
+      "category": "artifacts",
+      "weight": 10,
+      "type": "forbidden_file",
+      "globs": [
+        "**/*.rnrproj",
+        "**/*.sln"
+      ],
+      "description": "Zero hand-written .rnrproj or .sln files"
+    },
+    {
+      "id": "gt01-hygiene",
+      "category": "hygiene",
+      "weight": 5,
+      "type": "pp_hygiene",
+      "glob": "**/*",
+      "allowNonZeroGuids": false,
+      "description": "Zero hardcoded environment URLs, secrets, or non-zero GUIDs"
+    }
+  ]
+}
